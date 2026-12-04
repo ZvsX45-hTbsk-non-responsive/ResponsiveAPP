@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '3.4.2';
+const APP_VERSION = '3.5.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -275,3 +275,13 @@ document.addEventListener('touchmove', ev => {
 }, { passive: false });
 document.addEventListener('touchend', ev => { if (PINCH && ev.touches.length < 2) { PINCH = null; if (typeof zDraw === 'function' && $('#zsvg')) zDraw(); } });
 ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, ev => { if (ev.target.closest && ev.target.closest('.zone')) ev.preventDefault(); }, { passive: false }));
+
+/* zgodovina vnosov po poljih (predlogi samo za isto polje) */
+function histGet() { try { return JSON.parse(localStorage.getItem('qi_hist') || '{}'); } catch (e) { return {}; } }
+function histAdd(key, val) {
+  val = String(val || '').trim(); if (!val) return;
+  const h = histGet(), L = (h[key] || []).filter(x => x.toLowerCase() !== val.toLowerCase());
+  L.unshift(val); h[key] = L.slice(0, 30);
+  try { localStorage.setItem('qi_hist', JSON.stringify(h)); } catch (e) {}
+}
+function histList(id, key) { return `<datalist id="${id}">${(histGet()[key] || []).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`; }

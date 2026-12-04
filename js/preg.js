@@ -8,6 +8,7 @@ async function openPreg(id) {
   S.preg = await DB.get('preg', id);
   if (!S.preg) return renderProj('pregledi');
   snapPreg(S.preg);
+  if (!S.histSeeded) { S.histSeeded = true; const h = histGet(); for (const x of (await pregledi(S.preg.proj)).reverse()) { for (const k in (x.prisotni || {})) if (!(h['pris:' + k] || []).length) histAdd('pris:' + k, x.prisotni[k]); for (const n of x.opombe) if (!(h.oseba || []).length) histAdd('oseba', n.oseba); } }
   if (!S.preg.datum && S.preg.stanje !== 'Zaključeno') { S.preg.datum = today(); await savePreg(true); }
   S.prviOdg = null;
   if (S.preg.vrsta === 'KONČNI') {
@@ -63,7 +64,7 @@ function renderPreg() {
     <div class="sec">
       <div class="hint" id="uvod">${esc(fillVars(r))}</div>
       <div class="lbl req">Prisotni</div>
-      ${P.podpisniki.map((p, i) => `<div class="prow"><span>${esc(p)}</span><input type="text" ${ro} placeholder="Ime in priimek" value="${esc(r.prisotni[p] || '')}" onchange="R().prisotni[S.proj.podpisniki[${i}]]=this.value.trim();savePreg()"></div>`).join('')}
+      ${P.podpisniki.map((p, i) => `<div class="prow"><span>${esc(p)}</span><input type="text" ${ro} placeholder="Ime in priimek" autocomplete="off" list="dl-p${i}" value="${esc(r.prisotni[p] || '')}" onchange="R().prisotni[S.proj.podpisniki[${i}]]=this.value.trim();histAdd('pris:'+S.proj.podpisniki[${i}],this.value);savePreg()">${histList('dl-p' + i, 'pris:' + p)}</div>`).join('')}
       <div class="two">
         <div><div class="lbl req">Datum pregleda</div>
         <div class="pad"><input type="date" ${ro} value="${esc(r.datum)}" onchange="R().datum=this.value;savePreg();$('#uvod').textContent=fillVars(R())"></div></div>
@@ -284,7 +285,7 @@ function renderNap() {
       <div class="lbl">Opis pomanjkljivosti</div>
       <div class="pad"><textarea ${ro} oninput="S.nap.opis=this.value" placeholder="Kaj je narobe?">${esc(N.opis)}</textarea></div>
       <div class="lbl">Odgovorna oseba</div>
-      <div class="pad"><input type="text" ${ro} value="${esc(N.oseba)}" oninput="S.nap.oseba=this.value"></div>
+      <div class="pad"><input type="text" ${ro} autocomplete="off" list="dl-os" value="${esc(N.oseba)}" oninput="S.nap.oseba=this.value" onchange="histAdd('oseba',this.value)">${histList('dl-os', 'oseba')}</div>
       <div class="lbl">Rok odprave</div>
       <div class="pad"><input type="date" id="napRok" ${ro} value="${esc(N.rok)}" oninput="S.nap.rok=this.value">${ro ? '' : rokBtns("S.nap.rok=v;$('#napRok').value=v")}</div>
     </div>
