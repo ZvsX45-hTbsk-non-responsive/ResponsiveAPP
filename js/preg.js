@@ -39,7 +39,7 @@ function itemHtml(it, i) {
       return `<button class="${on ? 'on ' + (isNok(o) ? 'nok' : 'ok') : ''}" ${closed() ? 'disabled' : ''} onclick="setAns(${i},'${o}')">${o}</button>`;
     }).join('')}</div>
     <div class="acts">
-      ${nap.map(n => `<span class="chip red" onclick="openNap('${esc(n.id)}')"><b>${esc(n.oznaka)}</b> ${esc((n.opis || 'opomba').slice(0, 26))}${n.foto.length ? ' 📷' + n.foto.length : ''}${n.stanje === 'Odpravljeno' ? ' ✓' : (n.stanje === 'Ni odpravljeno' ? ' ✗' : '')}</span>`).join('')}
+      ${nap.map(taskChip).join('')}
       ${closed() ? '' : `<span class="chip" onclick="newNap('${esc(it.st)}')">+ opomba</span>`}
       ${a.k ? `<span class="chip" onclick="${closed() ? '' : `editKom(${i})`}">✎ ${esc(a.k.slice(0, 40))}</span>` : (closed() ? '' : `<span class="chip" onclick="editKom(${i})">+ komentar</span>`)}
       ${a.o && (r.ts || {})['o.' + it.st] ? `<span class="idate">${addDays(new Date((r.ts || {})['o.' + it.st]), 0).split('-').reverse().map(Number).join('. ')}</span>` : ''}
@@ -80,7 +80,7 @@ function renderPreg() {
       <div class="lbl">Splošne pomanjkljivosti</div>
       <div class="hint" style="padding-top:0">Za težave, ki se ponavljajo povsod ali niso vezane na eno točko. Imajo opis, fotografije, odgovorno osebo, rok in status kot ostala opravila.</div>
       <div class="pad acts">
-        ${r.opombe.filter(n => n.st === SPL).map(n => `<span class="chip red" onclick="openNap('${esc(n.id)}')"><b>${esc(n.oznaka)}</b> ${esc((n.opis || 'pomanjkljivost').slice(0, 40))}${n.foto.length ? ' · ' + n.foto.length + ' foto' : ''}${n.stanje === 'Odpravljeno' ? ' ✓' : (n.stanje === 'Ni odpravljeno' ? ' ✗' : '')}</span>`).join('')}
+        ${r.opombe.filter(n => n.st === SPL).map(taskChip).join('')}
         ${closed() ? '' : `<span class="chip" onclick="newNap(SPL)">+ splošna pomanjkljivost</span>`}
       </div>
     </div>
@@ -128,6 +128,9 @@ function rokBtns(js) {
 const SPL = 'SPL';
 const stLabel = st => st === SPL ? 'Splošno' : st;
 const stText = (r, st) => st === SPL ? 'Splošna pomanjkljivost (velja za več mest ali celoten prostor)' : ((r.predloga.postavke.find(p => p.st === st) || {}).besedilo || '');
+/* znak opravila: ☐ odprto, ✓ odpravljeno, ✗ ni odpravljeno */
+const taskChip = n => { const st = n.stanje === 'Odpravljeno' ? 'ok' : n.stanje === 'Ni odpravljeno' ? 'nok' : 'open';
+  return `<span class="task ${st}" title="${esc(n.opis || '')}" onclick="openNap('${esc(n.id)}')"><i>${st === 'ok' ? '✓' : st === 'nok' ? '✗' : ''}</i>${esc(n.oznaka)}</span>`; };
 function renderPregKeep() { const y = window.scrollY; renderPreg(); window.scrollTo(0, y); }
 async function leavePreg() { await savePreg(true); renderProj('pregledi'); }
 
@@ -272,7 +275,7 @@ function renderNap() {
       ${['Odpravljeno', 'Ni odpravljeno'].map(v => `<button class="${N.stanje === v ? 'on ' + (v === 'Odpravljeno' ? 'ok' : 'nok') : ''}" ${ro} onclick="S.nap.stanje='${v}';renderNapKeep()">${v}</button>`).join('')}
     </div></div></div>` : ''}
     <div class="sec">
-      <div class="lbl">Fotografije</div>
+      <div class="lbl ${N.izvor ? "" : "req"}">Fotografije</div>
       <div class="thumbs" id="thumbs"></div>
       ${closed() ? '' : `<div class="pbtns">
         <label class="btn pri">Slikaj<input type="file" accept="image/*" capture="environment" onchange="onPhoto(this)"></label>
@@ -289,7 +292,7 @@ function renderNap() {
       <div class="lbl">Rok odprave</div>
       <div class="pad"><input type="date" id="napRok" ${ro} value="${esc(N.rok)}" oninput="S.nap.rok=this.value">${ro ? '' : rokBtns("S.nap.rok=v;$('#napRok').value=v")}</div>
     </div>
-    ${S.cropSrc ? `<div class="sec"><div class="lbl">Lokacija na tlorisu</div><div class="pad">${zoneHtml(N, !closed())}</div></div>` : ''}
+    ${S.cropSrc ? `<div class="sec"><div class="lbl ${N.izvor ? "" : "req"}">Lokacija na tlorisu</div><div class="pad">${zoneHtml(N, !closed())}</div></div>` : ''}
     ${!S.napNew && !closed() ? `<div class="pad"><button class="btn dan full" onclick="delNap()">Izbriši opombo</button></div>` : ''}
   </main>
   ${closed() ? '' : `<div class="bar"><button class="btn pri" onclick="saveNap()">Shrani opombo</button></div>`}`);
@@ -308,7 +311,12 @@ async function cancelNap() {
 }
 async function saveNap() {
   const N = S.nap, r = R();
-  if (!N.opis.trim() && !N.foto.length) return toast('Dodaj opis ali fotografijo.');
+  if (!N.izvor) {
+    const m = [];
+    if (!N.foto.length) m.push('fotografijo');
+    if (S.cropSrc && (N.x === '' || N.x == null)) m.push('lokacijo na tlorisu');
+    if (m.length) return toast('Dodaj še ' + m.join(' in ') + '.', 4000);
+  }
   if (!N.id) { N.id = 'n_' + uid(); r.opombe.push(N); }
   else { const i = r.opombe.findIndex(n => n.id === N.id); r.opombe[i] = N; }
   await savePreg(true);
