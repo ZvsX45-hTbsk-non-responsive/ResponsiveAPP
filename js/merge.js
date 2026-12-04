@@ -65,10 +65,11 @@ function mergePreg(L, R) {
 function renumber(r) {
   const ts = n => (r.ts || {})['n.' + n.id] || 0;
   const list = r.opombe.slice().sort((a, b) => ts(a) - ts(b) || (a.id < b.id ? -1 : 1));
-  const used = new Set(); let max = 0;
-  list.forEach(n => { const m = /^O(\d+)$/.exec(n.oznaka || ''); if (m) max = Math.max(max, +m[1]); });
-  list.forEach(n => { if (used.has(n.oznaka)) n.oznaka = 'O' + (++max); used.add(n.oznaka); });
-  const ord = n => +(/\d+/.exec(n.oznaka || '') || [0])[0];
+  const used = new Set(), max = {};
+  const pre = n => (/^([A-Z]+)\d+$/.exec(n.oznaka || '') || [0, 'O'])[1];
+  list.forEach(n => { const m = /^([A-Z]+)(\d+)$/.exec(n.oznaka || ''); if (m) max[m[1]] = Math.max(max[m[1]] || 0, +m[2]); });
+  list.forEach(n => { if (used.has(n.oznaka)) { const p = pre(n); max[p] = (max[p] || 0) + 1; n.oznaka = p + max[p]; } used.add(n.oznaka); });
+  const ord = n => (pre(n) === 'PR' ? 1000 : 0) + +(/\d+/.exec(n.oznaka || '') || [0])[0];
   r.opombe.sort((a, b) => ord(a) - ord(b));
 }
 /* fotografije opomb, ki so prišle z drugega telefona, prenesi z Drive */

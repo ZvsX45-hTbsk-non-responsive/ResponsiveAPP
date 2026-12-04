@@ -154,6 +154,7 @@ async function buildPdf(r) {
   pdfTable(D, [{ w: 32, label: 'Podpisnik' }, { w: 38, label: 'Ime in priimek' }, { w: 30, label: 'Podpis' }],
     P.podpisniki.map(p => ({ cells: [p, r.prisotni[p] || '', ''], minH: 70 })), { head: true });
 
+  if (!koncni) {
   pdfH(D, 'Točke pregleda');
   const rows = []; let sk = null;
   r.predloga.postavke.forEach(it => {
@@ -164,8 +165,9 @@ async function buildPdf(r) {
   });
   pdfTable(D, [{ w: 9, label: 'Točka' }, { w: 49, label: 'Postavka' }, { w: 11, label: 'Ustrezno', check: true },
     { w: 12, label: 'Neustrezno', check: true }, { w: 19, label: 'Opombe' }], rows, { head: true });
+  }
 
-  const ops = r.opombe.slice().sort((a, b) => (parseInt(a.oznaka.slice(1)) || 0) - (parseInt(b.oznaka.slice(1)) || 0));
+  const ops = r.opombe.slice().sort((a, b) => oznN(a) - oznN(b));
   if (r.splosno) { pdfH(D, 'Splošne ugotovitve'); pdfText(D, r.splosno, { pt: 10 }); }
 
   /* pregled lokacij na tlorisu */
@@ -180,7 +182,7 @@ async function buildPdf(r) {
 
   /* pomanjkljivosti: vsaka kot svoj blok z opisom in fotografijami */
   D.need(200);
-  pdfH(D, `Pomanjkljivosti (${ops.length})`);
+  pdfH(D, koncni ? `Opravila – stanje ob primopredaji (${ops.filter(n => n.stanje === 'Odpravljeno').length}/${ops.length} odpravljenih)` : `Pomanjkljivosti (${ops.length})`);
   if (!ops.length) pdfText(D, 'Ni pomanjkljivosti.');
   const W = PG.W - 2 * PG.M, gap = 28, cw = (W - gap) / 2, chMax = cw * 0.78;
   for (const n of ops) {
@@ -214,6 +216,7 @@ async function buildPdf(r) {
       D.y += fs * 1.7;
     }
     if (n.opis) pdfText(D, n.opis, { pt: 10, x: PG.M + 24, w: W - 24, after: 10 });
+    if (n.kom) pdfText(D, 'Komentar ob preverjanju: ' + n.kom, { pt: 9.5, x: PG.M + 24, w: W - 24, after: 10 });
     /* fotografije te pomanjkljivosti */
     const ph = [];
     for (let j = 0; j < n.foto.length; j++) { const src = await imgGet(n.foto[j].a); if (src) ph.push(src); }
