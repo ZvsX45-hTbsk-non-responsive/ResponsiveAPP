@@ -75,7 +75,8 @@ async function renderOpravila(cona, back) {
     </div>
     <div class="sec">${L.length ? L.map(x => {
       const it = { besedilo: stText(x.r, x.n.st) };
-      return `<div class="opr" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
+      return `<div class="opr ${x.status === 'Odpravljeno' ? 'done' : ''}" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
+        <div class="ksk">${esc(stSklop(x.r, x.n.st))}</div>
         <div class="oh"><b>${esc(stLabel(x.n.st))}</b><span class="ot">${esc(it.besedilo || '')}</span><span class="ost ${OPR_CLS[x.status]}">${x.status}</span></div>
         ${x.n.opis ? `<div class="oo">${esc(x.n.opis)}</div>` : ''}
         <div class="om">${[x.datum ? 'Ugotovljeno ' + fmtDate(x.datum) : '', x.n.oseba ? 'Odgovorna oseba: ' + esc(x.n.oseba) : '', x.n.rok ? 'Rok ' + fmtDate(x.n.rok) : '', x.n.foto.length ? x.n.foto.length + ' foto' : '', x.r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'].filter(Boolean).join(' · ')}</div>

@@ -99,7 +99,8 @@ function koncniHtml() {
     ${odp.length ? `<label class="kshow"><input type="checkbox" ${S.showDone ? 'checked' : ''} onchange="S.showDone=this.checked;$('#kopr').innerHTML=koncniHtml()"> pokaži tudi odpravljena (${odp.length})</label>` : ''}
     ${show.length ? show.map(n => {
       const ro = closed() ? 'disabled' : '';
-      return `<div class="ktask" id="kt-${esc(n.id)}">
+      return `<div class="ktask ${n.stanje === 'Odpravljeno' ? 'done' : n.stanje === 'Ni odpravljeno' ? 'nok' : ''}" id="kt-${esc(n.id)}">
+        <div class="ksk">${esc(stSklop(r, n.st))}</div>
         <div class="oh"><span class="kbadge">${esc(n.oznaka)}</span><b>${esc(stLabel(n.st))}</b><span class="ot">${esc(stText(r, n.st))}</span></div>
         ${n.opis ? `<div class="oo">${esc(n.opis)}</div>` : ''}
         <div class="om">${[n.datum ? 'Ugotovljeno ' + fmtDate(n.datum) : '', n.oseba ? esc(n.oseba) : '', n.rok ? 'Rok ' + fmtDate(n.rok) : '', n.foto.length ? n.foto.length + ' foto' : ''].filter(Boolean).join(' · ')}</div>
@@ -170,6 +171,7 @@ function rokBtns(js) {
 }
 /* splošna pomanjkljivost: ni vezana na točko (st = 'SPL') */
 const SPL = 'SPL';
+const stSklop = (r, st) => st === SPL ? 'Splošne pomanjkljivosti' : ((r.predloga.postavke.find(p => p.st === st) || {}).sklop || '');
 const stLabel = st => st === SPL ? 'Splošno' : st;
 const stText = (r, st) => st === SPL ? 'Splošna pomanjkljivost (velja za več mest ali celoten prostor)' : ((r.predloga.postavke.find(p => p.st === st) || {}).besedilo || '');
 /* znak opravila: ☐ odprto, ✓ odpravljeno, ✗ ni odpravljeno */

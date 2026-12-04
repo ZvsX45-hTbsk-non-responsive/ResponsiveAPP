@@ -190,7 +190,7 @@ async function buildPdf(r) {
     const done = n.stanje === 'Odpravljeno', notDone = n.stanje === 'Ni odpravljeno';
     const col = '#222', bg = '#f2f2f2';
     /* glava bloka */
-    const fsT = D.font(10.5, true), title = `${n.st === 'SPL' ? '' : n.st + '  '}${it.besedilo || ''}`;
+    const fsT = D.font(10.5, true), title = `${n.st === 'SPL' ? '' : ((r.predloga.postavke.find(p => p.st === n.st) || {}).sklop || '') + '  ›  ' + n.st + '  '}${it.besedilo || ''}`;
     const badgeW = D.g.measureText(n.oznaka).width + 30;
     const tl = D.wrap(title, W - badgeW - 60), hh = Math.max(tl.length * fsT * 1.3, fsT * 1.3) + 28;
     D.need(hh + 220);
