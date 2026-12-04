@@ -103,7 +103,7 @@ async function renderNovi() {
     <div class="lbl">Cone <span style="font-weight:400;font-size:13px">– <a href="#" onclick="$$('.ce').forEach(c=>{if(!c.dataset.ex)c.checked=true});return false">izberi vse brez pregleda</a></span></div>
     <div class="sec">${cone.map(c => `
       <label class="li"><input type="checkbox" class="ce" value="${esc(c.ime)}" ${ima(c.ime, S.novVrsta) ? 'data-ex="1"' : ''} style="width:22px;height:22px">
-      <div class="m"><b>${esc(c.ime)}</b><small>${esc([c.naziv, etazaIme(c.etaza)].filter(Boolean).join(' · '))}${ima(c.ime, S.novVrsta) ? ' · <span style="color:var(--or)">že ima ' + VRSTA(S.novVrsta).toLowerCase() + '</span>' : ''}${S.novVrsta === 'KONČNI' && !ima(c.ime, 'PRVI') ? ' · <span style="color:var(--red)">ni prvega pregleda</span>' : ''}</small></div></label>`).join('')}</div>
+      <div class="m"><b>${esc(c.ime)}</b><small>${esc([c.naziv, etazaIme(c.etaza)].filter(Boolean).join(' · '))}${ima(c.ime, S.novVrsta) ? ' · <span style="color:var(--or)">že ima ' + VRSTA(S.novVrsta).toLowerCase() + '</span>' : ''}${S.novVrsta === 'KONČNI' && !ima(c.ime, 'PRVI') ? ' · <span style="color:var(--red)">ni QAC pregleda</span>' : ''}</small></div></label>`).join('')}</div>
   </main>
   <div class="bar"><button class="btn pri" onclick="ustvari()">Ustvari preglede</button></div>`);
 }
