@@ -350,16 +350,20 @@ function readPhoto(file) {
 async function onPhoto(input) {
   const files = [...(input.files || [])];
   input.value = '';
-  for (const f of files) {
+  while (files.length) {
+    const f = files.shift();
     let base;
     try { base = await readPhoto(f); } catch (e) { toast(errMsg(e)); continue; }
-    const res = await annotate(base, []);
+    AN.nextFiles = null;
+    const res = await annotate(base, [], true);
+    if (AN.nextFiles) files.push(...AN.nextFiles);
     if (res === false) continue;
     const origId = await imgPut(base.toDataURL('image/jpeg', 0.85));
     const aId = res ? await imgPut(res.url) : origId;
     S.nap.foto.push({ a: aId, o: origId, s: res ? res.shapes : [] });
     refreshThumbs();
   }
+  if (S.nap) toast('Fotografij: ' + S.nap.foto.length, 1800);
 }
 async function viewPhoto(i) {
   const f = S.nap.foto[i], src = await imgGet(f.a);
@@ -385,9 +389,9 @@ function closeOv() { const ov = $('#ov'); ov.style.display = 'none'; ov.innerHTM
 const AN = { tool: 'arrow', col: '#e53935', shapes: [], cur: null, base: null, c: null, res: null };
 const ANI = {"arrow": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 19L19 5M9 5h10v10\"/></svg>", "circle": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><circle cx=\"12\" cy=\"12\" r=\"8\"/></svg>", "rect": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"14\" rx=\"1\"/></svg>", "pen": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20l4-1 11-11-3-3L5 16z\"/></svg>", "text": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><path d=\"M5 6V4h14v2M12 4v16M9 20h6\"/></svg>", "undo": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 14L4 9l5-5\"/><path d=\"M4 9h10a6 6 0 010 12h-3\"/></svg>"};
 const COLS = ['#e53935', '#fdd835', '#ffffff', '#1e88e5', '#212121'];
-function annotate(baseCanvas, shapes) {
+function annotate(baseCanvas, shapes, more) {
   return new Promise(resolve => {
-    Object.assign(AN, { shapes: shapes || [], cur: null, base: baseCanvas, res: resolve });
+    Object.assign(AN, { shapes: shapes || [], cur: null, base: baseCanvas, res: resolve, more: !!more });
     const ov = $('#ov');
     const tb = (t, l, title) => `<button data-t="${t}" class="${AN.tool === t ? 'on' : ''}" onclick="anTool('${t}')" title="${title}">${l}</button>`;
     ov.innerHTML = `<div class="top"><button onclick="anCancel()">✕ Prekliči</button><span style="opacity:.8">Označi pomanjkljivost</span><button onclick="anSave()"><b>Shrani</b></button></div>
@@ -395,7 +399,7 @@ function annotate(baseCanvas, shapes) {
       <div class="cols">${COLS.map(c => `<button style="background:${c}" class="${AN.col === c ? 'on' : ''}" onclick="anCol('${c}',this)"></button>`).join('')}</div>
       <div class="tools">${tb('arrow', ANI.arrow, 'Puščica')}${tb('circle', ANI.circle, 'Krog')}${tb('rect', ANI.rect, 'Okvir')}${tb('pen', ANI.pen, 'Prostoročno')}${tb('text', ANI.text, 'Besedilo')}
         <button onclick="AN.shapes.pop();anDraw()" title="Razveljavi">${ANI.undo}</button></div>
-      <div class="bot"><button class="btn" onclick="anSave(true)">Brez oznak</button><button class="btn pri" onclick="anSave()">Shrani fotografijo</button></div>`;
+      <div class="bot">${AN.more ? `<label class="btn fileb">+ Naslednja<input type="file" accept="image/*" capture="environment" onchange="anSaveNext(this)"></label>` : `<button class="btn" onclick="anSave(true)">Brez oznak</button>`}<button class="btn pri" onclick="anSave()">Shrani</button></div>`;
     ov.style.display = 'flex';
     const c = AN.c = $('#anc');
     c.width = baseCanvas.width; c.height = baseCanvas.height;
@@ -466,4 +470,5 @@ function anSave(plain) {
   const out = (plain || !AN.shapes.length) ? null : { url: AN.c.toDataURL('image/jpeg', 0.85), shapes: AN.shapes };
   closeOv(); if (res) res(out);
 }
+function anSaveNext(input) { AN.nextFiles = [...(input.files || [])]; input.value = ''; anSave(); }
 function anCancel() { const res = AN.res; AN.res = null; closeOv(); if (res) res(false); }
