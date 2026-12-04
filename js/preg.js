@@ -14,7 +14,7 @@ async function openPreg(id) {
   if (S.preg.vrsta === 'KONČNI') {
     const n = await syncKoncni(S.preg);
     if (!S.prviOdg) { const all = await pregledi(S.preg.proj); const pv = all.find(x => x.id === S.preg.izvor); S.prviOdg = pv ? pv.odg : null; }
-    if (n) { await savePreg(true); setTimeout(() => toast(`Iz prvega pregleda prenesenih opravil: ${n}`, 4000), 300); }
+    if (n) { await savePreg(true); setTimeout(() => toast(`Iz QAC prenesenih opravil: ${n}`, 4000), 300); }
   }
   const c = coneOf(S.preg);
   S.cropSrc = c.crop ? await imgGet(c.crop) : null;
@@ -33,7 +33,7 @@ function itemHtml(it, i) {
   const r = R(), a = r.odg[it.st] || {}, nap = r.opombe.filter(n => n.st === it.st);
   const req = it.obvezno !== 'NE';
   return `<div class="item" id="it-${i}">
-    <div class="t ${req ? 'req' : ''}"><span>${esc(it.st)} ${esc(it.besedilo)}${S.prviOdg && (S.prviOdg[it.st] || {}).o ? `<em class="prv ${isNok(S.prviOdg[it.st].o) ? 'nok' : ''}">prvi: ${esc(S.prviOdg[it.st].o)}</em>` : ''}</span></div>
+    <div class="t ${req ? 'req' : ''}"><span>${esc(it.st)} ${esc(it.besedilo)}${S.prviOdg && (S.prviOdg[it.st] || {}).o ? `<em class="prv ${isNok(S.prviOdg[it.st].o) ? 'nok' : ''}">QAC: ${esc(S.prviOdg[it.st].o)}</em>` : ''}</span></div>
     <div class="seg">${opts().map(o => {
       const on = a.o === o;
       return `<button class="${on ? 'on ' + (isNok(o) ? 'nok' : 'ok') : ''}" ${closed() ? 'disabled' : ''} onclick="setAns(${i},'${o}')">${o}</button>`;
@@ -54,7 +54,7 @@ function renderPreg() {
     items += itemHtml(it, i);
   });
   const done = r.predloga.postavke.filter(it => (r.odg[it.st] || {}).o).length;
-  render(head(`<button onclick="leavePreg()">Nazaj</button>`, r.cona + ' · ' + (r.vrsta === 'KONČNI' ? 'Končni' : 'Prvi'), `<button class="r" onclick="pregMenu()">Več</button>`) + `
+  render(head(`<button onclick="leavePreg()">Nazaj</button>`, r.cona + ' · ' + (r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'), `<button class="r" onclick="pregMenu()">Več</button>`) + `
   <main>
     <div class="sec">
       <div class="row"><span class="k">Stanje</span><span class="v"><span class="dot ${esc(r.stanje)}"></span>${esc(r.stanje)} · ${r.vrsta === 'KONČNI' ? r.opombe.filter(n => n.stanje === 'Odpravljeno').length + '/' + r.opombe.length + ' opravil odpravljenih' : done + '/' + r.predloga.postavke.length + ' točk'}</span></div>
@@ -109,9 +109,9 @@ function koncniHtml() {
           ${ro ? '' : `<span class="chip" onclick="taskKom('${esc(n.id)}')">${n.kom ? 'Uredi komentar' : '+ komentar'}</span>`}
           <span class="chip" onclick="openNap('${esc(n.id)}')">Odpri</span>
         </div></div>`;
-    }).join('') : `<div class="empty">${all.length ? 'Vsa opravila so odpravljena.' : 'Ni opravil iz prvega pregleda.'}</div>`}`;
+    }).join('') : `<div class="empty">${all.length ? 'Vsa opravila so odpravljena.' : 'Ni opravil iz QAC.'}</div>`}`;
 }
-const oznN = n => { const m = /^([A-Z]+)(\d+)$/.exec(n.oznaka || ''); return m ? (m[1] === 'PR' ? 1000 : 0) + +m[2] : 0; };
+const oznN = n => { const m = /^([A-Z]+)(\d+)$/.exec(n.oznaka || ''); return m ? (m[1] === 'PRIM' ? 1000 : 0) + +m[2] : 0; };
 async function setTaskSt(id, v) {
   if (closed()) return;
   const n = R().opombe.find(x => x.id === id); if (!n) return;
@@ -268,13 +268,13 @@ function carryFromPrvi(r, prvi) {
     if (has(id, n.id)) continue;
     r.opombe.push(Object.assign(clone(n), { id, izvor: n.id, izvorStanje: n.stanje || '', stanje: '' })); add++;
   }
-  let max = Math.max(0, ...prvi.opombe.concat(r.opombe).map(n => { const x = /^ACC(\d+)$/.exec(n.oznaka || ''); return x ? +x[1] : 0; }));
+  let max = Math.max(0, ...prvi.opombe.concat(r.opombe).map(n => { const x = /^QAC(\d+)$/.exec(n.oznaka || ''); return x ? +x[1] : 0; }));
   for (const it of prvi.predloga.postavke) {
     const a = prvi.odg[it.st] || {};
     if (!isNok(a.o) || prvi.opombe.some(n => n.st === it.st)) continue;
     const id = 'n_k_odg_' + it.st;
     if (has(id, 'odg:' + it.st)) continue;
-    r.opombe.push({ id, izvor: 'odg:' + it.st, st: it.st, oznaka: 'ACC' + (++max), opis: a.k || 'Ocenjeno kot neustrezno v prvem pregledu.', oseba: '', rok: prvi.rok || '', datum: prvi.datum || '', x: '', y: '', foto: [], izvorStanje: 'Neustrezno', stanje: '' }); add++;
+    r.opombe.push({ id, izvor: 'odg:' + it.st, st: it.st, oznaka: 'QAC' + (++max), opis: a.k || 'Neustrezno v QAC.', oseba: '', rok: prvi.rok || '', datum: prvi.datum || '', x: '', y: '', foto: [], izvorStanje: 'Neustrezno', stanje: '' }); add++;
   }
   /* oznake prenesenih opomb ohranijo številko iz prvega, nove dobijo naslednjo prosto */
   return add;
@@ -290,7 +290,7 @@ async function syncKoncni(r) {
 }
 
 /* ================================================================ opomba */
-const oznPref = r => r.vrsta === 'KONČNI' ? 'PR' : 'ACC';
+const oznPref = r => r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC';
 function nextOznaka(r) {
   r = r || R(); const pf = oznPref(r);
   const max = r.opombe.reduce((m, n) => { const x = new RegExp('^' + pf + '(\\d+)$').exec(n.oznaka || ''); return x ? Math.max(m, +x[1]) : m; }, 0);
@@ -315,9 +315,9 @@ function renderNap() {
     <div class="sec">
       <div class="row"><span class="k">Točka</span><span class="v">${esc(stLabel(N.st))} ${esc(stText(r, N.st))}</span></div>
       <div class="row"><span class="k">Cona</span><span class="v">${esc(r.cona)}</span></div>
-      ${N.izvor ? `<div class="row"><span class="k">Iz prvega pregleda</span><span class="v">${esc(N.izvorStanje || 'Odprto')}</span></div>` : ''}
+      ${N.izvor ? `<div class="row"><span class="k">Iz QAC</span><span class="v">${esc(N.izvorStanje || 'Odprto')}</span></div>` : ''}
     </div>
-    ${koncni ? `<div class="sec"><div class="lbl ${N.izvor ? 'req' : ''}">Končni pregled</div><div class="pad"><div class="seg" style="margin:0">
+    ${koncni ? `<div class="sec"><div class="lbl ${N.izvor ? 'req' : ''}">PRIM – stanje</div><div class="pad"><div class="seg" style="margin:0">
       ${['Odpravljeno', 'Ni odpravljeno'].map(v => `<button class="${N.stanje === v ? 'on ' + (v === 'Odpravljeno' ? 'ok' : 'nok') : ''}" ${ro} onclick="S.nap.stanje='${v}';renderNapKeep()">${v}</button>`).join('')}
     </div></div><div class="lbl">Komentar ob preverjanju</div><div class="pad"><textarea ${ro} style="min-height:60px" placeholder="npr. odpravljeno delno, ponovno preveriti" oninput="S.nap.kom=this.value">${esc(N.kom || '')}</textarea></div></div>` : ''}
     <div class="sec">

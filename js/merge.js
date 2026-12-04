@@ -69,7 +69,7 @@ function renumber(r) {
   const pre = n => (/^([A-Z]+)\d+$/.exec(n.oznaka || '') || [0, 'O'])[1];
   list.forEach(n => { const m = /^([A-Z]+)(\d+)$/.exec(n.oznaka || ''); if (m) max[m[1]] = Math.max(max[m[1]] || 0, +m[2]); });
   list.forEach(n => { if (used.has(n.oznaka)) { const p = pre(n); max[p] = (max[p] || 0) + 1; n.oznaka = p + max[p]; } used.add(n.oznaka); });
-  const ord = n => (pre(n) === 'PR' ? 1000 : 0) + +(/\d+/.exec(n.oznaka || '') || [0])[0];
+  const ord = n => (pre(n) === 'PRIM' ? 1000 : 0) + +(/\d+/.exec(n.oznaka || '') || [0])[0];
   r.opombe.sort((a, b) => ord(a) - ord(b));
 }
 /* fotografije opomb, ki so prišle z drugega telefona, prenesi z Drive */

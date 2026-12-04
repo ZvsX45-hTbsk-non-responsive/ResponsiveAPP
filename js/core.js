@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '4.0.0';
+const APP_VERSION = '4.0.1';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -12,7 +12,7 @@ const nowStr = () => { const d = new Date(); return today() + ' ' + String(d.get
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const clone = o => JSON.parse(JSON.stringify(o));
 const isNok = o => /^(ni ustrezno|neustrezno)/i.test(String(o || ''));
-const VRSTA = v => v === 'KONČNI' ? 'Končni pregled' : 'Prvi pregled';
+const VRSTA = v => v === 'KONČNI' ? 'PRIM – primopredaja' : 'QAC – kvalitativni pregled';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function errMsg(e) { return String(e && e.message || e); }

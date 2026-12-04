@@ -122,7 +122,7 @@ async function pinImage(r) {
 }
 
 async function buildReport(r) {
-  const P = S.proj, c = coneOf(r), koncni = r.vrsta === 'KONČNI', vrsta = koncni ? 'KONČNI PREGLED' : 'PRVI PREGLED';
+  const P = S.proj, c = coneOf(r), koncni = r.vrsta === 'KONČNI', vrsta = koncni ? 'PRIM – PRIMOPREDAJA' : 'QAC – KVALITATIVNI PREGLED';
   const E = esc;
   const uvod = E(fillVars(r)).replace(/\n/g, '<br>');
   const css = 'body{font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;color:#222;margin:0}' +

@@ -99,7 +99,7 @@ async function renderNovi() {
     <div class="pad"><select onchange="S.novPred=this.value">${pred.map(t => `<option value="${esc(t.id)}" ${t.id === S.novPred ? 'selected' : ''}>${esc(t.naziv)} (v${t.verzija}, ${t.postavke.length} točk)</option>`).join('')}</select></div>
     <div class="lbl">Vrsta pregleda</div>
     <div class="pad"><div class="seg" style="margin:0">${['PRVI', 'KONČNI'].map(v => `<button class="${S.novVrsta === v ? 'on' : ''}" onclick="S.novVrsta='${v}';renderNovi()">${VRSTA(v)}</button>`).join('')}</div>
-    ${S.novVrsta === 'KONČNI' ? '<div class="hint" style="padding:6px 0 0">Končni pregled prevzame opombe (O1, O2 …) iz prvega pregleda iste cone na tem telefonu.</div>' : ''}</div>
+    ${S.novVrsta === 'KONČNI' ? '<div class="hint" style="padding:6px 0 0">PRIM (primopredaja) prevzame vsa opravila QAC iste cone in prikaže samo njih.</div>' : ''}</div>
     <div class="lbl">Cone <span style="font-weight:400;font-size:13px">– <a href="#" onclick="$$('.ce').forEach(c=>{if(!c.dataset.ex)c.checked=true});return false">izberi vse brez pregleda</a></span></div>
     <div class="sec">${cone.map(c => `
       <label class="li"><input type="checkbox" class="ce" value="${esc(c.ime)}" ${ima(c.ime, S.novVrsta) ? 'data-ex="1"' : ''} style="width:22px;height:22px">

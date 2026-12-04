@@ -52,7 +52,7 @@ async function renderOpravilaVse() {
   }
   render(head(`<button onclick="renderProj('pregledi')">Nazaj</button>`, 'Opravila po conah', '') + `
   <main>
-    <div class="hint">Vse pomanjkljivosti iz pregledov, po conah. Stanje določi končni pregled; dokler ni preverjeno, je opravilo »Odprto«.</div>
+    <div class="hint">Vse pomanjkljivosti iz pregledov, po conah. Stanje določi PRIM; dokler ni preverjeno, je opravilo »Odprto«.</div>
     <div class="sec">${rows.length ? rows.map(x => `
       <div class="li" onclick="renderOpravila('${esc(x.c)}')"><div class="m"><b>${esc(x.c)}</b>
         <small>${x.n} opravil · ${x.open} odprtih${x.nok ? ` · ${x.nok} ni odpravljenih` : ''} · ${x.ok} odpravljenih</small></div><span class="chev">›</span></div>`).join('')
@@ -78,7 +78,7 @@ async function renderOpravila(cona, back) {
       return `<div class="opr" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
         <div class="oh"><b>${esc(stLabel(x.n.st))}</b><span class="ot">${esc(it.besedilo || '')}</span><span class="ost ${OPR_CLS[x.status]}">${x.status}</span></div>
         ${x.n.opis ? `<div class="oo">${esc(x.n.opis)}</div>` : ''}
-        <div class="om">${[x.datum ? 'Ugotovljeno ' + fmtDate(x.datum) : '', x.n.oseba ? 'Odgovorna oseba: ' + esc(x.n.oseba) : '', x.n.rok ? 'Rok ' + fmtDate(x.n.rok) : '', x.n.foto.length ? x.n.foto.length + ' foto' : '', x.r.vrsta === 'KONČNI' ? 'končni pregled' : 'prvi pregled'].filter(Boolean).join(' · ')}</div>
+        <div class="om">${[x.datum ? 'Ugotovljeno ' + fmtDate(x.datum) : '', x.n.oseba ? 'Odgovorna oseba: ' + esc(x.n.oseba) : '', x.n.rok ? 'Rok ' + fmtDate(x.n.rok) : '', x.n.foto.length ? x.n.foto.length + ' foto' : '', x.r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'].filter(Boolean).join(' · ')}</div>
       </div>`;
     }).join('') : '<div class="empty">Ta cona nima pomanjkljivosti.</div>'}</div>
   </main>`);
