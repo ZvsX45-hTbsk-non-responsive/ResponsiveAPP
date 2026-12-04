@@ -1,0 +1,277 @@
+'use strict';
+/* ================================================================ osnovno */
+const APP_VERSION = '3.4.2';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const app = () => document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const MES = ['januar','februar','marec','april','maj','junij','julij','avgust','september','oktober','november','december'];
+const fmtDate = iso => { const m = String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]}. ${MES[+m[2]-1]} ${m[1]}` : (iso||''); };
+const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const nowStr = () => { const d = new Date(); return today() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = o => JSON.parse(JSON.stringify(o));
+const isNok = o => /^(ni ustrezno|neustrezno)/i.test(String(o || ''));
+const VRSTA = v => v === 'KONČNI' ? 'Končni pregled' : 'Prvi pregled';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function errMsg(e) { return String(e && e.message || e); }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms || 2600); }
+function loading(on, txt) { const el = $('#load'); el.textContent = txt || 'Nalagam …'; el.style.display = on ? 'flex' : 'none'; }
+async function run(fn, txt) { loading(true, txt); try { return await fn(); } catch (e) { console.error(e); toast(errMsg(e), 6000); throw e; } finally { loading(false); } }
+
+function dialog(q, opt) {
+  opt = opt || {};
+  return new Promise(res => {
+    const d = $('#dlg');
+    let body = '';
+    if (opt.choices) body = opt.choices.map((c, i) => `<button class="btn full" style="margin-top:6px" data-i="${i}">${esc(c)}</button>`).join('');
+    else if (opt.fields) body = opt.fields.map((f, i) => `<div class="f"><label>${esc(f.label)}</label>${
+      f.choices ? `<select data-f="${i}">${f.choices.map(c => `<option value="${esc(c.v)}" ${c.v === f.value ? 'selected' : ''}>${esc(c.t)}</option>`).join('')}</select>`
+      : f.multi ? `<textarea data-f="${i}">${esc(f.value || '')}</textarea>`
+      : `<input type="${f.type || 'text'}" data-f="${i}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" autocomplete="off">`}</div>`).join('');
+    else if (opt.input) body = opt.multi ? `<textarea id="dlgIn">${esc(opt.value || '')}</textarea>` : `<input type="text" id="dlgIn" value="${esc(opt.value || '')}" autocomplete="off">`;
+    d.innerHTML = `<div class="box"><div class="q">${esc(q)}</div>${body}<div class="b">
+      <button class="btn" id="dlgNo">${esc(opt.cancel || 'Prekliči')}</button>
+      ${opt.choices ? '' : `<button class="btn ${opt.danger ? 'dan' : 'pri'}" id="dlgOk">${esc(opt.ok || 'V redu')}</button>`}</div></div>`;
+    d.style.display = 'flex';
+    const done = v => { d.style.display = 'none'; d.innerHTML = ''; res(v); };
+    $('#dlgNo').onclick = () => done(null);
+    if (opt.choices) d.querySelectorAll('[data-i]').forEach(b => b.onclick = () => done(Number(b.dataset.i)));
+    else $('#dlgOk').onclick = () => {
+      if (opt.onOk) return done(opt.onOk());   // klic v istem dotiku (iOS deljenje)
+      if (opt.fields) { const o = {}; opt.fields.forEach((f, i) => { o[f.key] = d.querySelector(`[data-f="${i}"]`).value.trim(); }); done(o); }
+      else done(opt.input ? $('#dlgIn').value : true);
+    };
+    const inp = d.querySelector('input,textarea'); if (inp && !opt.noFocus) setTimeout(() => inp.focus(), 60);
+  });
+}
+const ask = (q, value, multi) => dialog(q, { input:true, value, multi });
+const sure = (q, ok, danger) => dialog(q, { ok, danger });
+const choose = (q, choices) => dialog(q, { choices });
+const form = (q, fields, ok) => dialog(q, { fields, ok });
+
+function head(left, title, right) {
+  return `<header>${left || '<span style="min-width:70px"></span>'}<h1>${esc(title)}</h1>${right || '<span style="min-width:70px"></span>'}</header>`;
+}
+function render(html) { app().innerHTML = html; window.scrollTo(0, 0); }
+
+/* ================================================================ IndexedDB */
+const DB = {
+  db: null,
+  open() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('qi-pregledi', 1);
+      r.onupgradeneeded = () => { const db = r.result; ['proj', 'preg', 'img', 'meta'].forEach(s => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s); }); };
+      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onerror = () => rej(r.error || new Error('Shramba telefona ni dosegljiva.'));
+    });
+  },
+  async tx(store, mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction(store, mode), s = t.objectStore(store);
+      let out; const r = fn(s);
+      if (r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out);
+      t.onerror = t.onabort = () => rej(t.error || new Error('Napaka shrambe.'));
+    });
+  },
+  get(store, key) { return this.tx(store, 'readonly', s => s.get(key)); },
+  put(store, key, val) { return this.tx(store, 'readwrite', s => s.put(val, key)); },
+  del(store, key) { return this.tx(store, 'readwrite', s => s.delete(key)); },
+  all(store) { return this.tx(store, 'readonly', s => s.getAll()); }
+};
+
+/* slike: dataURL nizi, predpomnjeni v pomnilniku */
+const IMG = {};
+async function imgGet(id) { if (!id) return null; if (IMG[id]) return IMG[id]; const v = await DB.get('img', id); if (v) IMG[id] = v; return v || null; }
+async function imgPut(dataUrl, id) { id = id || 'i_' + uid(); IMG[id] = dataUrl; await DB.put('img', id, dataUrl); return id; }
+async function imgDel(id) { delete IMG[id]; await DB.del('img', id); }
+
+/* ================================================================ nastavitve naprave */
+const CFG = Object.assign({ api: '', key: '', user: '' }, JSON.parse(localStorage.getItem('qi_cfg') || '{}'));
+function saveCfg() { localStorage.setItem('qi_cfg', JSON.stringify(CFG)); }
+
+/* ================================================================ stanje */
+const S = { projects: [], proj: null, preg: null, nap: null, tab: 'pregledi', tip: null, zoom: 1 };
+
+async function loadProjects() { S.projects = (await DB.all('proj')).sort((a, b) => a.ime.localeCompare(b.ime, 'sl')); }
+async function saveProj(p) { p = p || S.proj; p.updated = nowStr(); p.dirty = true; stampProj(p); await DB.put('proj', p.id, p); }
+async function pregledi(projId) { return (await DB.all('preg')).filter(r => r.proj === projId); }
+
+let pregT = null;
+function savePreg(now) {
+  const r = S.preg; if (!r) return;
+  r.updated = nowStr(); r.dirty = true;
+  if (r.stanje === 'Ni začeto') r.stanje = 'Začeto';
+  stampPreg(r);
+  clearTimeout(pregT);
+  const doit = () => DB.put('preg', r.id, r).catch(e => toast('Ni shranjeno na telefon: ' + errMsg(e), 6000));
+  if (now) return doit();
+  pregT = setTimeout(doit, 250);
+}
+
+/* ================================================================ zagon */
+async function boot() {
+  try {
+    await DB.open();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    await loadProjects();
+    if (!CFG.user) {
+      const name = await ask('Kako ti je ime? (izpiše se v zapisniku kot oseba, ki je pregled izvedla)', '');
+      if (name) { CFG.user = name.trim(); saveCfg(); }
+    }
+    const last = localStorage.getItem('qi_last');
+    const p = last && S.projects.find(x => x.id === last);
+    if (p) openProject(p.id); else renderHome();
+  } catch (e) {
+    render(head('', 'QI pregledi') + `<div class="empty">${esc(errMsg(e))}</div>`);
+  }
+}
+
+function renderHome() {
+  localStorage.removeItem('qi_last');
+  S.proj = null;
+  render(head(`<button onclick="renderSettings()">Nastavitve</button>`, 'QI pregledi') + `
+  <main>
+    <div class="lbl">Projekti na tem telefonu</div>
+    <div class="sec">${S.projects.length ? S.projects.map(p => `
+      <div class="li" onclick="openProject('${esc(p.id)}')"><div class="m"><b>${esc(p.ime)}</b>
+      <small>${p.etaze.length} tlorisov · ${p.cone.length} con · ${p.predloge.length} predlog</small></div><span class="chev">›</span></div>`).join('')
+      : '<div class="empty">Odpri projekt (zip ali mapo) ali ustvari novega.</div>'}</div>
+    <div class="pad" style="display:flex;gap:8px">
+      <label class="btn pri fileb" style="flex:1">Odpri projekt (zip)<input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this)"></label>
+      <label class="btn fileb" style="flex:1">Odpri iz mape<input type="file" webkitdirectory multiple onchange="openFolderInput(this)"></label>
+    </div>
+    <div class="hint">Izberi zip projekta ali mapo projekta (Projekt.xlsx, Tlorisi, Predloge, Cone, Pregledi). Če projekt z istim imenom že obstaja, ga lahko združiš – obvelja zadnja sprememba.<br><br>Vsi podatki so shranjeni na tej napravi in delujejo brez interneta. Projekt shraniš z »Izvozi projekt (zip)« v zavihku Projekt.</div>
+    <div class="status">verzija ${APP_VERSION}</div>
+  </main>
+  <div class="bar"><button class="btn" onclick="newProject()">+ Nov prazen projekt</button></div>`);
+}
+
+async function newProject() {
+  const D = window.QI_DEFAULTS;
+  const f = await form('Nov projekt', [
+    { key:'ime', label:'Kratko ime projekta (npr. Objekt A)', value:'' },
+    { key:'PROJEKT', label:'Polni naziv projekta (za zapisnik)', value:'', multi:true },
+    { key:'INVESTITOR', label:'Investitor', value:D.nast.INVESTITOR || '' },
+    { key:'IZVAJALEC', label:'Izvajalec', value:'' },
+    { key:'KRAJ', label:'Kraj', value:'' }
+  ], 'Ustvari');
+  if (!f || !f.ime) return;
+  const p = {
+    id: 'p_' + uid(), ime: f.ime, created: nowStr(),
+    nast: { PROJEKT: f.PROJEKT || f.ime, INVESTITOR: f.INVESTITOR, IZVAJALEC: f.IZVAJALEC, KRAJ: f.KRAJ, ODGOVORNA_OSEBA: '' },
+    podpisniki: D.podpisniki.slice(), tipi: clone(D.tipi), etaze: [], cone: [], predloge: clone(D.predloge), sync: {}
+  };
+  await saveProj(p); await loadProjects();
+  openProject(p.id, 'tlorisi');
+}
+
+async function openProject(id, tab) {
+  S.proj = await DB.get('proj', id);
+  if (!S.proj) return renderHome();
+  localStorage.setItem('qi_last', id);
+  snapProj(S.proj);
+  if (tab) S.tab = tab;
+  if (!S.tip || !S.proj.tipi.some(t => t.tip === S.tip)) S.tip = (S.proj.tipi[0] || {}).tip;
+  renderProj();
+}
+
+/* ================================================================ nastavitve */
+function renderSettings() {
+  render(head(`<button onclick="${S.proj ? 'renderProj()' : 'renderHome()'}">Nazaj</button>`, 'Nastavitve') + `
+  <main>
+    <div class="sec">
+      <div class="lbl">Tvoje ime</div>
+      <div class="pad"><input type="text" id="cUser" value="${esc(CFG.user)}" placeholder="Ime Priimek"></div>
+    </div>
+    <div class="sec">
+      <div class="li" onclick="storageInfo()"><div class="m"><b>Poraba prostora na telefonu</b><small>fotografije, tlorisi, pregledi</small></div><span class="chev">›</span></div>
+    </div>
+  </main>
+  <div class="bar"><button class="btn pri" onclick="saveSettings()">Shrani</button></div>`);
+}
+function readSettingsForm() {
+  CFG.user = $('#cUser').value.trim();
+  CFG.api = $('#cApi').value.trim();
+  CFG.key = $('#cKey').value.trim();
+  saveCfg();
+}
+function saveSettings() { readSettingsForm(); toast('Shranjeno.'); S.proj ? renderProj() : renderHome(); }
+async function testDrive() {
+  readSettingsForm();
+  const r = await run(() => api('ping'), 'Preverjam povezavo …');
+  toast('Povezava deluje: mapa »' + r.root + '«.', 4000);
+}
+async function storageInfo() {
+  let t = '';
+  if (navigator.storage && navigator.storage.estimate) {
+    const e = await navigator.storage.estimate();
+    t = `Uporabljeno ${(e.usage / 1048576).toFixed(1)} MB od ${(e.quota / 1048576).toFixed(0)} MB.`;
+  }
+  const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
+  await dialog(t + '\n' + (persisted ? 'Podatki so zaščiteni pred samodejnim brisanjem.' : 'Za varnost redno izvozi projekt (zip).'), { ok: 'Zapri' });
+}
+
+window.addEventListener('load', boot);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { reg.update().catch(() => {}); }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', async () => {
+    if (!hadCtrl || reloaded) return;          /* prva namestitev: brez osvežitve */
+    reloaded = true;
+    try { if (S.preg) await savePreg(true); } catch (e) {}
+    sessionStorage.setItem('qi_upd', '1');
+    location.reload();
+  });
+  if (sessionStorage.getItem('qi_upd')) { sessionStorage.removeItem('qi_upd'); setTimeout(() => toast('Aplikacija posodobljena na različico ' + APP_VERSION, 4000), 800); }
+}
+
+/* ================================================================ povečava tlorisov (.zone)
+   računalnik: Ctrl + kolešček (tudi razteg na sledilni ploščici), Ctrl + / Ctrl − / Ctrl 0
+   telefon: razteg z dvema prstoma znotraj tlorisa */
+const ZMAX = 8;
+function zoomZone(el, z, cx, cy) {
+  const inn = el.querySelector('.in'); if (!inn) return;
+  z = Math.max(1, Math.min(ZMAX, z));
+  const old = S.zoom || 1, r = el.getBoundingClientRect();
+  if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
+  const px = el.scrollLeft + cx, py = el.scrollTop + cy;
+  S.zoom = z; inn.style.width = (z * 100) + '%';
+  el.scrollLeft = px * z / old - cx; el.scrollTop = py * z / old - cy;
+}
+function zoneOnScreen() { return $('#zone') || $('#pzone'); }
+document.addEventListener('wheel', ev => {
+  const el = ev.target.closest && ev.target.closest('.zone'); if (!el || !ev.ctrlKey) return;
+  ev.preventDefault();
+  const r = el.getBoundingClientRect();
+  zoomZone(el, (S.zoom || 1) * Math.exp(-Math.max(-50, Math.min(50, ev.deltaY * (ev.deltaMode ? 33 : 1))) * 0.006), ev.clientX - r.left, ev.clientY - r.top);
+}, { passive: false });
+document.addEventListener('keydown', ev => {
+  if (!(ev.ctrlKey || ev.metaKey)) return;
+  const el = zoneOnScreen(); if (!el) return;
+  const k = ev.key;
+  if (k === '+' || k === '=' || k === 'Add') { ev.preventDefault(); zoomZone(el, (S.zoom || 1) * 1.25); }
+  else if (k === '-' || k === 'Subtract') { ev.preventDefault(); zoomZone(el, (S.zoom || 1) / 1.25); }
+  else if (k === '0') { ev.preventDefault(); zoomZone(el, 1); }
+});
+let PINCH = null;
+const tDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+document.addEventListener('touchstart', ev => {
+  const el = ev.target.closest && ev.target.closest('.zone'); if (!el || ev.touches.length !== 2) return;
+  ev.preventDefault();
+  if (typeof Z !== 'undefined' && Z) { Z.cur = null; Z.mv = null; }
+  PINCH = { el, d: tDist(ev.touches), z: S.zoom || 1 };
+}, { passive: false });
+document.addEventListener('touchmove', ev => {
+  if (!PINCH || ev.touches.length !== 2) return;
+  ev.preventDefault();
+  const r = PINCH.el.getBoundingClientRect(), t = ev.touches;
+  zoomZone(PINCH.el, PINCH.z * tDist(t) / PINCH.d, (t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top);
+}, { passive: false });
+document.addEventListener('touchend', ev => { if (PINCH && ev.touches.length < 2) { PINCH = null; if (typeof zDraw === 'function' && $('#zsvg')) zDraw(); } });
+['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, ev => { if (ev.target.closest && ev.target.closest('.zone')) ev.preventDefault(); }, { passive: false }));

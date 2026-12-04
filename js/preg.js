@@ -1,0 +1,460 @@
+'use strict';
+/* ================================================================ pregled */
+const R = () => S.preg;
+const closed = () => R().stanje === 'Zaključeno';
+const coneOf = r => S.proj.cone.find(c => c.ime === r.cona) || { ime: r.cona, naziv: '', tip: r.tip };
+
+async function openPreg(id) {
+  S.preg = await DB.get('preg', id);
+  if (!S.preg) return renderProj('pregledi');
+  snapPreg(S.preg);
+  if (!S.preg.datum && S.preg.stanje !== 'Zaključeno') { S.preg.datum = today(); await savePreg(true); }
+  S.prviOdg = null;
+  if (S.preg.vrsta === 'KONČNI') {
+    const n = await syncKoncni(S.preg);
+    if (!S.prviOdg) { const all = await pregledi(S.preg.proj); const pv = all.find(x => x.id === S.preg.izvor); S.prviOdg = pv ? pv.odg : null; }
+    if (n) { await savePreg(true); setTimeout(() => toast(`Iz prvega pregleda prenesenih opravil: ${n}`, 4000), 300); }
+  }
+  const c = coneOf(S.preg);
+  S.cropSrc = c.crop ? await imgGet(c.crop) : null;
+  S.zoom = 1;
+  renderPreg();
+}
+function fillVars(r) {
+  const P = S.proj, c = coneOf(r), v = Object.assign({}, P.nast);
+  v.CONA = r.cona; v.NAZIV = c.naziv || r.cona; v.VRSTA = VRSTA(r.vrsta).toUpperCase();
+  v.DATUM = r.datum ? fmtDate(r.datum) : '[DATUM]'; v.ROK = r.rok ? fmtDate(r.rok) : '[DATUM]';
+  return String(r.predloga.uvod || '').replace(/\{([A-Z0-9_]+)\}/g, (a, k) => (v[k] !== undefined && v[k] !== '') ? v[k] : a);
+}
+const opts = () => ['Ustrezno', 'Neustrezno'];
+
+function itemHtml(it, i) {
+  const r = R(), a = r.odg[it.st] || {}, nap = r.opombe.filter(n => n.st === it.st);
+  const req = it.obvezno !== 'NE';
+  return `<div class="item" id="it-${i}">
+    <div class="t ${req ? 'req' : ''}"><span>${esc(it.st)} ${esc(it.besedilo)}${S.prviOdg && (S.prviOdg[it.st] || {}).o ? `<em class="prv ${isNok(S.prviOdg[it.st].o) ? 'nok' : ''}">prvi: ${esc(S.prviOdg[it.st].o)}</em>` : ''}</span></div>
+    <div class="seg">${opts().map(o => {
+      const on = a.o === o;
+      return `<button class="${on ? 'on ' + (isNok(o) ? 'nok' : 'ok') : ''}" ${closed() ? 'disabled' : ''} onclick="setAns(${i},'${o}')">${o}</button>`;
+    }).join('')}</div>
+    <div class="acts">
+      ${nap.map(n => `<span class="chip red" onclick="openNap('${esc(n.id)}')"><b>${esc(n.oznaka)}</b> ${esc((n.opis || 'opomba').slice(0, 26))}${n.foto.length ? ' 📷' + n.foto.length : ''}${n.stanje === 'Odpravljeno' ? ' ✓' : (n.stanje === 'Ni odpravljeno' ? ' ✗' : '')}</span>`).join('')}
+      ${closed() ? '' : `<span class="chip" onclick="newNap('${esc(it.st)}')">+ opomba</span>`}
+      ${a.k ? `<span class="chip" onclick="${closed() ? '' : `editKom(${i})`}">✎ ${esc(a.k.slice(0, 40))}</span>` : (closed() ? '' : `<span class="chip" onclick="editKom(${i})">+ komentar</span>`)}
+      ${a.o && (r.ts || {})['o.' + it.st] ? `<span class="idate">${addDays(new Date((r.ts || {})['o.' + it.st]), 0).split('-').reverse().map(Number).join('. ')}</span>` : ''}
+    </div></div>`;
+}
+
+function renderPreg() {
+  const r = R(), P = S.proj, c = coneOf(r), ro = closed() ? 'disabled' : '';
+  let lastSk = null, items = '';
+  r.predloga.postavke.forEach((it, i) => {
+    if (it.sklop !== lastSk) { lastSk = it.sklop; items += `<div class="grp" data-sk="${esc(it.sklop)}">${grpHead(it.sklop)}</div>`; }
+    items += itemHtml(it, i);
+  });
+  const done = r.predloga.postavke.filter(it => (r.odg[it.st] || {}).o).length;
+  render(head(`<button onclick="leavePreg()">Nazaj</button>`, r.cona + ' · ' + (r.vrsta === 'KONČNI' ? 'Končni' : 'Prvi'), `<button class="r" onclick="pregMenu()">Več</button>`) + `
+  <main>
+    <div class="sec">
+      <div class="row"><span class="k">Stanje</span><span class="v"><span class="dot ${esc(r.stanje)}"></span>${esc(r.stanje)} · ${done}/${r.predloga.postavke.length} točk</span></div>
+      <div class="row"><span class="k">Cona</span><span class="v"><b>${esc(r.cona)}</b>${c.naziv ? '<br><small style="color:var(--mut)">' + esc(c.naziv) + '</small>' : ''}</span></div>
+      <div class="row"><span class="k">Predloga</span><span class="v">${esc(r.predloga.naziv)} <small style="color:var(--mut)">v${r.predloga.verzija}</small></span></div>
+    </div>
+    <div class="sec">
+      <div class="hint" id="uvod">${esc(fillVars(r))}</div>
+      <div class="lbl req">Prisotni</div>
+      ${P.podpisniki.map((p, i) => `<div class="prow"><span>${esc(p)}</span><input type="text" ${ro} placeholder="Ime in priimek" value="${esc(r.prisotni[p] || '')}" onchange="R().prisotni[S.proj.podpisniki[${i}]]=this.value.trim();savePreg()"></div>`).join('')}
+      <div class="two">
+        <div><div class="lbl req">Datum pregleda</div>
+        <div class="pad"><input type="date" ${ro} value="${esc(r.datum)}" onchange="R().datum=this.value;savePreg();$('#uvod').textContent=fillVars(R())"></div></div>
+        <div><div class="lbl">Rok za odpravo pomanjkljivosti</div>
+        <div class="pad"><input type="date" id="pregRok" ${ro} value="${esc(r.rok)}" onchange="R().rok=this.value;savePreg()">${ro ? '' : rokBtns("R().rok=v;$('#pregRok').value=v;savePreg()")}</div></div>
+      </div>
+    </div>
+    <div class="sec" id="psum">${sumHtml()}</div>
+    <div class="sec">${items}</div>
+    <div class="sec">
+      <div class="lbl">Splošne ugotovitve / komentarji</div>
+      <div class="pad"><textarea ${ro} style="min-height:90px" placeholder="Npr. vse ustrezno, razen …" onchange="R().splosno=this.value.trim();savePreg()">${esc(r.splosno || '')}</textarea></div>
+      <div class="lbl">Splošne pomanjkljivosti</div>
+      <div class="hint" style="padding-top:0">Za težave, ki se ponavljajo povsod ali niso vezane na eno točko. Imajo opis, fotografije, odgovorno osebo, rok in status kot ostala opravila.</div>
+      <div class="pad acts">
+        ${r.opombe.filter(n => n.st === SPL).map(n => `<span class="chip red" onclick="openNap('${esc(n.id)}')"><b>${esc(n.oznaka)}</b> ${esc((n.opis || 'pomanjkljivost').slice(0, 40))}${n.foto.length ? ' · ' + n.foto.length + ' foto' : ''}${n.stanje === 'Odpravljeno' ? ' ✓' : (n.stanje === 'Ni odpravljeno' ? ' ✗' : '')}</span>`).join('')}
+        ${closed() ? '' : `<span class="chip" onclick="newNap(SPL)">+ splošna pomanjkljivost</span>`}
+      </div>
+    </div>
+    ${S.cropSrc ? `<div class="sec"><div class="lbl">Tloris cone ${esc(r.cona)}</div><div class="pad">${zoneHtml(null, false)}</div></div>` : ''}
+  </main>
+  <div class="bar">${closed()
+    ? `<button class="btn" onclick="reopenPreg()">Odpri</button><button class="btn pri" onclick="pdfOnPhone()">PDF zapisnik</button>`
+    : `<button class="btn pri" onclick="finishPreg()">✓ Zaključi</button>`}</div>`);
+}
+/* sklopi: povzetek v glavi */
+function grpHead(sk) {
+  const r = R(), its = r.predloga.postavke.filter(p => p.sklop === sk);
+  const done = its.filter(p => (r.odg[p.st] || {}).o).length, nok = its.filter(p => isNok((r.odg[p.st] || {}).o)).length;
+  const k = r.predloga.postavke.findIndex(p => p.sklop === sk);
+  return `<b>${esc(sk)}</b>${done < its.length && !closed() ? `<button class="gall" onclick="markRest(${k})">✓ ostale</button>` : ''}<span class="gcnt ${done === its.length ? 'full' : ''}">${done}/${its.length}</span>${nok ? `<span class="gnok">${nok} ✗</span>` : ''}`;
+}
+function refreshGrp(sk) { $$('.grp').forEach(g => { if (g.dataset.sk === sk) g.innerHTML = grpHead(sk); }); const s = $('#psum'); if (s) s.innerHTML = sumHtml(); }
+/* grafični povzetek pregleda */
+function sumHtml() {
+  const r = R(), its = r.predloga.postavke, n = its.length;
+  const nok = its.filter(p => isNok((r.odg[p.st] || {}).o)).length, ok = its.filter(p => { const o = (r.odg[p.st] || {}).o; return o && !isNok(o); }).length, emp = n - ok - nok;
+  const pc = x => (n ? x / n * 100 : 0) + '%';
+  return `<div class="psum">
+    <div class="pbar"><i class="ok" style="width:${pc(ok)}"></i><i class="nok" style="width:${pc(nok)}"></i></div>
+    <div class="pleg"><span><b class="cok">${ok}</b> ustrezno</span><span><b class="cnok">${nok}</b> neustrezno</span><span><b>${emp}</b> neocenjenih</span><span><b>${r.opombe.length}</b> opomb</span></div>
+    ${emp && !closed() ? `<button class="btn full" onclick="markRest(-1)">✓ Vse neocenjene označi kot Ustrezno (${emp})</button>` : ''}
+  </div>`;
+}
+async function markRest(k) {
+  if (closed()) return;
+  const r = R(), sk = k >= 0 ? r.predloga.postavke[k].sklop : null;
+  const list = r.predloga.postavke.filter(p => (sk === null || p.sklop === sk) && !(r.odg[p.st] || {}).o);
+  if (!list.length) return;
+  if (sk === null && !await sure(`Označim ${list.length} neocenjenih točk kot Ustrezno? Neustrezne ostanejo, kot so.`, 'Označi')) return;
+  list.forEach(p => { (r.odg[p.st] = r.odg[p.st] || {}).o = 'Ustrezno'; });
+  await savePreg(true);
+  renderPregKeep();
+}
+/* rok: hitri gumbi od datuma pregleda (ali danes) */
+function addDays(iso, n) { const d = iso instanceof Date ? new Date(iso) : iso ? new Date(iso + 'T12:00:00') : new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function rokBtns(js) {
+  return `<div class="rokb">${[7, 14, 30].map(n => `<button class="btn mini" onclick="const v=addDays(R().datum||today(),${n});${esc(js)}">+${n} dni</button>`).join('')}</div>`;
+}
+/* splošna pomanjkljivost: ni vezana na točko (st = 'SPL') */
+const SPL = 'SPL';
+const stLabel = st => st === SPL ? 'Splošno' : st;
+const stText = (r, st) => st === SPL ? 'Splošna pomanjkljivost (velja za več mest ali celoten prostor)' : ((r.predloga.postavke.find(p => p.st === st) || {}).besedilo || '');
+function renderPregKeep() { const y = window.scrollY; renderPreg(); window.scrollTo(0, y); }
+async function leavePreg() { await savePreg(true); renderProj('pregledi'); }
+
+function setAns(i, o) {
+  if (closed()) return;
+  const it = R().predloga.postavke[i];
+  const a = R().odg[it.st] || (R().odg[it.st] = {});
+  a.o = a.o === o ? '' : o;
+  savePreg();
+  $('#it-' + i).outerHTML = itemHtml(it, i);
+  refreshGrp(it.sklop);
+  if (a.o && isNok(a.o) && !R().opombe.some(n => n.st === it.st)) newNap(it.st);
+}
+async function editKom(i) {
+  const it = R().predloga.postavke[i];
+  const a = R().odg[it.st] || (R().odg[it.st] = {});
+  const t = await ask('Komentar k ' + it.st, a.k || '', true);
+  if (t === null) return;
+  a.k = t.trim();
+  $('#it-' + i).outerHTML = itemHtml(it, i);
+  savePreg();
+}
+async function pregMenu() {
+  const a = await choose(R().cona + ' – ' + VRSTA(R().vrsta), ['PDF zapisnik (shrani / pošlji)', 'Vsa opravila cone ' + R().cona, 'Izbriši pregled']);
+  if (a === 0) pdfOnPhone();
+  else if (a === 1) { await savePreg(true); renderOpravila(R().cona, 'preg'); }
+  else if (a === 2) {
+    if (!await sure('Izbrišem ta pregled s telefona? ', 'Izbriši', true)) return;
+    const all = await pregledi(S.proj.id);
+    const used = new Set(); all.filter(x => x.id !== R().id).forEach(x => x.opombe.forEach(n => n.foto.forEach(f => { used.add(f.a); used.add(f.o); })));
+    for (const n of R().opombe) for (const f of n.foto) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
+    await DB.del('preg', R().id); S.preg = null; renderProj('pregledi');
+  }
+}
+function missing(r) {
+  const m = [];
+  if (!S.proj.podpisniki.some(p => r.prisotni[p])) m.push('prisotni');
+  if (!r.datum) m.push('datum');
+  r.predloga.postavke.forEach(it => { if (it.obvezno !== 'NE' && !(r.odg[it.st] || {}).o) m.push(it.st); });
+  if (r.vrsta === 'KONČNI') r.opombe.forEach(n => { if (n.izvor && n.stanje !== 'Odpravljeno' && n.stanje !== 'Ni odpravljeno') m.push(n.oznaka + ' (odpravljeno?)'); });
+  return m;
+}
+async function finishPreg() {
+  const m = missing(R());
+  if (m.length) return toast('Manjka: ' + m.slice(0, 12).join(', ') + (m.length > 12 ? ' …' : ''), 6000);
+  if (!await sure('Zaključim pregled? Nato lahko ustvariš PDF zapisnik.', 'Zaključi')) return;
+  R().stanje = 'Zaključeno'; R().zakljucil = (CFG.user || '') + ', ' + nowStr();
+  await savePreg(true);
+  toast('Zaključeno. PDF dobiš z gumbom »📄 PDF zapisnik«.', 4000); renderPreg();
+}
+async function reopenPreg() {
+  if (!await sure('Ponovno odprem pregled za urejanje?', 'Odpri')) return;
+  R().stanje = 'Začeto'; await savePreg(true); renderPreg();
+}
+
+/* ================================================================ tloris cone s pini */
+function zoneHtml(cur, editable) {
+  const r = R();
+  const pins = r.opombe.map(n => {
+    if (n.x === '' || n.x == null) return '';
+    if (cur && n.id === cur.id) return '';
+    return `<div class="pin ${editable ? 'grey' : (n.stanje === 'Odpravljeno' ? 'ok' : '')}" style="left:${n.x * 100}%;top:${n.y * 100}%" ${editable ? '' : `onclick="openNap('${esc(n.id)}')"`}>${editable ? '' : esc(n.oznaka)}</div>`;
+  }).join('');
+  const mine = cur && cur.x !== '' && cur.x != null ? `<div class="pin dot" id="mypin" style="left:${cur.x * 100}%;top:${cur.y * 100}%"></div>` : '';
+  return `<div style="display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px">
+      <button class="btn mini" onclick="pZoom(-1)">−</button><button class="btn mini" onclick="pZoom(1)">+</button></div>
+    <div class="zone" id="pzone"><div class="in" style="width:${S.zoom * 100}%">
+      <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)"' : ''} draggable="false">${pins}${mine}</div></div>
+    ${editable ? '<div class="hint" style="padding:6px 0">Tapni na tloris, kjer je pomanjkljivost.</div>' : ''}`;
+}
+function pZoom(d) { const el = $('#pzone'); if (el) zoomZone(el, (S.zoom || 1) * (d > 0 ? 1.5 : 1 / 1.5)); }
+function placePin(e) {
+  const r = e.target.getBoundingClientRect();
+  S.nap.x = +((e.clientX - r.left) / r.width).toFixed(4);
+  S.nap.y = +((e.clientY - r.top) / r.height).toFixed(4);
+  let pin = $('#mypin');
+  if (!pin) { pin = document.createElement('div'); pin.className = 'pin dot'; pin.id = 'mypin'; $('#pzone .in').appendChild(pin); }
+  pin.style.left = (S.nap.x * 100) + '%'; pin.style.top = (S.nap.y * 100) + '%';
+}
+
+/* ================================================================ povezava končni ← prvi
+   V končni pregled se prenese vsako opravilo prvega pregleda:
+   - vse opombe (s fotografijami, rokom, lokacijo)
+   - vsaka točka, ocenjena kot Neustrezno, ki nima opombe (opis = komentar ali »Neustrezno v prvem pregledu«)
+   ID-ji so stalni (n_k_…), zato se ob ponovnem odpiranju nič ne podvoji. */
+function carryFromPrvi(r, prvi) {
+  let add = 0;
+  const has = (id, izvor) => r.opombe.some(x => x.id === id || (izvor && x.izvor === izvor));
+  for (const n of prvi.opombe) {
+    const id = 'n_k_' + n.id;
+    if (has(id, n.id)) continue;
+    r.opombe.push(Object.assign(clone(n), { id, izvor: n.id, izvorStanje: n.stanje || '', stanje: '' })); add++;
+  }
+  let max = r.opombe.reduce((m, n) => { const x = String(n.oznaka).match(/\d+/); return x ? Math.max(m, +x[0]) : m; }, 0);
+  for (const it of prvi.predloga.postavke) {
+    const a = prvi.odg[it.st] || {};
+    if (!isNok(a.o) || prvi.opombe.some(n => n.st === it.st)) continue;
+    const id = 'n_k_odg_' + it.st;
+    if (has(id, 'odg:' + it.st)) continue;
+    r.opombe.push({ id, izvor: 'odg:' + it.st, st: it.st, oznaka: 'O' + (++max), opis: a.k || 'Ocenjeno kot neustrezno v prvem pregledu.', oseba: '', rok: prvi.rok || '', datum: prvi.datum || '', x: '', y: '', foto: [], izvorStanje: 'Neustrezno', stanje: '' }); add++;
+  }
+  /* oznake prenesenih opomb ohranijo številko iz prvega, nove dobijo naslednjo prosto */
+  return add;
+}
+async function syncKoncni(r) {
+  if (r.vrsta !== 'KONČNI' || r.stanje === 'Zaključeno') return 0;
+  const all = await pregledi(r.proj);
+  const prvi = all.find(x => x.id === r.izvor) || all.filter(x => x.cona === r.cona && x.vrsta === 'PRVI').sort((a, b) => a.created < b.created ? 1 : -1)[0];
+  if (!prvi) return 0;
+  r.izvor = prvi.id;
+  S.prviOdg = prvi.odg;
+  return carryFromPrvi(r, prvi);
+}
+
+/* ================================================================ opomba */
+function nextOznaka() {
+  const max = R().opombe.reduce((m, n) => { const x = String(n.oznaka).match(/\d+/); return x ? Math.max(m, +x[0]) : m; }, 0);
+  return 'O' + (max + 1);
+}
+function newNap(st) {
+  S.nap = { id: '', st, oznaka: nextOznaka(), opis: '', oseba: S.proj.nast.ODGOVORNA_OSEBA || '', rok: R().rok || '', datum: today(), x: '', y: '', foto: [],
+    stanje: R().vrsta === 'KONČNI' ? '' : 'Odprto', avtor: CFG.user, created: nowStr() };
+  S.napNew = true;
+  renderNap();
+}
+function openNap(id) {
+  S.nap = clone(R().opombe.find(n => n.id === id));
+  S.napNew = false;
+  renderNap();
+}
+function renderNap() {
+  const N = S.nap, r = R(), it = r.predloga.postavke.find(p => p.st === N.st) || {}, ro = closed() ? 'disabled' : '';
+  const koncni = r.vrsta === 'KONČNI';
+  render(head(`<button onclick="cancelNap()">Prekliči</button>`, 'Opomba ' + N.oznaka, closed() ? '' : `<button class="r" onclick="saveNap()">Shrani</button>`) + `
+  <main>
+    <div class="sec">
+      <div class="row"><span class="k">Točka</span><span class="v">${esc(stLabel(N.st))} ${esc(stText(r, N.st))}</span></div>
+      <div class="row"><span class="k">Cona</span><span class="v">${esc(r.cona)}</span></div>
+      ${N.izvor ? `<div class="row"><span class="k">Iz prvega pregleda</span><span class="v">${esc(N.izvorStanje || 'Odprto')}</span></div>` : ''}
+    </div>
+    ${koncni ? `<div class="sec"><div class="lbl ${N.izvor ? 'req' : ''}">Končni pregled</div><div class="pad"><div class="seg" style="margin:0">
+      ${['Odpravljeno', 'Ni odpravljeno'].map(v => `<button class="${N.stanje === v ? 'on ' + (v === 'Odpravljeno' ? 'ok' : 'nok') : ''}" ${ro} onclick="S.nap.stanje='${v}';renderNapKeep()">${v}</button>`).join('')}
+    </div></div></div>` : ''}
+    <div class="sec">
+      <div class="lbl">Fotografije</div>
+      <div class="thumbs" id="thumbs"></div>
+      ${closed() ? '' : `<div class="pbtns">
+        <label class="btn pri">Slikaj<input type="file" accept="image/*" capture="environment" onchange="onPhoto(this)"></label>
+        <label class="btn">Iz galerije<input type="file" accept="image/*" multiple onchange="onPhoto(this)"></label>
+      </div>`}
+    </div>
+    <div class="sec">
+      <div class="lbl">Datum ugotovitve</div>
+      <div class="pad"><input type="date" ${ro} value="${esc(N.datum || '')}" oninput="S.nap.datum=this.value"></div>
+      <div class="lbl">Opis pomanjkljivosti</div>
+      <div class="pad"><textarea ${ro} oninput="S.nap.opis=this.value" placeholder="Kaj je narobe?">${esc(N.opis)}</textarea></div>
+      <div class="lbl">Odgovorna oseba</div>
+      <div class="pad"><input type="text" ${ro} value="${esc(N.oseba)}" oninput="S.nap.oseba=this.value"></div>
+      <div class="lbl">Rok odprave</div>
+      <div class="pad"><input type="date" id="napRok" ${ro} value="${esc(N.rok)}" oninput="S.nap.rok=this.value">${ro ? '' : rokBtns("S.nap.rok=v;$('#napRok').value=v")}</div>
+    </div>
+    ${S.cropSrc ? `<div class="sec"><div class="lbl">Lokacija na tlorisu</div><div class="pad">${zoneHtml(N, !closed())}</div></div>` : ''}
+    ${!S.napNew && !closed() ? `<div class="pad"><button class="btn dan full" onclick="delNap()">Izbriši opombo</button></div>` : ''}
+  </main>
+  ${closed() ? '' : `<div class="bar"><button class="btn pri" onclick="saveNap()">Shrani opombo</button></div>`}`);
+  refreshThumbs();
+}
+function renderNapKeep() { const y = window.scrollY; renderNap(); window.scrollTo(0, y); }
+async function refreshThumbs() {
+  const el = $('#thumbs'); if (!el) return;
+  if (!S.nap.foto.length) { el.innerHTML = '<div class="hint" style="padding:0">Še ni fotografij.</div>'; return; }
+  const srcs = await Promise.all(S.nap.foto.map(f => imgGet(f.a)));
+  el.innerHTML = srcs.map((s, i) => s ? `<img src="${s}" onclick="viewPhoto(${i})">` : `<div class="ph">manjka</div>`).join('');
+}
+async function cancelNap() {
+  if (S.napNew && S.nap.foto.length && !await sure('Opomba ni shranjena. Zavržem jo s fotografijami?', 'Zavrzi', true)) return;
+  renderPregKeep();
+}
+async function saveNap() {
+  const N = S.nap, r = R();
+  if (!N.opis.trim() && !N.foto.length) return toast('Dodaj opis ali fotografijo.');
+  if (!N.id) { N.id = 'n_' + uid(); r.opombe.push(N); }
+  else { const i = r.opombe.findIndex(n => n.id === N.id); r.opombe[i] = N; }
+  await savePreg(true);
+  toast('Opomba ' + N.oznaka + ' shranjena na telefonu.');
+  renderPreg();
+  const i = r.predloga.postavke.findIndex(p => p.st === N.st);
+  const el = $('#it-' + i); if (el) el.scrollIntoView({ block: 'center' });
+}
+async function delNap() {
+  if (!await sure('Izbrišem opombo ' + S.nap.oznaka + '?', 'Izbriši', true)) return;
+  R().opombe = R().opombe.filter(n => n.id !== S.nap.id);
+  await savePreg(true); renderPreg();
+}
+
+/* ---------------- fotografije */
+function readPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 1800, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Fotografije ni mogoče prebrati.')); };
+    img.src = url;
+  });
+}
+async function onPhoto(input) {
+  const files = [...(input.files || [])];
+  input.value = '';
+  for (const f of files) {
+    let base;
+    try { base = await readPhoto(f); } catch (e) { toast(errMsg(e)); continue; }
+    const res = await annotate(base, []);
+    if (res === false) continue;
+    const origId = await imgPut(base.toDataURL('image/jpeg', 0.85));
+    const aId = res ? await imgPut(res.url) : origId;
+    S.nap.foto.push({ a: aId, o: origId, s: res ? res.shapes : [] });
+    refreshThumbs();
+  }
+}
+async function viewPhoto(i) {
+  const f = S.nap.foto[i], src = await imgGet(f.a);
+  const ov = $('#ov');
+  ov.innerHTML = `<div class="top"><button onclick="closeOv()">✕ Zapri</button><span>${i + 1}/${S.nap.foto.length}</span><span></span></div>
+    <div class="cv"><img src="${src}" style="max-width:100%;max-height:100%"></div>
+    ${closed() ? '' : `<div class="bot"><button class="btn" onclick="reAnnotate(${i})">✎ Uredi oznake</button><button class="btn dan" onclick="removePhoto(${i})">Odstrani</button></div>`}`;
+  ov.style.display = 'flex';
+}
+async function reAnnotate(i) {
+  const f = S.nap.foto[i];
+  const img = await loadImage(await imgGet(f.o));
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+  const res = await annotate(c, clone(f.s || []));
+  if (res === false) return;
+  if (res) { f.a = await imgPut(res.url); f.s = res.shapes; } else { f.a = f.o; f.s = []; }
+  refreshThumbs();
+}
+function removePhoto(i) { S.nap.foto.splice(i, 1); closeOv(); refreshThumbs(); }
+function closeOv() { const ov = $('#ov'); ov.style.display = 'none'; ov.innerHTML = ''; }
+
+/* ---------------- urejevalnik oznak na fotografiji */
+const AN = { tool: 'arrow', col: '#e53935', shapes: [], cur: null, base: null, c: null, res: null };
+const ANI = {"arrow": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 19L19 5M9 5h10v10\"/></svg>", "circle": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><circle cx=\"12\" cy=\"12\" r=\"8\"/></svg>", "rect": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"14\" rx=\"1\"/></svg>", "pen": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20l4-1 11-11-3-3L5 16z\"/></svg>", "text": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><path d=\"M5 6V4h14v2M12 4v16M9 20h6\"/></svg>", "undo": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 14L4 9l5-5\"/><path d=\"M4 9h10a6 6 0 010 12h-3\"/></svg>"};
+const COLS = ['#e53935', '#fdd835', '#ffffff', '#1e88e5', '#212121'];
+function annotate(baseCanvas, shapes) {
+  return new Promise(resolve => {
+    Object.assign(AN, { shapes: shapes || [], cur: null, base: baseCanvas, res: resolve });
+    const ov = $('#ov');
+    const tb = (t, l, title) => `<button data-t="${t}" class="${AN.tool === t ? 'on' : ''}" onclick="anTool('${t}')" title="${title}">${l}</button>`;
+    ov.innerHTML = `<div class="top"><button onclick="anCancel()">✕ Prekliči</button><span style="opacity:.8">Označi pomanjkljivost</span><button onclick="anSave()"><b>Shrani</b></button></div>
+      <div class="cv"><canvas id="anc"></canvas></div>
+      <div class="cols">${COLS.map(c => `<button style="background:${c}" class="${AN.col === c ? 'on' : ''}" onclick="anCol('${c}',this)"></button>`).join('')}</div>
+      <div class="tools">${tb('arrow', ANI.arrow, 'Puščica')}${tb('circle', ANI.circle, 'Krog')}${tb('rect', ANI.rect, 'Okvir')}${tb('pen', ANI.pen, 'Prostoročno')}${tb('text', ANI.text, 'Besedilo')}
+        <button onclick="AN.shapes.pop();anDraw()" title="Razveljavi">${ANI.undo}</button></div>
+      <div class="bot"><button class="btn" onclick="anSave(true)">Brez oznak</button><button class="btn pri" onclick="anSave()">Shrani fotografijo</button></div>`;
+    ov.style.display = 'flex';
+    const c = AN.c = $('#anc');
+    c.width = baseCanvas.width; c.height = baseCanvas.height;
+    const box = ov.querySelector('.cv');
+    const fit = () => { const s = Math.min(box.clientWidth / c.width, box.clientHeight / c.height); c.style.width = (c.width * s) + 'px'; c.style.height = (c.height * s) + 'px'; };
+    fit(); setTimeout(fit, 50);
+    anDraw();
+    const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+    c.onpointerdown = e => {
+      e.preventDefault();
+      const p = pt(e);
+      if (AN.tool === 'text') {
+        ask('Besedilo na fotografiji:', '').then(t => { if (t) { AN.shapes.push({ t: 'text', p, s: t, c: AN.col }); anDraw(); } });
+        return;
+      }
+      c.setPointerCapture(e.pointerId);
+      AN.cur = { t: AN.tool, p0: p, p1: p, pts: [p], c: AN.col };
+    };
+    c.onpointermove = e => { if (!AN.cur) return; const p = pt(e); AN.cur.p1 = p; if (AN.cur.t === 'pen') AN.cur.pts.push(p); anDraw(); };
+    c.onpointerup = c.onpointercancel = () => {
+      if (!AN.cur) return;
+      const s = AN.cur; AN.cur = null;
+      const d = Math.hypot(s.p1[0] - s.p0[0], s.p1[1] - s.p0[1]);
+      if (s.t === 'pen' ? s.pts.length > 1 : d > 6) AN.shapes.push(s);
+      anDraw();
+    };
+  });
+}
+function anTool(t) { AN.tool = t; $$('#ov .tools button[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === t)); }
+function anCol(c, b) { AN.col = c; $$('#ov .cols button').forEach(x => x.classList.toggle('on', x === b)); }
+function anDraw() {
+  const c = AN.c, g = c.getContext('2d');
+  g.drawImage(AN.base, 0, 0);
+  const lw = Math.max(5, c.width / 180);
+  g.lineCap = g.lineJoin = 'round';
+  const all = AN.cur ? AN.shapes.concat([AN.cur]) : AN.shapes;
+  all.forEach(s => {
+    const col = s.c || '#e53935';
+    const dark = col === '#ffffff' || col === '#fdd835';
+    const halo = dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.8)';
+    const path = () => {
+      g.beginPath();
+      if (s.t === 'arrow') {
+        const [x0, y0] = s.p0, [x1, y1] = s.p1, a = Math.atan2(y1 - y0, x1 - x0), L = lw * 5;
+        g.moveTo(x0, y0); g.lineTo(x1, y1);
+        g.moveTo(x1 - L * Math.cos(a - 0.5), y1 - L * Math.sin(a - 0.5)); g.lineTo(x1, y1); g.lineTo(x1 - L * Math.cos(a + 0.5), y1 - L * Math.sin(a + 0.5));
+      } else if (s.t === 'rect') {
+        g.rect(s.p0[0], s.p0[1], s.p1[0] - s.p0[0], s.p1[1] - s.p0[1]);
+      } else if (s.t === 'circle') {
+        g.ellipse((s.p0[0] + s.p1[0]) / 2, (s.p0[1] + s.p1[1]) / 2, Math.abs(s.p1[0] - s.p0[0]) / 2 + 1, Math.abs(s.p1[1] - s.p0[1]) / 2 + 1, 0, 0, Math.PI * 2);
+      } else if (s.t === 'pen') {
+        s.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+      }
+    };
+    if (s.t === 'text') {
+      const fs = Math.max(26, c.width / 20);
+      g.font = `bold ${fs}px -apple-system, Arial, sans-serif`; g.textBaseline = 'top';
+      g.lineWidth = fs / 5; g.strokeStyle = halo; g.strokeText(s.s, s.p[0], s.p[1]);
+      g.fillStyle = col; g.fillText(s.s, s.p[0], s.p[1]);
+      return;
+    }
+    path(); g.strokeStyle = halo; g.lineWidth = lw * 1.8; g.stroke();
+    path(); g.strokeStyle = col; g.lineWidth = lw; g.stroke();
+  });
+}
+function anSave(plain) {
+  const res = AN.res; AN.res = null;
+  const out = (plain || !AN.shapes.length) ? null : { url: AN.c.toDataURL('image/jpeg', 0.85), shapes: AN.shapes };
+  closeOv(); if (res) res(out);
+}
+function anCancel() { const res = AN.res; AN.res = null; closeOv(); if (res) res(false); }

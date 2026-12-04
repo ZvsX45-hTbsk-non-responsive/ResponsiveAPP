@@ -1,0 +1,137 @@
+'use strict';
+/* ================================================================ združevanje pregledov z več telefonov
+   Vsaka posamezna odločitev ima svoj časovni žig (r.ts[ključ] = ms):
+     h.datum / h.rok / h.stanje / h.zakljucil   glava pregleda
+     p.<podpisnik>                               prisotni
+     o.<točka>  k.<točka>                        ocena in komentar točke
+     n.<id opombe>                               opomba (izbrisana = žig brez opombe)
+   Pri združevanju za vsak ključ obvelja tista stran, ki ima novejši žig – ne glede na telefon. */
+
+const HKEYS = ['datum', 'rok', 'stanje', 'zakljucil', 'splosno'];
+function pregKeys(r) {
+  const m = {};
+  HKEYS.forEach(k => m['h.' + k] = JSON.stringify(r[k] == null ? '' : r[k]));
+  Object.keys(r.prisotni || {}).forEach(p => m['p.' + p] = JSON.stringify(r.prisotni[p] || ''));
+  Object.keys(r.odg || {}).forEach(st => { const a = r.odg[st] || {}; m['o.' + st] = JSON.stringify(a.o || ''); m['k.' + st] = JSON.stringify(a.k || ''); });
+  (r.opombe || []).forEach(n => m['n.' + n.id] = JSON.stringify(n));
+  return m;
+}
+/* ob vsakem shranjevanju: označi spremenjene ključe s trenutnim časom */
+function stampPreg(r) {
+  const cur = pregKeys(r), old = S.pregSnap;
+  if (old && S.pregSnapId === r.id) {
+    const now = Date.now(); r.ts = r.ts || {};
+    for (const k in cur) if (cur[k] !== old[k]) r.ts[k] = now;
+    for (const k in old) if (!(k in cur) && k[0] === 'n') r.ts[k] = now;   // izbrisana opomba
+  }
+  S.pregSnap = cur; S.pregSnapId = r.id;
+}
+function snapPreg(r) { S.pregSnap = pregKeys(r); S.pregSnapId = r.id; }
+
+function getVal(r, k) {
+  const t = k[0], x = k.slice(2);
+  if (t === 'h') return r[x] == null ? '' : r[x];
+  if (t === 'p') return (r.prisotni || {})[x] || '';
+  if (t === 'o' || t === 'k') return ((r.odg || {})[x] || {})[t] || '';
+  return (r.opombe || []).find(n => n.id === x);
+}
+function setVal(r, k, v) {
+  const t = k[0], x = k.slice(2);
+  if (t === 'h') r[x] = v;
+  else if (t === 'p') { r.prisotni = r.prisotni || {}; if (v) r.prisotni[x] = v; else delete r.prisotni[x]; }
+  else if (t === 'o' || t === 'k') { r.odg = r.odg || {}; (r.odg[x] = r.odg[x] || {})[t] = v || ''; }
+  else { r.opombe = (r.opombe || []).filter(n => n.id !== x); if (v) r.opombe.push(clone(v)); }
+}
+const same = (a, b) => JSON.stringify(a == null ? '' : a) === JSON.stringify(b == null ? '' : b);
+
+/* vrne {r: združen pregled, n: število prevzetih sprememb z druge strani} */
+function mergePreg(L, R) {
+  const res = clone(L), LT = L.ts || {}, RT = R.ts || {};
+  res.ts = Object.assign({}, LT);
+  const keys = new Set([...Object.keys(pregKeys(L)), ...Object.keys(pregKeys(R)), ...Object.keys(LT), ...Object.keys(RT)]);
+  let n = 0;
+  for (const k of keys) {
+    const tl = LT[k] || 0, tr = RT[k] || 0, vl = getVal(L, k), vr = getVal(R, k);
+    if (tr > tl) { if (!same(vl, vr)) { setVal(res, k, vr); n++; } res.ts[k] = tr; }
+    else if (!tl && !tr && k[0] === 'n' && vl === undefined && vr !== undefined) { setVal(res, k, vr); n++; }   // stara opomba brez žiga
+    else if (!tl && !tr && (vl === '' || vl == null) && vr) { setVal(res, k, vr); n++; }                     // prazno ← izpolnjeno
+  }
+  renumber(res);
+  res.sync = Object.assign({}, L.sync || {});
+  res.sync.files = Object.assign({}, R.fotoDrive || {}, (L.sync || {}).files || {});
+  return { r: res, n };
+}
+/* dve opombi z isto oznako (npr. O1 z dveh telefonov): starejša jo obdrži, novejša dobi naslednjo prosto številko */
+function renumber(r) {
+  const ts = n => (r.ts || {})['n.' + n.id] || 0;
+  const list = r.opombe.slice().sort((a, b) => ts(a) - ts(b) || (a.id < b.id ? -1 : 1));
+  const used = new Set(); let max = 0;
+  list.forEach(n => { const m = /^O(\d+)$/.exec(n.oznaka || ''); if (m) max = Math.max(max, +m[1]); });
+  list.forEach(n => { if (used.has(n.oznaka)) n.oznaka = 'O' + (++max); used.add(n.oznaka); });
+  const ord = n => +(/\d+/.exec(n.oznaka || '') || [0])[0];
+  r.opombe.sort((a, b) => ord(a) - ord(b));
+}
+/* fotografije opomb, ki so prišle z drugega telefona, prenesi z Drive */
+async function putEmbedded(R0) {
+  for (const id in (R0.fotoData || {})) if (!(await imgGet(id))) await imgPut('data:image/jpeg;base64,' + R0.fotoData[id], id);
+}
+async function fetchMissingPhotos(r) {
+  const files = (r.sync || {}).files || {};
+  for (const n of r.opombe) for (const f of n.foto) {
+    if (await imgGet(f.a)) { if (!f.o || !(await imgGet(f.o))) f.o = f.a; continue; }
+    const id = files[f.a];
+    if (!id || !CFG.api) continue;
+    loading(true, 'Fotografija ' + n.oznaka + ' …');
+    try { const d = await api('get', { id }); await imgPut('data:image/jpeg;base64,' + d.b64, f.a); f.o = f.a; } catch (e) {}
+  }
+}
+const pregFolder = r => `${r.cona} ${r.vrsta === 'KONČNI' ? 'koncni' : 'prvi'}`;
+
+/* združi pregled z različico na Drivu (pred pošiljanjem) */
+async function pullPreg(r) {
+  let remote = null;
+  try { const d = await api('get', { path: [projFolder(), 'Pregledi', pregFolder(r)], name: 'pregled.json' }); remote = JSON.parse(d.text != null ? d.text : new TextDecoder().decode(dataUrlBytes('data:x;base64,' + d.b64))); }
+  catch (e) { return 0; }
+  await putEmbedded(remote);
+  const m = mergePreg(r, remote);
+  Object.keys(r).forEach(k => delete r[k]); Object.assign(r, m.r);
+  await fetchMissingPhotos(r);
+  if (S.preg === r) snapPreg(r);
+  return m.n;
+}
+
+/* pregledi z Drive pri »Posodobi z Drive« */
+async function applyRemotePregs(P, list) {
+  const all = await pregledi(P.id);
+  let nNew = 0, nUpd = 0;
+  for (const R0 of list) {
+    const loc = all.filter(x => x.cona === R0.cona && x.vrsta === R0.vrsta).sort((a, b) => a.created < b.created ? 1 : -1)[0];
+    if (!P.cone.some(c => c.ime === R0.cona)) continue;
+    loading(true, 'Pregled ' + R0.cona + ' …');
+    await putEmbedded(R0);
+    if (!loc) {
+      const r = clone(R0);
+      delete r.projekt; delete r.fotoDrive; delete r.fotoData;
+      if (all.some(x => x.id === r.id)) r.id = 'r_' + uid();
+      Object.assign(r, { proj: P.id, dirty: false, sync: { folder: pregFolder(R0), files: Object.assign({}, R0.fotoDrive || {}) }, ts: R0.ts || {} });
+      await fetchMissingPhotos(r);
+      await DB.put('preg', r.id, r); nNew++;
+    } else {
+      const m = mergePreg(loc, R0);
+      if (!m.n) continue;
+      m.r.dirty = loc.dirty;
+      await fetchMissingPhotos(m.r);
+      await DB.put('preg', m.r.id, m.r); nUpd++;
+    }
+  }
+  return { nNew, nUpd };
+}
+async function countRemotePregs(P, list) {
+  const all = await pregledi(P.id); let n = 0;
+  for (const R0 of list) {
+    if (!P.cone.some(c => c.ime === R0.cona)) continue;
+    const loc = all.find(x => x.cona === R0.cona && x.vrsta === R0.vrsta);
+    if (!loc || mergePreg(loc, R0).n) n++;
+  }
+  return n;
+}

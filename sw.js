@@ -1,0 +1,27 @@
+/* QI pregledi – service worker: celotna aplikacija deluje brez interneta */
+const CACHE = 'qi-pregledi-v3.4.2';
+const FILES = [
+  './', './index.html', './app.css', './defaults.js', './manifest.webmanifest',
+  './js/core.js', './js/proj.js', './js/zones.js', './js/tpl.js', './js/preg.js', './js/drive.js', './js/pdf.js', './js/backup.js', './js/folder.js', './js/merge.js', './js/zipio.js', './js/opravila.js',
+  './lib/jszip.min.js', './lib/pdf.min.mjs', './lib/pdf.worker.min.mjs',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
+];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  e.respondWith(
+    caches.match(e.request, { ignoreSearch: true }).then(hit => {
+      const net = fetch(e.request).then(res => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+        return res;
+      }).catch(() => hit);
+      return hit || net;
+    })
+  );
+});
