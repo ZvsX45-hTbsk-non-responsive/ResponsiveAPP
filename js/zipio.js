@@ -60,7 +60,10 @@ async function exportZip() {
     return z.generateAsync({ type: 'blob', mimeType: 'application/zip' });
   }, 'Pripravljam zip …');
   const ok = await shareFile(blob, safeName(`${P.ime} ${today()}`) + '.zip', `Projekt »${P.ime}« je pripravljen (${(blob.size / 1048576).toFixed(1)} MB).`);
-  if (ok) { (await pregledi(P.id)).forEach(r => { if (r.dirty) { r.dirty = false; DB.put('preg', r.id, r); } }); P.lastExport = Date.now(); P.dirty = false; await DB.put('proj', P.id, P); toast('Projekt izvožen.', 3000); }
+  if (ok) {
+    for (const r of await pregledi(P.id)) if (r.dirty) { r.dirty = false; await DB.put('preg', r.id, r); }
+    P.lastExport = Date.now(); P.dirty = false; await DB.put('proj', P.id, P);
+    if (S.view === 'proj') renderProj(S.tab); toast('Projekt izvožen.', 3000); }
 }
 
 /* ---------------- vhod: zip ali mapa → seznam datotek {path, name, get()} */

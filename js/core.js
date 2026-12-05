@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '4.6.0';
+const APP_VERSION = '4.6.1';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -54,7 +54,7 @@ const form = (q, fields, ok) => dialog(q, { fields, ok });
 function head(left, title, right) {
   return `<header>${left || '<span style="min-width:70px"></span>'}<h1>${esc(title)}</h1>${right || '<span style="min-width:70px"></span>'}</header>`;
 }
-function render(html) { app().innerHTML = html; window.scrollTo(0, 0); }
+function render(html) { S.view = null; app().innerHTML = html; window.scrollTo(0, 0); }
 
 /* ================================================================ IndexedDB */
 const DB = {

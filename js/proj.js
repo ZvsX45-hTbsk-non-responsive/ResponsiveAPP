@@ -70,6 +70,7 @@ async function renderProj(tab) {
   if (S.tab === 'pregledi' || S.tab === 'projekt') body = (await backupBanner(P)) + body;
   if (S.tab === 'projekt') body = body.replace('<!--prostor-->', await storageLine());
   render(head(`<button onclick="renderHome()">Projekti</button>`, P.ime, `<button class="r" onclick="renderSettings()">⚙︎</button>`) + tabs + `<main>${body}</main>` + (bar ? `<div class="bar">${bar}</div>` : ''));
+  S.view = 'proj';
 }
 
 function setTipi(v) {
