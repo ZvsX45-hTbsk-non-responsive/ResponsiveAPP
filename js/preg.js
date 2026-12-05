@@ -383,7 +383,7 @@ function renderNap() {
     </div></div><div class="lbl">Komentar ob preverjanju</div><div class="pad"><textarea ${ro} style="min-height:60px" placeholder="npr. odpravljeno delno, ponovno preveriti" oninput="S.nap.kom=this.value">${esc(N.kom || '')}</textarea></div></div>` : ''}
     <div class="sec">
       <div class="lbl ${N.izvor ? "" : "req"}">Fotografije</div>
-      <div class="thumbs" id="thumbs"></div>
+      <div class="thumbs big" id="thumbs"></div>
       ${closed() ? '' : `<div class="pbtns">
         ${photoBtn()}
         <label class="btn">Iz galerije<input type="file" accept="image/*" multiple onchange="onPhoto(this)"></label>
@@ -395,11 +395,19 @@ function renderNap() {
       <div class="lbl">Opis pomanjkljivosti</div>
       <div class="pad"><textarea id="napOpis" ${ro} oninput="S.nap.opis=this.value" placeholder="Kaj je narobe?">${esc(N.opis)}</textarea></div>${ro ? '' : histChips(hk(r.predloga.id, 'opis', N.st), "S.nap.opis=v;$('#napOpis').value=v")}
     </div>
-    ${S.cropSrc ? `<div class="sec"><div class="lbl ${N.izvor ? "" : "req"}">Lokacija na tlorisu</div><div class="pad">${zoneHtml(N, !closed())}</div></div>` : ''}
+    ${S.cropSrc ? `<div class="sec">${shead('plan', 'Lokacija')}<div class="pad"><div class="ovw" id="napOvw"></div>${zoneHtml(N, !closed())}</div></div>` : ''}
     ${!S.napNew && !closed() ? `<div class="pad"><button class="btn dan full" onclick="delNap()">Izbriši opombo</button></div>` : ''}
   </main>
   ${closed() ? '' : `<div class="bar"><button class="btn pri" onclick="saveNap()">Shrani opombo</button></div>`}`);
-  refreshThumbs();
+  refreshThumbs(); napOverview();
+}
+/* pregled celega tlorisa z označeno cono */
+async function napOverview() {
+  const el = $('#napOvw'); if (!el) return;
+  const c = coneOf(R()), e = S.proj.etaze.find(x => x.id === c.etaza); if (!e || !c.pts) return;
+  const src = await imgGet(e.img); if (!src || !el.isConnected) return;
+  const b = c.box || coneBox(c), h = 1000 * e.h / e.w;
+  el.innerHTML = `<img src="${src}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" preserveAspectRatio="none"><rect x="${b[0] * 1000}" y="${b[1] * h}" width="${(b[2] - b[0]) * 1000}" height="${(b[3] - b[1]) * h}" fill="rgba(47,111,78,.12)" stroke="#2f9e44" stroke-width="5"/></svg><span>${esc(e.ime)}</span>`;
 }
 function renderNapKeep() { const y = window.scrollY; renderNap(); window.scrollTo(0, y); }
 async function refreshThumbs() {
@@ -501,11 +509,14 @@ function camShot() {
     const ov = $('#ov');
     ov.innerHTML = `<div class="top"><button id="camX">✕ Končaj</button><span>${S.nap ? S.nap.foto.length + ' foto' : ''}</span><span style="min-width:60px"></span></div>
       <div class="cv"><video id="camV" playsinline autoplay muted style="max-width:100%;max-height:100%"></video></div>
-      <div class="shut"><div class="camth" id="camTh"></div><button id="camS" aria-label="Fotografiraj"></button><span class="camn">${S.nap && S.nap.foto.length ? S.nap.foto.length : ''}</span></div>`;
+      <div class="camstrip" id="camStrip"></div>
+      <div class="shut"><button id="camS" aria-label="Fotografiraj"></button><span class="camn">${S.nap && S.nap.foto.length ? S.nap.foto.length + ' foto' : ''}</span></div>`;
     ov.style.display = 'flex';
     const fly = CAM && CAM.fly; if (CAM) CAM.fly = null;
+    const fotos = S.nap ? S.nap.foto.slice(0, fly ? -1 : undefined) : [];
+    const srcs = await Promise.all(fotos.map(f => imgGet(f.a)));
+    const st = $('#camStrip'); if (st) { st.innerHTML = srcs.filter(Boolean).map(s => `<img src="${s}">`).join(''); st.scrollLeft = 1e6; }
     if (fly) camFly(fly);
-    else if (S.nap && S.nap.foto.length) { const last = S.nap.foto[S.nap.foto.length - 1]; imgGet(last.a).then(src => { const t = $('#camTh'); if (t && src) t.innerHTML = `<img src="${src}">`; }); }
     const v = $('#camV'); v.srcObject = stream; try { await v.play(); } catch (e) {}
     $('#camX').onclick = () => { closeOv(); resolve(null); };
     $('#camS').onclick = () => {
@@ -519,20 +530,20 @@ function camShot() {
 }
 /* animacija: posnetek se iz celega zaslona pomanjša v sličico */
 function camFly(src) {
-  const cv = $('#ov .cv'), th = $('#camTh'); if (!cv || !th) return;
+  const cv = $('#ov .cv'), st = $('#camStrip'); if (!cv || !st) return;
+  const slot = document.createElement('img'); slot.style.visibility = 'hidden'; slot.src = src; st.appendChild(slot); st.scrollLeft = 1e6;
   const a = cv.getBoundingClientRect();
   const im = document.createElement('img');
   im.src = src; im.className = 'camfly';
   Object.assign(im.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
   document.body.appendChild(im);
-  const t = th.getBoundingClientRect();
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    const sx = t.width / a.width, sy = t.height / a.height;
+    const t = slot.getBoundingClientRect(), sx = t.width / a.width, sy = t.height / a.height;
     im.style.transform = `translate(${t.left - a.left}px, ${t.top - a.top}px) scale(${sx}, ${sy})`;
     im.style.borderRadius = (6 / Math.min(sx, sy)) + 'px';
     im.style.opacity = '0.9';
   }));
-  const done = () => { th.innerHTML = `<img src="${src}">`; th.classList.remove('pop'); void th.offsetWidth; th.classList.add('pop'); im.remove(); };
+  const done = () => { slot.style.visibility = ''; slot.classList.add('pop'); im.remove(); };
   im.addEventListener('transitionend', done, { once: true });
   setTimeout(() => { if (im.isConnected) done(); }, 800);
 }

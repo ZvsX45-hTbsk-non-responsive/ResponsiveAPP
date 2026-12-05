@@ -43,31 +43,47 @@ async function opravilaCone(P, cona, all) {
 /* seznam con z opravili */
 async function renderOpravilaVse() {
   const P = S.proj, all = await pregledi(P.id);
-  S.rerender = renderOpravilaVse; S.fold = S.fold || {};
+  S.rerender = renderOpravilaVse;
   if (S.oprOdpr == null) S.oprOdpr = true;
-  const cone = [...new Set(all.map(r => r.cona))], rows = {};
-  for (const c of cone) {
-    const L = await opravilaCone(P, c, all); if (!L.length) continue;
-    const cnt = s => L.filter(x => x.status === s).length;
-    rows[c] = { n: L.length, open: cnt('Odprto'), nok: cnt('Ni odpravljeno'), ok: cnt('Odpravljeno') };
-  }
+  const coneEt = {}; P.cone.forEach(c => coneEt[c.ime] = c.etaza);
+  let L = [];
+  for (const c of [...new Set(all.map(r => r.cona))]) for (const x of await opravilaCone(P, c, all)) L.push(Object.assign(x, { cona: c }));
+  const tot = L.length, odpr = L.filter(x => x.status !== 'Odpravljeno').length;
+  if (S.oprOdpr) L = L.filter(x => x.status !== 'Odpravljeno');
+  if (S.oprEt) L = L.filter(x => coneEt[x.cona] === S.oprEt);
   const q = (S.oq || '').trim().toLowerCase();
-  const show = c => { const x = rows[c], z = P.cone.find(k => k.ime === c) || {}; return x && (!S.oprOdpr || x.open + x.nok) && (!q || [c, z.naziv].join(' ').toLowerCase().includes(q)); };
-  const crow = c => { const x = rows[c], z = P.cone.find(k => k.ime === c) || {}, od = x.open + x.nok;
-    return nrow({ dot: x.nok ? 'var(--pnok)' : x.open ? 'var(--opn)' : 'var(--ok)', title: esc(c), sub: esc([z.naziv, `${x.n} opravil` + (x.ok ? ` · ${x.ok} odpravljenih` : '')].filter(Boolean).join(' · ')), right: od || '✓', rcls: od ? 'warn' : 'okc', on: `renderOpravila('${esc(c)}','vse')` }); };
-  const sorted = Object.keys(rows).filter(show).sort((a, b) => a.localeCompare(b, 'sl', { numeric: true }));
-  const et = P.etaze.map(e => ({ e, L: sorted.filter(c => (P.cone.find(k => k.ime === c) || {}).etaza === e.id) })).filter(x => x.L.length);
-  const brez = sorted.filter(c => !P.etaze.some(e => (P.cone.find(k => k.ime === c) || {}).etaza === e.id));
-  const tot = Object.values(rows).reduce((a, x) => a + x.open + x.nok, 0);
-  render(head(`<button onclick="pregBack()">Nazaj</button>`, 'Opravila', '') + `
+  if (q) L = L.filter(x => [x.cona, x.n.oznaka, x.n.opis, x.n.st, stText(x.r, x.n.st), stSklop(x.r, x.n.st)].join(' ').toLowerCase().includes(q));
+  L.sort((a, b) => (b.datum || '').localeCompare(a.datum || '') || a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
+  render(head(`<button onclick="pregBack()">Nazaj</button>`, 'Vsa opravila', '') + `
   <main>
-    ${srchBox(S.oq, 'S.oq', 'Iskanje cone')}
-    <div class="fchips"><button class="fchip${S.oprOdpr ? ' on' : ''}" onclick="S.oprOdpr=!S.oprOdpr;renderOpravilaVse()">Samo z odprtimi${S.oprOdpr ? ' ✕' : ''}</button><span class="fsum">${tot} odprtih skupaj</span></div>
-    <div class="sec tree${q ? " flat" : ""}">${sorted.length ? (q ? sorted.map(crow).join('') : et.map(x => { const k = 'o' + x.e.id, open = S.fold[k] !== false;
-      return `<div class="tnode f" onclick="S.fold['${k}']=${open ? 'false' : 'true'};renderOpravilaVse()"><span class="tw">${open ? '⌄' : '›'}</span>${ICO.folder}<b>${esc(x.e.ime)}</b><span class="tc">${x.L.reduce((a, c) => a + rows[c].open + rows[c].nok, 0) || ''}</span></div>` + (open ? x.L.map(crow).join('') : ''); }).join('') + brez.map(crow).join(''))
-      : `<div class="empty">${Object.keys(rows).length ? 'Ni odprtih opravil.' : 'Ni opravil.'}</div>`}</div>
+    ${srchBox(S.oq, 'S.oq', 'Iskanje')}
+    <div class="fchips">
+      <button class="fchip${S.oprOdpr ? ' on' : ''}" onclick="S.oprOdpr=!S.oprOdpr;renderOpravilaVse()">Odprta${S.oprOdpr ? ' ✕' : ''}</button>
+      ${P.etaze.length > 1 ? `<button class="fchip${S.oprEt ? ' on' : ''}" onclick="oprEtaza()">${S.oprEt ? esc(etazaIme(S.oprEt)) + ' ✕' : 'Etaža'}</button>` : ''}
+      <span class="fsum">${odpr} odprtih · ${tot} vseh</span>
+    </div>
+    <div class="sec">${L.length ? L.map(x => oprRow(x, true)).join('') : '<div class="empty">Ni opravil.</div>'}</div>
   </main>
   <div class="bar"><button class="btn" onclick="exportOpravila(true)">Izvozi odprta</button><button class="btn" onclick="exportOpravila(false)">Izvozi vsa</button></div>`);
+  fillThumbs();
+}
+async function oprEtaza() {
+  if (S.oprEt) { S.oprEt = null; return renderOpravilaVse(); }
+  const a = await choose('Etaža', S.proj.etaze.map(e => e.ime)); if (a == null) return;
+  S.oprEt = S.proj.etaze[a].id; renderOpravilaVse();
+}
+/* vrstica opravila: pika · oznaka · točka · opis · datum (cona) · sličica */
+function oprRow(x, zCono) {
+  const f = (x.n.foto || [])[0], odg = String(x.n.id).startsWith('odg:');
+  const html = `<div class="orow" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
+    <i class="odot ${OPR_CLS[x.status]}"></i>
+    <div class="ob"><b>${esc(x.n.oznaka || stLabel(x.n.st))}</b>
+      <div class="ot2">${esc(x.n.st === SPL ? 'Splošno' : x.n.st + ' ' + stText(x.r, x.n.st) + ' – ' + stSklop(x.r, x.n.st))}</div>
+      ${x.n.opis && !odg ? `<div class="oo2">${esc(x.n.opis)}</div>` : ''}
+      <small>${esc([relDate(x.datum), zCono ? x.cona : '', x.status === 'Odprto' ? '' : x.status.toLowerCase()].filter(Boolean).join(' · '))}</small></div>
+    ${f ? `<span class="oth" data-img="${esc(f.a)}"></span>` : '<span class="oth none"></span>'}
+  </div>`;
+  return odg || x.r.stanje === 'Zaključeno' ? html : swipe(html, [['Izbriši', `delOpr('${esc(x.r.id)}','${esc(x.n.id)}')`, 'del']]);
 }
 
 /* opravila ene cone */
@@ -84,18 +100,7 @@ async function renderOpravila(cona, back) {
       <div class="row"><span class="k">Cona</span><span class="v"><b>${esc(cona)}</b>${c.naziv ? '<br><small style="color:var(--mut)">' + esc(c.naziv) + '</small>' : ''}</span></div>
       <div class="row"><span class="k">Opravila</span><span class="v">${L.length} skupaj · ${cnt('Odprto')} odprtih · ${cnt('Ni odpravljeno')} ni odpravljenih · ${cnt('Odpravljeno')} odpravljenih</span></div>
     </div>
-    <div class="sec">${L.length ? L.map(x => {
-      const f = (x.n.foto || [])[0];
-      const odg = String(x.n.id).startsWith('odg:');
-      const html = `<div class="orow" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
-        <i class="odot ${OPR_CLS[x.status]}"></i>
-        <div class="ob"><b>${esc(x.n.oznaka || stLabel(x.n.st))}</b>
-          <div class="ot">${esc(x.n.st === SPL ? (x.n.opis || 'Splošno') : x.n.st + ' ' + stText(x.r, x.n.st) + ' – ' + stSklop(x.r, x.n.st))}</div>
-          <small>${esc([relDate(x.datum), x.status === 'Odprto' ? '' : x.status.toLowerCase()].filter(Boolean).join(' · '))}</small></div>
-        ${f ? `<span class="oth" data-img="${esc(f.a)}"></span>` : '<span class="oth none"></span>'}
-      </div>`;
-      return odg || x.r.stanje === 'Zaključeno' ? html : swipe(html, [['Izbriši', `delOpr('${esc(x.r.id)}','${esc(x.n.id)}')`, 'del']]);
-    }).join('') : '<div class="empty">Ni opravil.</div>'}</div>
+    <div class="sec">${L.length ? L.map(x => oprRow(x, false)).join('') : '<div class="empty">Ni opravil.</div>'}</div>
   </main>`);
   fillThumbs();
 }
