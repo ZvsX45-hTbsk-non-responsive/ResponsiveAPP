@@ -53,7 +53,6 @@ async function renderOpravilaVse() {
   render(head(`<button onclick="renderProj('pregledi')">Nazaj</button>`, 'Opravila po conah', '') + `
   <main>
     <div class="pad" style="display:flex;gap:8px;padding-top:10px"><button class="btn" style="flex:1" onclick="exportOpravila(true)">Odprta → Excel</button><button class="btn" style="flex:1" onclick="exportOpravila(false)">Vsa → Excel</button></div>
-    <div class="hint">Vse pomanjkljivosti iz pregledov, po conah. Stanje določi PRIM; dokler ni preverjeno, je opravilo »Odprto«.</div>
     <div class="sec">${rows.length ? rows.map(x => `
       <div class="li" onclick="renderOpravila('${esc(x.c)}')"><div class="m"><b>${esc(x.c)}</b>
         <small>${x.n} opravil · ${x.open} odprtih${x.nok ? ` · ${x.nok} ni odpravljenih` : ''} · ${x.ok} odpravljenih</small></div><span class="chev">›</span></div>`).join('')

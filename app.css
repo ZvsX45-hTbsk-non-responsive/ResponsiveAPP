@@ -345,3 +345,22 @@ html.dark a { color:#9db8e8; }
 .opin::after { content:""; position:absolute; inset:-12px; }   /* večja površina za prst */
 .stleg i.dotp { border-radius:50%; }
 .stleg label { display:flex; align-items:center; gap:5px; }
+/* ---------------- poenostavitve 4.10 */
+.kline { display:flex; align-items:baseline; gap:8px; padding:12px 16px; font-size:14px; font-weight:600; color:var(--ink); cursor:pointer; }
+.kline span { font-weight:400; font-size:12.5px; color:var(--mut); }
+.psum2 { padding:10px 16px 8px; }
+.psum2 .pbar { height:3px; }
+.psum2 .pl { display:flex; align-items:center; gap:10px; margin-top:8px; font-size:13px; }
+.psum2 .pl b { font-size:15px; font-variant-numeric:tabular-nums; }
+.psum2 .pl .cnok { color:var(--red); font-weight:600; }
+.psum2 .pl .btn:first-of-type { margin-left:auto; }
+.psum2 .btn.mini { padding:5px 10px; font-size:12.5px; }
+.item .t { cursor:pointer; }
+.bkp2 { display:flex; align-items:center; gap:10px; padding:7px 16px; font-size:12.5px; color:var(--mut); border-bottom:1px solid var(--line); cursor:pointer; }
+.bkp2::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--acc); flex:none; }
+.bkp2 span { flex:1; }
+.bkp2 b { color:var(--ink); font-weight:600; }
+.tabs button.zero { opacity:.45; }
+.tabs button .tc { font-weight:400; color:var(--mut); margin-left:2px; }
+.li.dim .m b { font-weight:500; color:var(--mut); }
+.li .m small:empty { display:none; }

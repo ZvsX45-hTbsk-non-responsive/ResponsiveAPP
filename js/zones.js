@@ -110,7 +110,7 @@ function renderEtaza() {
       <span style="flex:1"></span>
       <button class="btn mini" onclick="zZoom(-1)">−</button><button class="btn mini" onclick="zZoom(1)">+</button>
     </div>
-    <div class="hint" id="zHint" style="padding-top:0">${zHint()} Povečava: ${isTouchDevice() ? 'razmakni dva prsta' : 'Ctrl + kolešček'}.</div>
+    <div class="hint" id="zHint" style="padding-top:0">${zHint()}</div>
     <div class="pad"><div class="zone ${Z.mode === 'pan' ? '' : 'draw'}" id="zone" style="max-height:66vh"><div class="in" style="width:${S.zoom * 100}%">
       <img src="${Z.src}" draggable="false">
       <svg id="zsvg" viewBox="0 0 ${e.w} ${e.h}" preserveAspectRatio="none"></svg>

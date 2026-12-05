@@ -10,8 +10,7 @@ const agoTxt = ms => ms === Infinity ? 'še nikoli' : ms < 3600e3 ? 'pred manj k
 async function backupBanner(P) {
   const b = await backupInfo(P);
   if (!b.need) return '';
-  return `<div class="bkp"><div><b>Varnostna kopija</b><br><small>Zadnji izvoz: ${agoTxt(b.age)}${b.dirty ? ' · ' + b.dirty + ' spremenjenih pregledov' : ''}. Podatki so samo na tej napravi.</small></div>
-    <button class="btn mini pri" onclick="exportZip()">Izvozi zip</button></div>`;
+  return `<div class="bkp2" onclick="exportZip()"><span>Varnostna kopija: zadnji izvoz ${agoTxt(b.age)}${b.dirty ? ' · ' + b.dirty + ' sprememb' : ''}</span><b>Izvozi zip</b></div>`;
 }
 async function askBackupAfterFinish() {
   const P = S.proj, b = await backupInfo(P);
@@ -67,7 +66,7 @@ async function renderStanje(etazaId) {
   <main>
     <div class="seg" style="padding-top:10px"><button class="${opr ? '' : 'on'}" onclick="S.stMode='cone';renderStanje()">Stanje con</button><button class="${opr ? 'on' : ''}" onclick="S.stMode='opr';renderStanje()">Opravila na tlorisu</button></div>
     ${opr ? `<div class="stleg"><span><i class="dotp" style="background:var(--acc)"></i>odprto</span><span><i class="dotp" style="background:var(--red)"></i>ni odpravljeno</span><label style="margin-left:auto"><input type="checkbox" ${S.stDone ? 'checked' : ''} onchange="S.stDone=this.checked;renderStanje()"> odpravljena</label></div>`
-      : `<div class="stleg">${Object.keys(ST_COL).map(k => `<span><i style="background:${ST_COL[k]}"></i>${ST_TXT[k]} <b>${cnt(k)}</b></span>`).join('')}</div>`}
+      : `<div class="stleg">${Object.keys(ST_COL).filter(k => cnt(k)).map(k => `<span><i style="background:${ST_COL[k]}"></i>${ST_TXT[k]} <b>${cnt(k)}</b></span>`).join('')}</div>`}
     <div class="zone" id="zone" style="max-height:none"><div class="in" style="width:100%">
       <img src="${src}">
       <svg viewBox="0 0 1000 ${(1000 * e.h / e.w).toFixed(1)}" preserveAspectRatio="none">
@@ -78,7 +77,7 @@ async function renderStanje(etazaId) {
         : zs.map(c => { const [x, y] = cen(c), s = st[c.ime]; return `<div class="stlab" style="left:${x * 100}%;top:${y * 100}%;border-color:${ST_COL[s.s]}" onclick="stanjeCona('${esc(c.ime)}')">${esc(c.ime)}${s.open ? `<em>${s.open}</em>` : ''}</div>`; }).join('')}
     </div></div>
     ${zs.length ? '' : '<div class="empty">Na tej etaži ni con tega tipa.</div>'}
-    <div class="hint">${opr ? (pins.length ? 'Tapni piko, da odpreš opravilo.' : 'Na tej etaži ni odprtih opravil.') + (brez ? ` ${brez} opravil nima lokacije (glej seznam Opravila).` : '') : 'Tapni cono za njene preglede in opravila.'} Povečava: ${isTouchDevice() ? 'razmakni dva prsta' : 'Ctrl + kolešček'}.</div>
+    <div class="hint">${opr ? (pins.length ? 'Tapni piko, da odpreš opravilo.' : 'Na tej etaži ni odprtih opravil.') + (brez ? ` ${brez} opravil nima lokacije (glej seznam Opravila).` : '') : 'Tapni cono za njene preglede in opravila.'}</div>
   </main>`);
   const img = $('#zone img'); const fit = () => stanjeFit(zs, e); if (img.complete) fit(); else img.onload = fit;
 }

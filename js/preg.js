@@ -10,7 +10,7 @@ async function openPreg(id) {
   snapPreg(S.preg);
   if (!S.histSeeded) { S.histSeeded = true; for (const x of (await pregledi(S.preg.proj)).reverse()) { const t = x.predloga.id; for (const k in (x.prisotni || {})) if (!histGet()[hk(t, 'pris', k)]) histAdd(hk(t, 'pris', k), x.prisotni[k]); for (const n of x.opombe) if (n.opis && n.st) histAdd(hk(t, 'opis', n.st), n.opis); } }
   if (!S.preg.datum && S.preg.stanje !== 'Zaključeno') { S.preg.datum = today(); await savePreg(true); }
-  S.prviOdg = null;
+  S.prviOdg = null; S.itOpen = null;
   if (S.preg.vrsta === 'KONČNI') {
     const n = await syncKoncni(S.preg);
     if (!S.prviOdg) { const all = await pregledi(S.preg.proj); const pv = all.find(x => x.id === S.preg.izvor); S.prviOdg = pv ? pv.odg : null; }
@@ -32,18 +32,27 @@ const opts = () => ['Ustrezno', 'Neustrezno'];
 function itemHtml(it, i) {
   const r = R(), a = r.odg[it.st] || {}, nap = r.opombe.filter(n => n.st === it.st);
   const req = it.obvezno !== 'NE';
+  const more = !closed() && (isNok(a.o) || S.itOpen === i);
   return `<div class="item" id="it-${i}">
-    <div class="t ${req ? 'req' : ''}"><span>${esc(it.st)} ${esc(it.besedilo)}${S.prviOdg && (S.prviOdg[it.st] || {}).o ? `<em class="prv ${isNok(S.prviOdg[it.st].o) ? 'nok' : ''}">QAC: ${esc(S.prviOdg[it.st].o)}</em>` : ''}</span></div>
+    <div class="t ${req ? 'req' : ''}" onclick="itToggle(${i})"><span>${esc(it.st)} ${esc(it.besedilo)}${S.prviOdg && (S.prviOdg[it.st] || {}).o ? `<em class="prv ${isNok(S.prviOdg[it.st].o) ? 'nok' : ''}">QAC: ${esc(S.prviOdg[it.st].o)}</em>` : ''}</span></div>
     <div class="seg">${opts().map(o => {
       const on = a.o === o;
       return `<button class="${on ? 'on ' + (isNok(o) ? 'nok' : 'ok') : ''}" ${closed() ? 'disabled' : ''} onclick="setAns(${i},'${o}')">${o}</button>`;
     }).join('')}</div>
     <div class="acts">
       ${nap.map(taskChip).join('')}
-      ${closed() ? '' : `<span class="chip" onclick="newNap('${esc(it.st)}')">+ opomba</span>`}
-      ${a.k ? `<span class="chip" onclick="${closed() ? '' : `editKom(${i})`}">✎ ${esc(a.k.slice(0, 40))}</span>` : (closed() ? '' : `<span class="chip" onclick="editKom(${i})">+ komentar</span>`)}
+      ${more ? `<span class="chip" onclick="newNap('${esc(it.st)}')">+ opomba</span>` : ''}
+      ${a.k ? `<span class="chip" onclick="${closed() ? '' : `editKom(${i})`}">✎ ${esc(a.k.slice(0, 40))}</span>` : (more ? `<span class="chip" onclick="editKom(${i})">+ komentar</span>` : '')}
       ${a.o && (r.ts || {})['o.' + it.st] ? `<span class="idate">${addDays(new Date((r.ts || {})['o.' + it.st]), 0).split('-').reverse().map(Number).join('. ')}</span>` : ''}
     </div></div>`;
+}
+
+/* tap na besedilo točke pokaže »+ opomba / + komentar« */
+function itToggle(i) {
+  if (closed()) return;
+  const prev = S.itOpen; S.itOpen = prev === i ? null : i;
+  const its = R().predloga.postavke;
+  [prev, S.itOpen].forEach(k => { if (k != null && its[k] && $('#it-' + k)) $('#it-' + k).outerHTML = itemHtml(its[k], k); });
 }
 
 function renderPreg() {
@@ -63,8 +72,6 @@ function renderPreg() {
     </div>
     <div class="sec">
       <div class="hint" id="uvod">${esc(fillVars(r))}</div>
-      <div class="lbl req">Prisotni</div>
-      ${P.podpisniki.map((p, i) => `<div class="prow"><span>${esc(p)}</span><input type="text" ${ro} placeholder="Ime in priimek" autocomplete="off" list="dl-p${i}" value="${esc(r.prisotni[p] || '')}" onchange="R().prisotni[S.proj.podpisniki[${i}]]=this.value.trim();histAdd(hk(R().predloga.id,'pris',S.proj.podpisniki[${i}]),this.value);savePreg()">${histList('dl-p' + i, hk(r.predloga.id, 'pris', p))}<span class="sig ${(r.podpisi || {})[p] ? 'on' : ''}" onclick="signPerson(${i})">${(r.podpisi || {})[p] ? '✓ podpisano' : 'Podpis'}</span></div>`).join('')}
       <div>
         <div><div class="lbl req">Datum pregleda</div>
         <div class="pad"><input type="date" ${ro} value="${esc(r.datum)}" onchange="R().datum=this.value;savePreg();$('#uvod').textContent=fillVars(R())"></div></div>
@@ -77,13 +84,16 @@ function renderPreg() {
       <div class="lbl">Splošne ugotovitve / komentarji</div>
       <div class="pad"><textarea ${ro} style="min-height:90px" placeholder="Npr. vse ustrezno, razen …" onchange="R().splosno=this.value.trim();savePreg()">${esc(r.splosno || '')}</textarea></div>
       ${r.vrsta === 'KONČNI' ? '' : `<div class="lbl">Splošne pomanjkljivosti</div>
-      <div class="hint" style="padding-top:0">Za težave, ki se ponavljajo povsod ali niso vezane na eno točko. Imajo opis, fotografije, odgovorno osebo, rok in status kot ostala opravila.</div>
       <div class="pad acts">
         ${r.opombe.filter(n => n.st === SPL).map(taskChip).join('')}
         ${closed() ? '' : `<span class="chip" onclick="newNap(SPL)">+ splošna pomanjkljivost</span>`}
       </div>`}
     </div>
     ${S.cropSrc ? `<div class="sec"><div class="lbl">Tloris cone ${esc(r.cona)}</div><div class="pad">${zoneHtml(null, false)}</div></div>` : ''}
+    <div class="sec">
+      <div class="lbl req">Prisotni in podpisi</div>
+      ${P.podpisniki.map((p, i) => `<div class="prow"><span>${esc(p)}</span><input type="text" ${ro} placeholder="Ime in priimek" autocomplete="off" list="dl-p${i}" value="${esc(r.prisotni[p] || '')}" onchange="R().prisotni[S.proj.podpisniki[${i}]]=this.value.trim();histAdd(hk(R().predloga.id,'pris',S.proj.podpisniki[${i}]),this.value);savePreg()">${histList('dl-p' + i, hk(r.predloga.id, 'pris', p))}<span class="sig ${(r.podpisi || {})[p] ? 'on' : ''}" onclick="signPerson(${i})">${(r.podpisi || {})[p] ? '✓ podpisano' : 'Podpis'}</span></div>`).join('')}
+    </div>
   </main>
   <div class="bar">${closed()
     ? `<button class="btn" onclick="reopenPreg()">Odpri</button><button class="btn pri" onclick="pdfOnPhone()">PDF zapisnik</button>`
@@ -94,6 +104,7 @@ function renderPreg() {
 function skomList(r) { return (S.proj.skom || []).filter(k => k.tip === r.tip); }
 function skomHtml() {
   const r = R(), L = skomList(r);
+  if (!L.length) return `<div class="kline" onclick="addSkom()">+ splošni komentar <span>velja za vse »${esc(tipNaziv(r.tip))}«</span></div>`;
   return `<div class="khead"><b>Splošni komentarji</b><span>veljajo za vse preglede »${esc(tipNaziv(r.tip))}«</span>
       <button class="btn mini" onclick="addSkom()">+ splošni komentar</button></div>
     ${L.map(k => `<div class="skom" onclick="editSkom('${esc(k.id)}')"><div class="ksk">${esc(stSklop(r, k.st))}</div><div><b>${esc(stLabel(k.st))}</b> ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo">${esc(k.opis)}</div></div>`).join('')}`;
@@ -186,11 +197,11 @@ function sumHtml() {
   const r = R(), its = r.predloga.postavke, n = its.length;
   const nok = its.filter(p => isNok((r.odg[p.st] || {}).o)).length, ok = its.filter(p => { const o = (r.odg[p.st] || {}).o; return o && !isNok(o); }).length, emp = n - ok - nok;
   const pc = x => (n ? x / n * 100 : 0) + '%';
-  return `<div class="psum">
+  return `<div class="psum2">
     <div class="pbar"><i class="ok" style="width:${pc(ok)}"></i><i class="nok" style="width:${pc(nok)}"></i></div>
-    <div class="pleg"><span><b class="cok">${ok}</b> ustrezno</span><span><b class="cnok">${nok}</b> neustrezno</span><span><b>${emp}</b> neocenjenih</span><span><b>${r.opombe.length}</b> opomb</span></div>
-    ${closed() ? '' : '<button class="btn mini pri" onclick="newQacTask()">+ Novo opravilo</button>'}
-    ${emp && !closed() ? `<button class="btn full" onclick="markRest(-1)">✓ Vse neocenjene označi kot Ustrezno (${emp})</button>` : ''}
+    <div class="pl"><b>${ok + nok}/${n}</b>${nok ? `<span class="cnok">${nok} neustrezno</span>` : ''}
+      ${emp && !closed() ? `<button class="btn mini" onclick="markRest(-1)">✓ ostale Ustrezno</button>` : ''}
+      ${closed() ? '' : '<button class="btn mini pri" onclick="newQacTask()">+ Opravilo</button>'}</div>
   </div>`;
 }
 async function markRest(k) {
