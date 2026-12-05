@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ projekt */
-const TABS = [['pregledi', 'Pregledi'], ['tlorisi', 'Tlorisi in cone'], ['predloge', 'Predloge'], ['projekt', 'Projekt']];
+const TABS = [['projekt', 'Projekt'], ['tlorisi', 'Tlorisi in cone'], ['predloge', 'Predloge'], ['pregledi', 'Seznami pregledov']];
 const tipNaziv = t => ((S.proj.tipi.find(x => x.tip === t) || {}).naziv || t);
 
 async function renderProj(tab) {
