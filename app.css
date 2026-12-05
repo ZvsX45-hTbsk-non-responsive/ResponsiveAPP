@@ -261,3 +261,8 @@ header { background:#fff; }
 .ktask.done .ksk, .opr.done .ksk { color:var(--mut); }
 .ktask .kbadge { border-color:var(--acc); color:#8a5a12; background:#fff; }
 .task.open { color:#b4690e; border-color:#f0c98f; background:var(--accbg); }
+
+.faze { display:flex; gap:6px; padding:10px 16px 4px; background:#fff; }
+.faze button { flex:1; border:1px solid var(--line2); background:#fff; border-radius:6px; padding:9px 6px; font:inherit; font-size:14px; color:#555; cursor:pointer; }
+.faze button.on { background:#111; border-color:#111; color:#fff; font-weight:600; }
+.faze button span { font-size:12px; opacity:.7; margin-left:4px; }

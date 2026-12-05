@@ -188,7 +188,15 @@ function setAns(i, o) {
   savePreg();
   $('#it-' + i).outerHTML = itemHtml(it, i);
   refreshGrp(it.sklop);
-  if (a.o && isNok(a.o) && !R().opombe.some(n => n.st === it.st)) newNap(it.st);
+  if (a.o && isNok(a.o) && !R().opombe.some(n => n.st === it.st)) { quickCam(); newNap(it.st); }
+}
+/* kamera takoj ob dotiku (iOS dovoli odpiranje le v istem dotiku) */
+function quickCam() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+  inp.style.display = 'none'; document.body.appendChild(inp);
+  inp.onchange = async () => { for (let k = 0; k < 40 && !S.nap; k++) await new Promise(r => setTimeout(r, 50)); if (S.nap) await onPhoto(inp); inp.remove(); };
+  inp.click();
 }
 async function editKom(i) {
   const it = R().predloga.postavke[i];

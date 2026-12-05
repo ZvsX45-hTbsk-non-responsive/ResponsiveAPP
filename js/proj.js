@@ -11,15 +11,18 @@ async function renderProj(tab) {
   if (S.tab === 'pregledi') {
     const all = await pregledi(P.id);
     const coneTip = {}; P.cone.forEach(c => coneTip[c.ime] = c.tip);
-    const list = all.filter(r => (r.tip || coneTip[r.cona]) === S.tip).sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }) || (a.vrsta > b.vrsta ? 1 : -1));
+    S.faza = S.faza || 'PRVI';
+    const fazaAll = all.filter(r => r.vrsta === S.faza);
+    const list = fazaAll.filter(r => (r.tip || coneTip[r.cona]) === S.tip).sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }) || (a.vrsta > b.vrsta ? 1 : -1));
     const neposlani = all.filter(r => r.dirty).length;
-    body = `<div class="tabs" style="border-top:0">${P.tipi.map(t => `<button class="${t.tip === S.tip ? 'on' : ''}" onclick="S.tip='${esc(t.tip)}';renderProj()">${esc(t.naziv)} (${all.filter(r => (r.tip || coneTip[r.cona]) === t.tip).length})</button>`).join('')}</div>
+    body = `<div class="faze">${['PRVI', 'KONČNI'].map(v => `<button class="${S.faza === v ? 'on' : ''}" onclick="S.faza='${v}';renderProj()">${v === 'PRVI' ? 'QAC – kvalitativni' : 'PRIM – primopredaja'} <span>${all.filter(r => r.vrsta === v).length}</span></button>`).join('')}</div>
+      <div class="tabs" style="border-top:0">${P.tipi.map(t => `<button class="${t.tip === S.tip ? 'on' : ''}" onclick="S.tip='${esc(t.tip)}';renderProj()">${esc(t.naziv)} (${fazaAll.filter(r => (r.tip || coneTip[r.cona]) === t.tip).length})</button>`).join('')}</div>
       <div class="sec">${list.length ? list.map(r => `
-        <div class="li" onclick="openPreg('${esc(r.id)}')"><div class="m"><b><span class="dot ${esc(r.stanje)}"></span>${esc(r.cona)} · ${esc(VRSTA(r.vrsta))}</b>
-        <small>${esc(r.stanje)}${r.datum ? ' · ' + esc(fmtDate(r.datum)) : ''}${r.opombe.length ? ' · <span style="color:var(--red)">' + r.opombe.length + ' opomb</span>' : ''}
+        <div class="li" onclick="openPreg('${esc(r.id)}')"><div class="m"><b><span class="dot ${esc(r.stanje)}"></span>${esc(r.cona)}</b>
+        <small>${esc(r.stanje)}${r.datum ? ' · ' + esc(fmtDate(r.datum)) : ''}${r.opombe.length ? ' · <span style="color:var(--red)">' + r.opombe.length + (r.vrsta === 'KONČNI' ? ' opravil · ' + r.opombe.filter(n => n.stanje !== 'Odpravljeno').length + ' odprtih' : (r.opombe.length === 1 ? ' opravilo' : ' opravil')) + '</span>' : ''}
 </small></div><span class="chev">›</span></div>`).join('')
-        : `<div class="empty">Za ${esc(tipNaziv(S.tip).toLowerCase())} še ni pregledov.${P.cone.length ? '' : '<br>Najprej naloži tloris in določi cone.'}</div>`}</div>`;
-    bar = `<button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn pri" onclick="renderNovi()">+ Novi pregledi</button>`;
+        : `<div class="empty">Za ${esc(tipNaziv(S.tip).toLowerCase())} še ni ${S.faza === 'KONČNI' ? 'primopredaj (PRIM)' : 'kvalitativnih pregledov (QAC)'}.${P.cone.length ? '' : '<br>Najprej naloži tloris in določi cone.'}</div>`}</div>`;
+    bar = `<button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn pri" onclick="S.novVrsta=S.faza;renderNovi()">+ Novi ${S.faza === 'KONČNI' ? 'PRIM' : 'QAC'}</button>`;
   } else if (S.tab === 'tlorisi') {
     body = `<div class="hint">Naloži tloris vsake etaže (PDF ali sliko), nato na njem obkroži cone – stanovanja, skupne dele … Vsaka cona dobi svoj izrez tlorisa.</div>
       <div class="sec">${P.etaze.length ? P.etaze.map(e => {
@@ -132,5 +135,5 @@ async function ustvari() {
     await DB.put('preg', r.id, r);
   }
   toast('Ustvarjenih pregledov: ' + sel.length);
-  renderProj('pregledi');
+  S.faza = S.novVrsta; renderProj('pregledi');
 }
