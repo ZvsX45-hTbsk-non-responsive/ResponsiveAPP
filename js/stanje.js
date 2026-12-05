@@ -82,3 +82,12 @@ async function stanjeCona(cona) {
   if (a < prs.length) return openPreg(prs[a].id);
   renderOpravila(cona, 'stanje');
 }
+
+/* ================================================================ 2) prostor na napravi */
+async function storageLine() {
+  try {
+    const e = await navigator.storage.estimate(), mb = x => (x / 1048576).toFixed(0);
+    const pct = e.quota ? e.usage / e.quota : 0;
+    return `<div class="li" style="cursor:default"><div class="m"><b>Prostor na napravi</b><small>${mb(e.usage)} MB od ${mb(e.quota)} MB (${(pct * 100).toFixed(1)} %)${pct > .8 ? ' · <span style="color:var(--red)">skoraj poln – izvozi in izbriši stare projekte</span>' : ''}</small></div></div>`;
+  } catch (er) { return ''; }
+}

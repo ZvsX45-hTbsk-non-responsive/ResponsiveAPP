@@ -49,6 +49,7 @@ async function exportZip() {
         const fn = 'Fotografije/' + safeName(`${n.oznaka}_${n.st}_${j + 1}_${f.a.slice(-4)}`) + '.jpg';
         z.file(dir + fn, b64of(s), { base64: true }); data.fotoFiles[f.a] = fn;
       }
+      for (const who in (r.podpisi || {})) { const s = await imgGet(r.podpisi[who]); if (!s) continue; const fn = 'Podpisi/' + safeName(who) + '.jpg'; z.file(dir + fn, b64of(s), { base64: true }); data.fotoFiles[r.podpisi[who]] = fn; }
       z.file(dir + 'pregled.json', JSON.stringify(data, null, 1));
       if (r.stanje === 'Zaključeno') { loading(true, `${r.cona}: PDF zapisnik …`); S.preg = r; z.file(dir + pdfName(r), await buildPdf(r)); }
     }

@@ -74,7 +74,10 @@ function pdfTable(D, cols, rows, opt) {
     if (o.span) { g().strokeRect(PG.M, y, W, h); g().fillStyle = '#222'; D.font(fsPt, true); lines[0].forEach((l, k) => g().fillText(l, PG.M + pad, y + pad + k * lh)); }
     else cells.forEach((t, i) => {
       g().strokeStyle = '#b5b5b5'; g().lineWidth = 2; g().strokeRect(x, y, ws[i], h);
-      if (cols[i].check && !o.isHead) {
+      if (o.imgs && o.imgs[i]) {
+        const im = o.imgs[i], sc = Math.min((ws[i] - 2 * pad) / im.naturalWidth, (h - 2 * pad) / im.naturalHeight);
+        g().drawImage(im, x + pad, y + (h - im.naturalHeight * sc) / 2, im.naturalWidth * sc, im.naturalHeight * sc);
+      } else if (cols[i].check && !o.isHead) {
         const s = fs * 1.05; pdfCheck(D, x + ws[i] / 2 - s / 2, y + pad, s, !!t, '#222');
       } else {
         D.font(fsPt, o.bold || (o.isHead)); g().fillStyle = '#222';
@@ -152,7 +155,7 @@ async function buildPdf(r) {
 
   pdfH(D, 'Podpisniki – ' + vrsta.toLowerCase());
   pdfTable(D, [{ w: 32, label: 'Podpisnik' }, { w: 38, label: 'Ime in priimek' }, { w: 30, label: 'Podpis' }],
-    P.podpisniki.map(p => ({ cells: [p, r.prisotni[p] || '', ''], minH: 70 })), { head: true });
+    await Promise.all(P.podpisniki.map(async p => { const id = (r.podpisi || {})[p], src = id && await imgGet(id); return { cells: [p, r.prisotni[p] || '', ''], minH: 90, imgs: src ? [null, null, await loadImage(src)] : null }; })), { head: true });
 
   const skom = (P.skom || []).filter(k => k.tip === r.tip);
   if (skom.length) {

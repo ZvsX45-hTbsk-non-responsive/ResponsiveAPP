@@ -64,7 +64,7 @@ function renderPreg() {
     <div class="sec">
       <div class="hint" id="uvod">${esc(fillVars(r))}</div>
       <div class="lbl req">Prisotni</div>
-      ${P.podpisniki.map((p, i) => `<div class="prow"><span>${esc(p)}</span><input type="text" ${ro} placeholder="Ime in priimek" autocomplete="off" list="dl-p${i}" value="${esc(r.prisotni[p] || '')}" onchange="R().prisotni[S.proj.podpisniki[${i}]]=this.value.trim();histAdd(hk(R().predloga.id,'pris',S.proj.podpisniki[${i}]),this.value);savePreg()">${histList('dl-p' + i, hk(r.predloga.id, 'pris', p))}</div>`).join('')}
+      ${P.podpisniki.map((p, i) => `<div class="prow"><span>${esc(p)}</span><input type="text" ${ro} placeholder="Ime in priimek" autocomplete="off" list="dl-p${i}" value="${esc(r.prisotni[p] || '')}" onchange="R().prisotni[S.proj.podpisniki[${i}]]=this.value.trim();histAdd(hk(R().predloga.id,'pris',S.proj.podpisniki[${i}]),this.value);savePreg()">${histList('dl-p' + i, hk(r.predloga.id, 'pris', p))}<span class="sig ${(r.podpisi || {})[p] ? 'on' : ''}" onclick="signPerson(${i})">${(r.podpisi || {})[p] ? '✓ podpisano' : 'Podpis'}</span></div>`).join('')}
       <div>
         <div><div class="lbl req">Datum pregleda</div>
         <div class="pad"><input type="date" ${ro} value="${esc(r.datum)}" onchange="R().datum=this.value;savePreg();$('#uvod').textContent=fillVars(R())"></div></div>
@@ -537,6 +537,42 @@ function photoBtn() {
   return canCam() ? `<button class="btn pri" onclick="camFlow()">Slikaj</button>`
     : `<label class="btn pri">Slikaj<input type="file" accept="image/*" capture="environment" onchange="onPhoto(this)"></label>`;
 }
+
+/* ================================================================ podpis s prstom */
+function signPerson(i) {
+  const r = R(), who = S.proj.podpisniki[i];
+  if (closed() && !(r.podpisi || {})[who]) return toast('Pregled je zaključen.');
+  const ov = $('#ov');
+  ov.innerHTML = `<div class="top"><button onclick="closeOv()">✕ Prekliči</button><span>Podpis: ${esc(who)}${r.prisotni[who] ? ' – ' + esc(r.prisotni[who]) : ''}</span><span style="min-width:60px"></span></div>
+    <div class="cv" style="background:#fff"><canvas id="sigC" style="touch-action:none;background:#fff;max-width:100%"></canvas></div>
+    <div class="bot"><button class="btn" onclick="sigClear()">Počisti</button>${(r.podpisi || {})[who] ? '<button class="btn" onclick="sigDel(' + i + ')">Odstrani</button>' : ''}<button class="btn pri" onclick="sigSave(${i})">Shrani podpis</button></div>`;
+  ov.style.display = 'flex';
+  const c = $('#sigC'), box = c.parentElement.getBoundingClientRect();
+  const w = Math.min(box.width - 20, 900), h = Math.min(box.height - 20, w * 0.45);
+  c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px';
+  const g = c.getContext('2d'); g.lineWidth = 5; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#111';
+  c.style.backgroundImage = 'linear-gradient(transparent 77%, #ddd 77%, #ddd 78%, transparent 78%)';
+  S.sigInk = false; let last = null;
+  const pt = ev => { const b = c.getBoundingClientRect(); return [(ev.clientX - b.left) * 2, (ev.clientY - b.top) * 2]; };
+  c.onpointerdown = ev => { c.setPointerCapture(ev.pointerId); last = pt(ev); };
+  c.onpointermove = ev => { if (!last) return; const p = pt(ev); g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); last = p; S.sigInk = true; };
+  c.onpointerup = c.onpointercancel = () => { last = null; };
+}
+function sigClear() { const c = $('#sigC'); if (!c) return; c.getContext('2d').clearRect(0, 0, c.width, c.height); S.sigInk = false; }
+async function sigSave(i) {
+  if (!S.sigInk) return toast('Podpiši se s prstom v belo polje.');
+  const c = $('#sigC'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const m = 16; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(c.width, x1 + m); y1 = Math.min(c.height, y1 + m);
+  const o = document.createElement('canvas'); o.width = Math.max(10, x1 - x0); o.height = Math.max(10, y1 - y0);
+  const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height);
+  g.drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+  const id = await imgPut(o.toDataURL('image/jpeg', 0.85));
+  const r = R(); r.podpisi = r.podpisi || {}; r.podpisi[S.proj.podpisniki[i]] = id;
+  await savePreg(true); closeOv(); renderPregKeep(); toast('Podpis shranjen.', 1800);
+}
+async function sigDel(i) { const r = R(); delete (r.podpisi || {})[S.proj.podpisniki[i]]; await savePreg(true); closeOv(); renderPregKeep(); }
 
 async function viewPhoto(i) {
   const f = S.nap.foto[i], src = await imgGet(f.a);

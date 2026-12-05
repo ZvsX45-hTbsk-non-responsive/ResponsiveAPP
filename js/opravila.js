@@ -52,6 +52,7 @@ async function renderOpravilaVse() {
   }
   render(head(`<button onclick="renderProj('pregledi')">Nazaj</button>`, 'Opravila po conah', '') + `
   <main>
+    <div class="pad" style="display:flex;gap:8px;padding-top:10px"><button class="btn" style="flex:1" onclick="exportOpravila(true)">Odprta → Excel</button><button class="btn" style="flex:1" onclick="exportOpravila(false)">Vsa → Excel</button></div>
     <div class="hint">Vse pomanjkljivosti iz pregledov, po conah. Stanje določi PRIM; dokler ni preverjeno, je opravilo »Odprto«.</div>
     <div class="sec">${rows.length ? rows.map(x => `
       <div class="li" onclick="renderOpravila('${esc(x.c)}')"><div class="m"><b>${esc(x.c)}</b>
@@ -87,4 +88,21 @@ async function renderOpravila(cona, back) {
 async function openOpravilo(rid, nid) {
   await openPreg(rid);
   if (R().opombe.some(n => n.id === nid)) openNap(nid);
+}
+
+/* ================================================================ izvoz opravil v Excel (za izvajalca) */
+async function exportOpravila(samoOdprta) {
+  const P = S.proj, all = await pregledi(P.id), rows = [];
+  const cone = [...new Set(all.map(r => r.cona))].sort((a, b) => a.localeCompare(b, 'sl', { numeric: true }));
+  for (const c of cone) {
+    const z = P.cone.find(x => x.ime === c) || {}, et = (P.etaze.find(e => e.id === z.etaza) || {}).ime || '';
+    for (const x of await opravilaCone(P, c, all)) {
+      if (samoOdprta && x.status === 'Odpravljeno') continue;
+      rows.push([[c], [et], [tipNaziv(z.tip || x.r.tip)], [x.r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'], [x.n.oznaka || ''], [stSklop(x.r, x.n.st)], [stLabel(x.n.st)], [stText(x.r, x.n.st)], [x.n.opis || ''], [x.datum ? fmtDate(x.datum) : ''], [x.status, x.status === 'Odpravljeno' ? 0 : 1], [x.n.kom || ''], [String(x.n.foto.length || '')]]);
+    }
+  }
+  if (!rows.length) return toast(samoOdprta ? 'Ni odprtih opravil.' : 'Ni opravil.');
+  const head = ['Cona', 'Etaža', 'Tip', 'Faza', 'Oznaka', 'Sklop', 'Točka', 'Besedilo točke', 'Opis pomanjkljivosti', 'Ugotovljeno', 'Stanje', 'Komentar', 'Fotografij'];
+  const b64 = await makeXlsx([[[P.ime + ' – ' + (samoOdprta ? 'odprta opravila' : 'vsa opravila'), 1]], [['Izvoženo ' + nowStr() + ' · ' + rows.length + ' opravil', 3]], [], head.map(h => [h, 2])].concat(rows.map(r => r.map(c => [c[0]]))), [12, 14, 14, 7, 9, 30, 7, 40, 44, 12, 14, 30, 9], 4, 'Opravila');
+  await shareFile(b64ToBlob(b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), safeName(`${P.ime} ${samoOdprta ? 'odprta opravila' : 'opravila'} ${today()}`) + '.xlsx', `Seznam opravil (${rows.length}) je pripravljen.`);
 }

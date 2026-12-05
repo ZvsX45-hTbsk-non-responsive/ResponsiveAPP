@@ -12,6 +12,7 @@ function pregKeys(r) {
   const m = {};
   HKEYS.forEach(k => m['h.' + k] = JSON.stringify(r[k] == null ? '' : r[k]));
   Object.keys(r.prisotni || {}).forEach(p => m['p.' + p] = JSON.stringify(r.prisotni[p] || ''));
+  Object.keys(r.podpisi || {}).forEach(p => m['s.' + p] = JSON.stringify(r.podpisi[p] || ''));
   Object.keys(r.odg || {}).forEach(st => { const a = r.odg[st] || {}; m['o.' + st] = JSON.stringify(a.o || ''); m['k.' + st] = JSON.stringify(a.k || ''); });
   (r.opombe || []).forEach(n => m['n.' + n.id] = JSON.stringify(n));
   return m;
@@ -32,12 +33,14 @@ function getVal(r, k) {
   const t = k[0], x = k.slice(2);
   if (t === 'h') return r[x] == null ? '' : r[x];
   if (t === 'p') return (r.prisotni || {})[x] || '';
+  if (t === 's') return (r.podpisi || {})[x] || '';
   if (t === 'o' || t === 'k') return ((r.odg || {})[x] || {})[t] || '';
   return (r.opombe || []).find(n => n.id === x);
 }
 function setVal(r, k, v) {
   const t = k[0], x = k.slice(2);
   if (t === 'h') r[x] = v;
+  else if (t === 's') { r.podpisi = r.podpisi || {}; if (v) r.podpisi[x] = v; else delete r.podpisi[x]; }
   else if (t === 'p') { r.prisotni = r.prisotni || {}; if (v) r.prisotni[x] = v; else delete r.prisotni[x]; }
   else if (t === 'o' || t === 'k') { r.odg = r.odg || {}; (r.odg[x] = r.odg[x] || {})[t] = v || ''; }
   else { r.opombe = (r.opombe || []).filter(n => n.id !== x); if (v) r.opombe.push(clone(v)); }

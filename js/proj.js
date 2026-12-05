@@ -59,6 +59,7 @@ async function renderProj(tab) {
         <div class="pad"><textarea style="min-height:90px" onchange="setTipi(this.value)">${esc(P.tipi.map(t => t.tip + ' = ' + t.naziv).join('\n'))}</textarea></div>
       </div>
       <div class="sec">
+        <!--prostor-->
         <div class="li" onclick="exportZip()"><div class="m"><b>Izvozi projekt (zip)</b><small>zadnji izvoz: ${esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity))} · vse: tlorisi, cone, predloge, pregledi, fotografije in PDF zapisniki</small></div><span class="chev">›</span></div>
         <label class="li fileb"><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this, S.proj.id)"><div class="m"><b>Združi z zipom</b><small>zip kolega ali starejši izvoz – obvelja zadnja sprememba</small></div><span class="chev">›</span></label>
         <label class="li fileb"><input type="file" webkitdirectory multiple onchange="openFolderInput(this, S.proj.id)"><div class="m"><b>Združi z mapo</b><small>mapa projekta (Tlorisi, Predloge, Cone, Pregledi)</small></div><span class="chev">›</span></label>
@@ -67,6 +68,7 @@ async function renderProj(tab) {
       </div>`;
   }
   if (S.tab === 'pregledi' || S.tab === 'projekt') body = (await backupBanner(P)) + body;
+  if (S.tab === 'projekt') body = body.replace('<!--prostor-->', await storageLine());
   render(head(`<button onclick="renderHome()">Projekti</button>`, P.ime, `<button class="r" onclick="renderSettings()">⚙︎</button>`) + tabs + `<main>${body}</main>` + (bar ? `<div class="bar">${bar}</div>` : ''));
 }
 
