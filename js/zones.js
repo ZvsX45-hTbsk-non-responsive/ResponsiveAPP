@@ -23,7 +23,7 @@ async function onTlorisFile(input) {
 const planName = n => String(n || '').replace(/\.[^.]+$/, '').replace(/^\d+[\s_-]+/, '').trim() || n;
 
 /* tloris iz PDF ali slike; vrne število dodanih etaž */
-async function importPlan(buf, fileName, mime, quiet) {
+async function importPlan(buf, fileName, mime, quiet, replaceId) {
   const base = planName(fileName);
   let added = 0;
   try {
@@ -39,7 +39,10 @@ async function importPlan(buf, fileName, mime, quiet) {
         }
       } catch (e) {}
       let pages = [1];
-      if (doc.numPages > 1 && quiet) pages = Array.from({ length: doc.numPages }, (_, i) => i + 1);
+      if (replaceId && doc.numPages > 1) {
+        const n = parseInt(await ask(`PDF ima ${doc.numPages} strani. Katera stran je nov načrt (1–${doc.numPages})?`, '1'), 10);
+        if (!(n >= 1 && n <= doc.numPages)) return 0; pages = [n];
+      } else if (doc.numPages > 1 && quiet) pages = Array.from({ length: doc.numPages }, (_, i) => i + 1);
       else if (doc.numPages > 1) {
         const a = await choose(`${fileName}: PDF ima ${doc.numPages} strani. Kaj uvozim?`, ['Vse strani (vsaka je svoja etaža)', 'Samo izbrano stran']);
         if (a === null) return 0;
@@ -57,6 +60,7 @@ async function importPlan(buf, fileName, mime, quiet) {
           await page.render({ canvasContext: g, viewport: v }).promise;
           return canvasToJpeg(c);
         }, `Pretvarjam ${base}${pages.length > 1 ? ', stran ' + n : ''} …`);
+        if (replaceId) { await replacePlan(replaceId, url); added++; continue; }
         const def = pages.length > 1 ? (names[n] || `${base} – stran ${n}`) : base;
         const ime = quiet ? def : await ask(`Ime etaže${pages.length > 1 ? ' za stran ' + n : ''} (npr. Pritličje, 1. nadstropje, Streha):`, def);
         if (ime === null) continue;
@@ -70,6 +74,7 @@ async function importPlan(buf, fileName, mime, quiet) {
         const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
         return canvasToJpeg(c);
       }, 'Pripravljam sliko …');
+      if (replaceId) { await replacePlan(replaceId, url); return 1; }
       const ime = quiet ? base : await ask('Ime etaže (npr. Pritličje):', base);
       if (ime === null) return 0;
       await addEtaza(ime || base, url); added++;
@@ -79,6 +84,27 @@ async function importPlan(buf, fileName, mime, quiet) {
 }
 
 /* tlorisi iz mape <projekt>/Tlorisi na Drivu – izbira po imenih */
+
+/* posodobi načrt etaže: nova slika, cone ostanejo na istih mestih (relativno), izrezi se naredijo znova */
+async function replacePlan(id, dataUrl) {
+  const P = S.proj, e = P.etaze.find(x => x.id === id); if (!e) return;
+  const img = await loadImage(dataUrl);
+  const r0 = e.w / e.h, r1 = img.naturalWidth / img.naturalHeight;
+  await imgPut(dataUrl, e.img || 'plan_' + id);
+  if (!e.img) e.img = 'plan_' + id;
+  Object.assign(e, { w: img.naturalWidth, h: img.naturalHeight, posodobljen: nowStr(), ver: Date.now() });
+  const cone = P.cone.filter(c => c.etaza === id);
+  await run(async () => { for (const c of cone) { loading(true, 'Izrezujem ' + c.ime + ' …'); c.crop = await makeCrop(c); } }, 'Izrezujem cone …');
+  await saveProj();
+  toast(Math.abs(r0 - r1) / r0 > 0.03 ? 'Načrt posodobljen. Razmerje strani je drugačno – preveri, ali se cone še ujemajo.' : 'Načrt posodobljen' + (cone.length ? ` – ${cone.length} con ostalo na mestu.` : '.'), 5000);
+}
+async function onPlanReplace(input, id) {
+  const f = input.files && input.files[0]; input.value = '';
+  if (!f) return;
+  const e = S.proj.etaze.find(x => x.id === id), n = S.proj.cone.filter(c => c.etaza === id).length;
+  if (n && !await sure(`Zamenjam načrt »${e.ime}« z datoteko ${f.name}?\n\n${n} con ostane na istih mestih. Če se je načrt premaknil ali spremenil obseg, jih po potrebi popravi.`, 'Posodobi')) return;
+  if (await importPlan(await f.arrayBuffer(), f.name, f.type, true, id)) openEtaza(id);
+}
 
 async function addEtaza(ime, dataUrl) {
   const img = await loadImage(dataUrl);
@@ -115,6 +141,11 @@ function renderEtaza() {
       <img src="${Z.src}" draggable="false">
       <svg id="zsvg" viewBox="0 0 ${e.w} ${e.h}" preserveAspectRatio="none"></svg>
     </div></div></div>
+    <div class="sec">
+      ${nrow({ ico: 'edit', title: 'Preimenuj tloris', sub: esc(e.ime), on: `renameEtaza('${esc(e.id)}')` })}
+      <label class="nrow fileb">${ICO.plan}<div class="nb"><b>Posodobi načrt</b><small>nov PDF ali slika – cone ostanejo${e.posodobljen ? ' · posodobljen ' + esc(fmtDate(e.posodobljen)) : ''}</small></div><input type="file" accept="application/pdf,image/*" onchange="onPlanReplace(this,'${esc(e.id)}')"></label>
+      ${nrow({ ico: 'folder', title: 'Kopiraj cone na druge etaže', on: 'renderCopyZones()' })}
+    </div>
     <div class="sec">${S.proj.cone.filter(c => c.etaza === e.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true })).map(c => `
       ${lp(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip)].filter(Boolean).join(' · ')), on: `zoneMenu('${esc(c.id)}')` }), `lpCona('${esc(c.id)}')`)}`).join('') || '<div class="empty">Na tej etaži še ni con.</div>'}</div>
   </main>
@@ -248,7 +279,7 @@ async function zoneMenu(id) {
 }
 
 async function etazaMenu() {
-  const a = await choose(Z.e.ime, ['Kopiraj cone na druge etaže', 'Preimenuj tloris', 'Izbriši tloris in njegove cone']);
+  const a = await choose(Z.e.ime, ['Kopiraj cone na druge etaže', 'Preimenuj tloris', 'Izbriši tloris in njegove cone …']);
   if (a === 0) return renderCopyZones();
   if (a === 1) return renameEtaza(Z.e.id);
   if (a === 2) return delEtaza(Z.e.id);
