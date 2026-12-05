@@ -43,21 +43,31 @@ async function opravilaCone(P, cona, all) {
 /* seznam con z opravili */
 async function renderOpravilaVse() {
   const P = S.proj, all = await pregledi(P.id);
-  const cone = [...new Set(all.map(r => r.cona))].sort((a, b) => a.localeCompare(b, 'sl', { numeric: true }));
-  const rows = [];
+  S.rerender = renderOpravilaVse; S.fold = S.fold || {};
+  if (S.oprOdpr == null) S.oprOdpr = true;
+  const cone = [...new Set(all.map(r => r.cona))], rows = {};
   for (const c of cone) {
     const L = await opravilaCone(P, c, all); if (!L.length) continue;
     const cnt = s => L.filter(x => x.status === s).length;
-    rows.push({ c, n: L.length, open: cnt('Odprto'), nok: cnt('Ni odpravljeno'), ok: cnt('Odpravljeno') });
+    rows[c] = { n: L.length, open: cnt('Odprto'), nok: cnt('Ni odpravljeno'), ok: cnt('Odpravljeno') };
   }
-  render(head(`<button onclick="pregBack()">Nazaj</button>`, 'Opravila po conah', '') + `
+  const q = (S.oq || '').trim().toLowerCase();
+  const show = c => { const x = rows[c], z = P.cone.find(k => k.ime === c) || {}; return x && (!S.oprOdpr || x.open + x.nok) && (!q || [c, z.naziv].join(' ').toLowerCase().includes(q)); };
+  const crow = c => { const x = rows[c], z = P.cone.find(k => k.ime === c) || {}, od = x.open + x.nok;
+    return nrow({ dot: x.nok ? 'var(--pnok)' : x.open ? 'var(--opn)' : 'var(--ok)', title: esc(c), sub: esc([z.naziv, `${x.n} opravil` + (x.ok ? ` · ${x.ok} odpravljenih` : '')].filter(Boolean).join(' · ')), right: od || '✓', rcls: od ? 'warn' : 'okc', on: `renderOpravila('${esc(c)}','vse')` }); };
+  const sorted = Object.keys(rows).filter(show).sort((a, b) => a.localeCompare(b, 'sl', { numeric: true }));
+  const et = P.etaze.map(e => ({ e, L: sorted.filter(c => (P.cone.find(k => k.ime === c) || {}).etaza === e.id) })).filter(x => x.L.length);
+  const brez = sorted.filter(c => !P.etaze.some(e => (P.cone.find(k => k.ime === c) || {}).etaza === e.id));
+  const tot = Object.values(rows).reduce((a, x) => a + x.open + x.nok, 0);
+  render(head(`<button onclick="pregBack()">Nazaj</button>`, 'Opravila', '') + `
   <main>
-    <div class="pad" style="display:flex;gap:8px;padding-top:10px"><button class="btn" style="flex:1" onclick="exportOpravila(true)">Odprta → Excel</button><button class="btn" style="flex:1" onclick="exportOpravila(false)">Vsa → Excel</button></div>
-    <div class="sec">${rows.length ? rows.map(x => `
-      <div class="li" onclick="renderOpravila('${esc(x.c)}')"><div class="m"><b>${esc(x.c)}</b>
-        <small>${x.n} opravil · ${x.open} odprtih${x.nok ? ` · ${x.nok} ni odpravljenih` : ''} · ${x.ok} odpravljenih</small></div><span class="chev">›</span></div>`).join('')
-      : '<div class="empty">Ni še nobenih pomanjkljivosti.</div>'}</div>
-  </main>`);
+    ${srchBox(S.oq, 'S.oq', 'Iskanje cone')}
+    <div class="fchips"><button class="fchip${S.oprOdpr ? ' on' : ''}" onclick="S.oprOdpr=!S.oprOdpr;renderOpravilaVse()">Samo z odprtimi${S.oprOdpr ? ' ✕' : ''}</button><span class="fsum">${tot} odprtih skupaj</span></div>
+    <div class="sec tree${q ? " flat" : ""}">${sorted.length ? (q ? sorted.map(crow).join('') : et.map(x => { const k = 'o' + x.e.id, open = S.fold[k] !== false;
+      return `<div class="tnode f" onclick="S.fold['${k}']=${open ? 'false' : 'true'};renderOpravilaVse()"><span class="tw">${open ? '⌄' : '›'}</span>${ICO.folder}<b>${esc(x.e.ime)}</b><span class="tc">${x.L.reduce((a, c) => a + rows[c].open + rows[c].nok, 0) || ''}</span></div>` + (open ? x.L.map(crow).join('') : ''); }).join('') + brez.map(crow).join(''))
+      : `<div class="empty">${Object.keys(rows).length ? 'Ni odprtih opravil.' : 'Ni še nobenih pomanjkljivosti.'}</div>`}</div>
+  </main>
+  <div class="bar"><button class="btn" onclick="exportOpravila(true)">Excel – odprta</button><button class="btn" onclick="exportOpravila(false)">Excel – vsa</button></div>`);
 }
 
 /* opravila ene cone */

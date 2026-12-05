@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '5.0.0';
+const APP_VERSION = '5.1.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -134,21 +134,17 @@ async function boot() {
 function renderHome() {
   localStorage.removeItem('qi_last');
   S.proj = null;
-  render(head(`<span style="min-width:44px"></span>`, 'QI pregledi', `<button class="r gear" onclick="renderSettings()" aria-label="Nastavitve">${GEAR}</button>`) + `
+  render(head(`<span style="min-width:44px"></span>`, 'Projekti', `<button class="r gear" onclick="renderSettings()" aria-label="Nastavitve">${GEAR}</button>`) + `
   <main>
-    <div class="lbl">Projekti na tem telefonu</div>
-    <div class="sec">${S.projects.length ? S.projects.map(p => `
-      <div class="li" onclick="openProject('${esc(p.id)}')"><div class="m"><b>${esc(p.ime)}</b>
-      <small>${p.etaze.length} tlorisov · ${p.cone.length} con · ${p.predloge.length} predlog</small></div><span class="chev">›</span></div>`).join('')
-      : '<div class="empty">Odpri projekt (zip ali mapo) ali ustvari novega.</div>'}</div>
-    <div class="pad" style="display:flex;gap:8px">
-      <label class="btn pri fileb" style="flex:1">Odpri projekt (zip)<input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this)"></label>
-      <label class="btn fileb" style="flex:1">Odpri iz mape<input type="file" webkitdirectory multiple onchange="openFolderInput(this)"></label>
+    <div class="sec" style="margin-top:6px">${S.projects.length ? S.projects.map(p => nrow({ ico: 'proj', title: esc(p.ime), sub: `${p.etaze.length} tlorisov · ${p.cone.length} con · ${p.predloge.length} predlog`, on: `openProject('${esc(p.id)}')` })).join('')
+      : '<div class="empty">Ni še projektov.<br>Odpri projekt (zip ali mapo) ali ustvari novega.</div>'}</div>
+    <div class="sec">
+      <label class="nrow fileb">${ICO.zip}<div class="nb"><b>Odpri projekt (zip)</b><small>če projekt že obstaja, ga lahko združiš</small></div><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this)"></label>
+      <label class="nrow fileb">${ICO.folder}<div class="nb"><b>Odpri iz mape</b><small>Projekt.xlsx, Tlorisi, Predloge, Cone, Pregledi</small></div><input type="file" webkitdirectory multiple onchange="openFolderInput(this)"></label>
     </div>
-    <div class="hint">Izberi zip projekta ali mapo projekta (Projekt.xlsx, Tlorisi, Predloge, Cone, Pregledi). Če projekt z istim imenom že obstaja, ga lahko združiš – obvelja zadnja sprememba.<br><br>Vsi podatki so shranjeni na tej napravi in delujejo brez interneta. Projekt shraniš z »Izvozi projekt (zip)« v zavihku Projekt.</div>
-    <div class="status">verzija ${APP_VERSION}</div>
+    <div class="status">Podatki so samo na tej napravi · verzija ${APP_VERSION}</div>
   </main>
-  <div class="bar"><button class="btn" onclick="newProject()">+ Nov prazen projekt</button></div>`);
+  <div class="bar"><button class="btn pri" onclick="newProject()">+ Nov projekt</button></div>`);
 }
 
 async function newProject() {

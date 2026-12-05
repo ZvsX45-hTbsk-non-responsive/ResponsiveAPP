@@ -110,13 +110,13 @@ function renderEtaza() {
       <span style="flex:1"></span>
       <button class="btn mini" onclick="zZoom(-1)">−</button><button class="btn mini" onclick="zZoom(1)">+</button>
     </div>
-    <div class="hint" id="zHint" style="padding-top:0">${zHint()}</div>
+    <div class="hint" id="zHint" style="padding:0 16px 6px">${zHint()}</div>
     <div class="pad"><div class="zone ${Z.mode === 'pan' ? '' : 'draw'}" id="zone" style="max-height:66vh"><div class="in" style="width:${S.zoom * 100}%">
       <img src="${Z.src}" draggable="false">
       <svg id="zsvg" viewBox="0 0 ${e.w} ${e.h}" preserveAspectRatio="none"></svg>
     </div></div></div>
     <div class="sec">${S.proj.cone.filter(c => c.etaza === e.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true })).map(c => `
-      <div class="li" onclick="zoneMenu('${esc(c.id)}')"><div class="m"><b>${esc(c.ime)}</b><small>${esc(tipNaziv(c.tip))}${c.naziv ? ' · ' + esc(c.naziv) : ''}</small></div><span class="chev">›</span></div>`).join('') || '<div class="empty">Na tej etaži še ni con.</div>'}</div>
+      ${nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip)].filter(Boolean).join(' · ')), on: `zoneMenu('${esc(c.id)}')` })}`).join('') || '<div class="empty">Na tej etaži še ni con.</div>'}</div>
   </main>
   ${Z.mode === 'move' ? `<div class="bar"><button class="btn" onclick="zMoveDone(false)">Prekliči</button><button class="btn pri" onclick="zMoveDone(true)">✓ Končaj premik</button></div>` : ''}
   ${Z.mode === 'poly' ? `<div class="bar"><button class="btn" onclick="Z.pts.pop();zDraw()">↶ Točka</button><button class="btn pri" onclick="zPolyDone()">✓ Zaključi lik</button></div>` : ''}`);

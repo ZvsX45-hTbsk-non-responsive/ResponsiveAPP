@@ -24,47 +24,44 @@ async function renderProj(tab) {
       <div class="sec tree">${q ? pregRows(searchPreg(all, q), true) || '<div class="empty">Ni zadetkov.</div>' : folder('PRVI') + folder('KONČNI')}</div>`;
     bar = `<button class="btn" onclick="renderStanje()">Stanje</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn pri" onclick="novoChoose()">+ Nov pregled</button>`;
   } else if (S.tab === 'tlorisi') {
-    body = `<div class="hint">Naloži tloris vsake etaže (PDF ali sliko), nato na njem obkroži cone – stanovanja, skupne dele … Vsaka cona dobi svoj izrez tlorisa.</div>
-      <div class="sec">${P.etaze.length ? P.etaze.map(e => {
-        const n = P.cone.filter(c => c.etaza === e.id);
-        return `<div class="li" onclick="openEtaza('${esc(e.id)}')"><div class="m"><b>${esc(e.ime)}</b>
-          <small>${n.length ? n.map(c => esc(c.ime)).join(', ') : 'še brez con – tapni in jih označi'}</small></div><span class="chev">›</span></div>`;
-      }).join('') : '<div class="empty">Ni še tlorisov.</div>'}</div>
-      ${P.etaze.length ? `<div class="hint">Cone narišeš na eni etaži, nato jih z »Uredi → Kopiraj cone na druge etaže« preneseš na ostale. Oznake lahko urejaš tudi v Excelu.</div>
-      <div class="pad" style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" style="flex:1" onclick="exportZones()">Cone → Excel</button>
-        <label class="btn fileb" style="flex:1">Uvozi Excel<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importZonesFile(this)"></label>
+    S.fold = S.fold || {}; S.rerender = () => renderProj();
+    const q = (S.cq || '').trim().toLowerCase();
+    const crow = (c, e) => nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip), q ? e.ime : ''].filter(Boolean).join(' · ')), on: `openEtaza('${esc(e.id)}')` });
+    body = (P.etaze.length ? srchBox(S.cq, 'S.cq', 'Iskanje con') : '') + `
+      <div class="sec tree${q ? " flat" : ""}">${!P.etaze.length ? '<div class="empty">Ni še tlorisov.<br>Naloži tloris vsake etaže (PDF ali slika), nato na njem obkroži cone.</div>'
+        : q ? (P.etaze.flatMap(e => P.cone.filter(c => c.etaza === e.id && [c.ime, c.naziv, tipNaziv(c.tip)].join(' ').toLowerCase().includes(q)).map(c => crow(c, e))).join('') || '<div class="empty">Ni zadetkov.</div>')
+        : P.etaze.map(e => {
+          const n = P.cone.filter(c => c.etaza === e.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true })), open = S.fold['e' + e.id];
+          return fnode('e' + e.id, esc(e.ime), n.length || '', open) + (open ? `<div class="tsub">${nrow({ ico: 'plan', title: 'Tloris in cone', sub: n.length ? 'uredi, nariši ali premakni cone' : 'še brez con – tapni in jih označi', on: `openEtaza('${esc(e.id)}')`, cls: 'act' })}${n.map(c => crow(c, e)).join('')}</div>` : '');
+        }).join('')}</div>
+      ${P.etaze.length ? `<div class="sec">
+        ${nrow({ ico: 'xls', title: 'Cone → Excel', sub: 'seznam con za urejanje oznak', on: 'exportZones()' })}
+        <label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi cone iz Excela</b></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importZonesFile(this)"></label>
       </div>` : ''}`;
     bar = `<label class="btn pri fileb">+ Tloris s telefona<input type="file" accept="application/pdf,image/*" onchange="onTlorisFile(this)"></label>`;
   } else if (S.tab === 'predloge') {
-    body = `<div class="hint">Predloge kvalitativnih seznamov. Spremembe veljajo za nove preglede, obstoječi ohranijo svojo verzijo.</div>
-      <div class="sec">${P.predloge.map(t => `
-        <div class="li" onclick="openTpl('${esc(t.id)}')"><div class="m"><b>${esc(t.naziv)}</b>
-        <small>${esc(tipNaziv(t.tip))} · ${t.postavke.length} točk · v${t.verzija}</small></div><span class="chev">›</span></div>`).join('')}</div>
-      <div class="pad" style="display:flex;gap:8px">
-        <label class="btn fileb" style="flex:1">Uvozi predlogo (Excel)<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importTplFile(this)"></label>
-      </div>
+    body = `<div class="sec" style="margin-top:6px">${P.predloge.length ? P.predloge.map(t => nrow({ ico: 'list', title: esc(tipNaziv(t.tip)), sub: esc(t.naziv) + ' · ' + t.postavke.length + ' točk', right: 'v' + t.verzija, on: `openTpl('${esc(t.id)}')` })).join('') : '<div class="empty">Ni še predlog.</div>'}</div>
+      <div class="sec"><label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi predlogo iz Excela</b><small>spremembe veljajo za nove preglede</small></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importTplFile(this)"></label></div>
 `;
     bar = `<button class="btn pri" onclick="newTpl()">+ Nova predloga</button>`;
   } else {
-    const n = P.nast;
-    body = `<div class="sec">
-        <div class="lbl">Kratko ime projekta</div><div class="pad"><input type="text" value="${esc(P.ime)}" onchange="S.proj.ime=this.value.trim()||S.proj.ime;saveProj()"></div>
-        ${[['PROJEKT', 'Polni naziv projekta', true], ['INVESTITOR', 'Investitor', true], ['IZVAJALEC', 'Izvajalec', true], ['KRAJ', 'Kraj'], ['ODGOVORNA_OSEBA', 'Privzeta odgovorna oseba pri opombah']].map(([k, t, m]) => `
-        <div class="lbl">${t}</div><div class="pad">${m ? `<textarea style="min-height:60px" onchange="S.proj.nast.${k}=this.value;saveProj()">${esc(n[k] || '')}</textarea>`
-          : `<input type="text" value="${esc(n[k] || '')}" onchange="S.proj.nast.${k}=this.value;saveProj()">`}</div>`).join('')}
-        <div class="lbl">Podpisniki na zapisniku (vsak v svoji vrstici)</div>
-        <div class="pad"><textarea style="min-height:80px" onchange="S.proj.podpisniki=this.value.split('\\n').map(s=>s.trim()).filter(Boolean);saveProj()">${esc(P.podpisniki.join('\n'))}</textarea></div>
-        <div class="lbl">Tipi con (koda = naziv, vsak v svoji vrstici)</div>
-        <div class="pad"><textarea style="min-height:90px" onchange="setTipi(this.value)">${esc(P.tipi.map(t => t.tip + ' = ' + t.naziv).join('\n'))}</textarea></div>
+    const n = P.nast, val = v => v ? esc(v) : '<span class="nv">ni vpisano</span>';
+    body = `<div class="sec tree">
+        <div class="tnode f nofold">${ICO.proj}<b>Podatki projekta</b></div>
+        ${nrow({ title: val(P.ime), sub: 'Kratko ime', on: "editProjField('ime')", cls: 'kv' })}
+        ${PROJ_POLJA.map(([k, t]) => nrow({ title: val(n[k]), sub: t, on: `editProjField('${k}')`, cls: 'kv' })).join('')}
+        ${nrow({ title: val(P.podpisniki.join(', ')), sub: 'Podpisniki na zapisniku', on: "editProjField('podpisniki')", cls: 'kv' })}
+        ${nrow({ title: val(P.tipi.map(t => t.naziv).join(', ')), sub: 'Tipi con', on: "editProjField('tipi')", cls: 'kv' })}
+      </div>
+      <div class="sec tree">
+        <div class="tnode f nofold">${ICO.zip}<b>Varnostna kopija in združevanje</b></div>
+        ${nrow({ title: 'Izvozi projekt (zip)', sub: 'zadnji izvoz: ' + esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity)), on: 'exportZip()' })}
+        <label class="nrow fileb"><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this, S.proj.id)"><div class="nb"><b>Združi z zipom</b><small>zip kolega ali starejši izvoz – obvelja zadnja sprememba</small></div></label>
+        <label class="nrow fileb"><input type="file" webkitdirectory multiple onchange="openFolderInput(this, S.proj.id)"><div class="nb"><b>Združi z mapo</b><small>mapa projekta (Tlorisi, Predloge, Cone, Pregledi)</small></div></label>
       </div>
       <div class="sec">
         <!--prostor-->
-        <div class="li" onclick="exportZip()"><div class="m"><b>Izvozi projekt (zip)</b><small>zadnji izvoz: ${esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity))} · vse: tlorisi, cone, predloge, pregledi, fotografije in PDF zapisniki</small></div><span class="chev">›</span></div>
-        <label class="li fileb"><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this, S.proj.id)"><div class="m"><b>Združi z zipom</b><small>zip kolega ali starejši izvoz – obvelja zadnja sprememba</small></div><span class="chev">›</span></label>
-        <label class="li fileb"><input type="file" webkitdirectory multiple onchange="openFolderInput(this, S.proj.id)"><div class="m"><b>Združi z mapo</b><small>mapa projekta (Tlorisi, Predloge, Cone, Pregledi)</small></div><span class="chev">›</span></label>
-        <div class="li" onclick="renderSettings()"><div class="m"><b>Nastavitve naprave</b><small>tvoje ime, prostor</small></div><span class="chev">›</span></div>
-        <div class="li" onclick="deleteProject()"><div class="m"><b style="color:var(--red)">Izbriši projekt s telefona</b><small>najprej ga izvozi, če ga želiš obdržati</small></div></div>
+        ${nrow({ title: '<span style="color:var(--red)">Izbriši projekt s telefona</span>', sub: 'najprej ga izvozi, če ga želiš obdržati', on: 'deleteProject()' })}
       </div>`;
   }
   if (S.tab === 'pregledi' || S.tab === 'projekt') body = (await backupBanner(P)) + body;
@@ -73,6 +70,15 @@ async function renderProj(tab) {
   S.view = 'proj';
 }
 
+const PROJ_POLJA = [['PROJEKT', 'Polni naziv projekta'], ['INVESTITOR', 'Investitor'], ['IZVAJALEC', 'Izvajalec'], ['KRAJ', 'Kraj']];
+async function editProjField(k) {
+  const P = S.proj, f = PROJ_POLJA.find(x => x[0] === k);
+  if (k === 'ime') { const v = await ask('Kratko ime projekta', P.ime); if (v == null || !v.trim()) return; P.ime = v.trim(); }
+  else if (k === 'podpisniki') { const v = await ask('Podpisniki na zapisniku – vsak v svoji vrstici', P.podpisniki.join('\n'), true); if (v == null) return; const L = v.split('\n').map(s => s.trim()).filter(Boolean); if (!L.length) return toast('Potreben je vsaj en podpisnik.'); P.podpisniki = L; }
+  else if (k === 'tipi') { const v = await ask('Tipi con – »koda = naziv«, vsak v svoji vrstici', P.tipi.map(t => t.tip + ' = ' + t.naziv).join('\n'), true); if (v == null) return; return setTipi(v), renderProj(); }
+  else { const v = await ask(f[1], P.nast[k] || '', k !== 'KRAJ'); if (v == null) return; P.nast[k] = v.trim(); }
+  await saveProj(); renderProj();
+}
 function setTipi(v) {
   const t = v.split('\n').map(s => s.trim()).filter(Boolean).map(s => { const m = s.split('='); return { tip: m[0].trim(), naziv: (m[1] || m[0]).trim() }; });
   if (!t.length) return toast('Potreben je vsaj en tip.');
@@ -107,10 +113,11 @@ async function renderNovi() {
     <div class="lbl">Vrsta pregleda</div>
     <div class="pad"><div class="seg" style="margin:0">${['PRVI', 'KONČNI'].map(v => `<button class="${S.novVrsta === v ? 'on' : ''}" onclick="S.novVrsta='${v}';renderNovi()">${VRSTA(v)}</button>`).join('')}</div>
     ${S.novVrsta === 'KONČNI' ? '<div class="hint" style="padding:6px 0 0">PRIM (primopredaja) prevzame vsa opravila QAC iste cone in prikaže samo njih.</div>' : ''}</div>
-    <div class="lbl">Cone <span style="font-weight:400;font-size:13px">– <a href="#" onclick="$$('.ce').forEach(c=>{if(!c.dataset.ex)c.checked=true});return false">izberi vse brez pregleda</a></span></div>
-    <div class="sec">${cone.map(c => `
-      <label class="li"><input type="checkbox" class="ce" value="${esc(c.ime)}" ${ima(c.ime, S.novVrsta) ? 'data-ex="1"' : ''} style="width:22px;height:22px">
-      <div class="m"><b>${esc(c.ime)}</b><small>${esc([c.naziv, etazaIme(c.etaza)].filter(Boolean).join(' · '))}${ima(c.ime, S.novVrsta) ? ' · <span style="color:var(--or)">že ima ' + VRSTA(S.novVrsta).toLowerCase() + '</span>' : ''}${S.novVrsta === 'KONČNI' && !ima(c.ime, 'PRVI') ? ' · <span style="color:var(--red)">ni QAC pregleda</span>' : ''}</small></div></label>`).join('')}</div>
+    <div class="lbl" style="display:flex;align-items:baseline">Cone<button class="fchip" style="margin-left:auto;padding:5px 12px;font-size:13px" onclick="$$('.ce').forEach(c=>{if(!c.dataset.ex)c.checked=true})">Izberi vse brez pregleda</button></div>
+    <div class="sec tree">${P.etaze.filter(e => cone.some(c => c.etaza === e.id)).map(e => `<div class="tnode f nofold">${ICO.folder}<b>${esc(e.ime)}</b><span class="tc">${cone.filter(c => c.etaza === e.id).length}</span></div>` + cone.filter(c => c.etaza === e.id).map(c => {
+      const ex = ima(c.ime, S.novVrsta), noQ = S.novVrsta === 'KONČNI' && !ima(c.ime, 'PRVI');
+      return `<label class="nrow chk${ex ? ' dim' : ''}"><input type="checkbox" class="ce" value="${esc(c.ime)}" ${ex ? 'data-ex="1"' : ''}>
+        <div class="nb"><b>${esc(c.ime)}</b><small>${esc(c.naziv || '')}${ex ? ' · že ima ' + (S.novVrsta === 'KONČNI' ? 'PRIM' : 'QAC') : ''}${noQ ? ' · <span style="color:var(--pnok)">ni QAC pregleda</span>' : ''}</small></div></label>`; }).join('')).join('')}</div>
   </main>
   <div class="bar"><button class="btn pri" onclick="ustvari()">Ustvari preglede</button></div>`);
 }
@@ -144,10 +151,26 @@ async function ustvari() {
 
 /* ================================================================ seznami pregledov: drevo → seznam (iskanje, filtri) */
 const ICO = {
+  edit: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
+  plan: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 12h8v7.5M11.5 4.5V9M15 12h5.5"/></svg>',
+  xls: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z"/><path d="M14 3.5V8h4M9.5 12l4 5M13.5 12l-4 5"/></svg>',
+  zip: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
+  proj: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11z"/><path d="M9.5 20v-6h5v6"/></svg>',
   folder: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.4l2 2.2h8.6A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>',
   list: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 3h6v3H9zM8.5 10.5h.01M11 10.5h5M8.5 14h.01M11 14h5M8.5 17.5h.01M11 17.5h5"/></svg>',
   search: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>'
 };
+/* enotna vrstica seznama: ikona ali pika · naslov · podnaslov · številka desno */
+function nrow(o) {
+  return `<div class="nrow${o.cls ? ' ' + o.cls : ''}"${o.on ? ` onclick="${o.on}"` : ''}>${o.ico ? ICO[o.ico] : o.dot ? `<i class="sdot" style="background:${o.dot}"></i>` : ''}
+    <div class="nb"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ''}</div>${o.right != null && o.right !== '' ? `<span class="nr${o.rcls ? ' ' + o.rcls : ''}">${o.right}</span>` : ''}</div>`;
+}
+function fnode(key, title, right, open, sub) {
+  return `<div class="tnode f" onclick="S.fold['${key}']=!S.fold['${key}'];${S.view === 'proj' ? 'renderProj()' : 'S.rerender()'}"><span class="tw">${open ? '⌄' : '›'}</span>${ICO.folder}<b>${title}</b><span class="tc">${right}</span></div>`;
+}
+function srchBox(val, js, ph) {
+  return `<div class="srch">${ICO.search}<input type="search" placeholder="${ph || 'Iskanje'}" value="${esc(val || '')}" oninput="${js}=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(()=>{Promise.resolve(S.rerender()).then(()=>{const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}})},250)"></div>`;
+}
 function pregBack() { S.seznam ? renderSeznam() : renderProj('pregledi'); }
 function openSeznam(v, tip) { S.faza = v; S.tip = tip; S.sezF = {}; S.sq = ''; renderSeznam(); }
 function searchPreg(all, q) {

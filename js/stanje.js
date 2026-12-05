@@ -112,6 +112,6 @@ async function storageLine() {
   try {
     const e = await navigator.storage.estimate(), mb = x => (x / 1048576).toFixed(0);
     const pct = e.quota ? e.usage / e.quota : 0;
-    return `<div class="li" style="cursor:default"><div class="m"><b>Prostor na napravi</b><small>${mb(e.usage)} MB od ${mb(e.quota)} MB (${(pct * 100).toFixed(1)} %)${pct > .8 ? ' · <span style="color:var(--red)">skoraj poln – izvozi in izbriši stare projekte</span>' : ''}</small></div></div>`;
+    return nrow({ title: 'Prostor na napravi', sub: `${mb(e.usage)} MB od ${mb(e.quota)} MB${pct > .8 ? ' · skoraj poln – izvozi in izbriši stare projekte' : ''}`, right: (pct * 100).toFixed(1) + ' %', cls: 'static' });
   } catch (er) { return ''; }
 }

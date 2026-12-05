@@ -14,7 +14,7 @@ const isXlsx = n => /\.xlsx$/i.test(n);
 
 /* ---------------- Projekt.xlsx */
 const PFIELDS = [['ime', 'Kratko ime projekta'], ['PROJEKT', 'Polni naziv projekta'], ['INVESTITOR', 'Investitor'], ['IZVAJALEC', 'Izvajalec'],
-  ['KRAJ', 'Kraj'], ['ODGOVORNA_OSEBA', 'Privzeta odgovorna oseba'], ['podpisniki', 'Podpisniki (ločeni s ;)'], ['tipi', 'Tipi con (koda = naziv; …)']];
+  ['KRAJ', 'Kraj'], ['podpisniki', 'Podpisniki (ločeni s ;)'], ['tipi', 'Tipi con (koda = naziv; …)']];
 function projToXlsx(P) {
   const val = k => k === 'ime' ? P.ime : k === 'podpisniki' ? P.podpisniki.join('; ') : k === 'tipi' ? P.tipi.map(t => t.tip + ' = ' + t.naziv).join('; ') : (P.nast[k] || '');
   return makeXlsx([[['Projekt aplikacije QI pregledi', 1]], [['Vrednosti v stolpcu B lahko urejaš.', 3]], [], [['Polje', 2], ['Vrednost', 2]]]
