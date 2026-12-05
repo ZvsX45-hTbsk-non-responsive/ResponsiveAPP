@@ -39,7 +39,7 @@ async function renderProj(tab) {
         ${nrow({ ico: 'xls', title: 'Cone → Excel', sub: 'seznam con za urejanje oznak', on: 'exportZones()' })}
         <label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi cone iz Excela</b></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importZonesFile(this)"></label>
       </div>` : ''}`;
-    bar = `<label class="btn pri fileb">+ Tloris s telefona<input type="file" accept="application/pdf,image/*" onchange="onTlorisFile(this)"></label>`;
+    bar = `<label class="btn pri fileb">+ Dodaj tehnični prikaz<input type="file" accept="application/pdf,image/*" onchange="onTlorisFile(this)"></label>`;
   } else if (S.tab === 'predloge') {
     body = `<div class="sec" style="margin-top:6px">${P.predloge.length ? P.predloge.map(t => swipe(nrow({ ico: 'list', title: esc(tipNaziv(t.tip)), sub: esc(t.naziv) + ' · ' + t.postavke.length + ' točk', right: 'v' + t.verzija, on: `openTpl('${esc(t.id)}')` }), [['Izbriši', `delTplId('${esc(t.id)}')`, 'del']])).join('') : '<div class="empty">Ni še predlog.</div>'}</div>
       <div class="sec"><label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi predlogo iz Excela</b><small>spremembe veljajo za nove preglede</small></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importTplFile(this)"></label></div>
