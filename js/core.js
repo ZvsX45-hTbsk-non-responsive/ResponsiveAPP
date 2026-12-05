@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '4.6.1';
+const APP_VERSION = '4.7.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -91,7 +91,7 @@ async function imgPut(dataUrl, id) { id = id || 'i_' + uid(); IMG[id] = dataUrl;
 async function imgDel(id) { delete IMG[id]; await DB.del('img', id); }
 
 /* ================================================================ nastavitve naprave */
-const CFG = Object.assign({ api: '', key: '', user: '' }, JSON.parse(localStorage.getItem('qi_cfg') || '{}'));
+const CFG = Object.assign({ user: '' }, JSON.parse(localStorage.getItem('qi_cfg') || '{}'));
 function saveCfg() { localStorage.setItem('qi_cfg', JSON.stringify(CFG)); }
 
 /* ================================================================ stanje */
@@ -196,16 +196,9 @@ function renderSettings() {
 }
 function readSettingsForm() {
   CFG.user = $('#cUser').value.trim();
-  CFG.api = $('#cApi').value.trim();
-  CFG.key = $('#cKey').value.trim();
   saveCfg();
 }
 function saveSettings() { readSettingsForm(); toast('Shranjeno.'); S.proj ? renderProj() : renderHome(); }
-async function testDrive() {
-  readSettingsForm();
-  const r = await run(() => api('ping'), 'Preverjam povezavo …');
-  toast('Povezava deluje: mapa »' + r.root + '«.', 4000);
-}
 async function storageInfo() {
   let t = '';
   if (navigator.storage && navigator.storage.estimate) {

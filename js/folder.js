@@ -1,11 +1,12 @@
 'use strict';
-/* ================================================================ projekt = mapa na Google Drive
+/* ================================================================ uvoz projekta iz mape (Projekt.xlsx, Tlorisi, Predloge, Cone, Pregledi)
    <Projekt>/Projekt.xlsx          podatki projekta (naziv, investitor, podpisniki …)
    <Projekt>/Tlorisi/*.pdf|jpg     vsaka datoteka (stran) = ena etaža, ime iz imena datoteke
    <Projekt>/Predloge/*.xlsx       vsaka datoteka = ena predloga
    <Projekt>/Cone/*.xlsx           seznam con (ID, Etaža, Cona, Tip, Opis, Oblika)
    <Projekt>/Pregledi/…            zapisniki in fotografije (piše aplikacija) */
 
+const pad2n = n => String(n).padStart(2, '0');
 const XMIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const nrm = s => String(s || '').toLowerCase().replace(/[čć]/g, 'c').replace(/š/g, 's').replace(/ž/g, 'z').replace(/\s+/g, ' ').trim();
 const isPlanFile = n => /\.(pdf|jpe?g|png)$/i.test(n);
@@ -118,28 +119,6 @@ function planText(plan) {
 }
 
 /* ---------------- viri datotek */
-async function driveItems(folder) {
-  const out = [];
-  const add = (f, path) => out.push({ name: f.name, mime: f.mime, path, get: async () => { const d = await api('get', { id: f.id }); return d.text != null ? new TextEncoder().encode(d.text).buffer : dataUrlBytes('data:x;base64,' + d.b64).buffer; } });
-  const root = await api('list', { path: [folder] });
-  root.files.filter(f => isPlanFile(f.name) || /\.json$/i.test(f.name)).forEach(f => add(f, 'root'));
-  root.files.filter(f => isXlsx(f.name) || /google-apps\.spreadsheet/.test(f.mime)).forEach(f => add(Object.assign({}, f, { name: /\.xlsx$/i.test(f.name) ? f.name : f.name + '.xlsx' }), 'root'));
-  for (const sub of ['Tlorisi', 'Predloge', 'Cone']) {
-    if (!root.folders.some(x => x.name === sub)) continue;
-    const L = await api('list', { path: [folder, sub] });
-    L.files.sort((a, b) => a.name.localeCompare(b.name, 'sl', { numeric: true }))
-      .forEach(f => add(/google-apps\.spreadsheet/.test(f.mime) && !/\.xlsx$/i.test(f.name) ? Object.assign({}, f, { name: f.name + '.xlsx' }) : f, sub));
-  }
-  if (root.folders.some(x => x.name === 'Pregledi')) {
-    const PR = await api('list', { path: [folder, 'Pregledi'] });
-    for (const d of PR.folders) {
-      loading(true, 'Pregledi: ' + d.name + ' …');
-      const L = await api('list', { path: [folder, 'Pregledi', d.name] });
-      L.files.filter(f => /\.json$/i.test(f.name)).forEach(f => add(f, 'Pregledi'));
-    }
-  }
-  return out;
-}
 function fileItems(files) {
   return [...files].sort((a, b) => a.name.localeCompare(b.name, 'sl', { numeric: true }))
     .map(f => ({ name: f.name, mime: f.type, get: () => f.arrayBuffer() }));
@@ -171,25 +150,6 @@ async function runImport(P, items, isNew) {
 }
 
 /* ---------------- gumbi */
-async function importFromDrive() {
-  if (!needDrive()) return;
-  const L = await run(() => api('list', { path: [] }), 'Berem Drive …');
-  const fs = L.folders.filter(f => !/^[_.]/.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, 'sl'));
-  if (!fs.length) return toast('V mapi na Drivu še ni nobenega projekta.', 4000);
-  const a = await choose('Kateri projekt uvozim z Drive?', fs.map(f => f.name));
-  if (a === null) return;
-  const name = fs[a].name;
-  const ex = S.projects.find(p => (p.driveName || p.ime) === name);
-  if (ex) { if (!await sure(`Projekt »${name}« že imaš na telefonu. Ga posodobim z Drive?`, 'Posodobi')) return; return updateFromDrive(ex.id); }
-  const items = await run(() => driveItems(name), 'Berem mapo ' + name + ' …');
-  await runImport(emptyProject(name), items, true);
-}
-async function updateFromDrive(id) {
-  const P = await DB.get('proj', id || S.proj.id);
-  if (!needDrive()) return;
-  const items = await run(() => driveItems(P.driveName || P.ime), 'Berem Drive …');
-  await runImport(P, items, false);
-}
 async function importFromFiles(input) {
   const files = [...(input.files || [])]; input.value = '';
   if (!files.length) return;
@@ -212,52 +172,6 @@ async function updateFromFiles(input) {
   await runImport(await DB.get('proj', S.proj.id), fileItems(files), false);
 }
 
-/* ---------------- shrani projekt na Drive v isto strukturo */
-const pad2n = n => String(n).padStart(2, '0');
-async function saveProjectCore(P) {
-  const name = P.driveName = P.driveName || P.ime;
-  loading(true, 'Projekt.xlsx …');
-  await api('put', { path: [name], name: 'Projekt.xlsx', mime: XMIME, b64: await projToXlsx(P) });
-  for (let i = 0; i < P.etaze.length; i++) {
-    const e = P.etaze[i];
-    if (e.src) continue;
-    loading(true, 'Tloris ' + e.ime + ' …');
-    const fn = safeName(pad2n(i) + ' ' + e.ime) + '.jpg';
-    await api('put', { path: [name, 'Tlorisi'], name: fn, mime: 'image/jpeg', b64: b64of(await imgGet(e.img)) });
-    e.src = fn;
-  }
-  const keep = S.proj; S.proj = P;
-  try {
-    for (const t of P.predloge) { loading(true, 'Predloga ' + t.naziv + ' …'); await api('put', { path: [name, 'Predloge'], name: safeName('Predloga ' + t.naziv) + '.xlsx', mime: XMIME, b64: await tplToXlsx(t) }); }
-    if (P.cone.length) { loading(true, 'Cone …'); await api('put', { path: [name, 'Cone'], name: 'Cone.xlsx', mime: XMIME, b64: await zonesToXlsx() }); }
-  } finally { S.proj = keep; }
-  P.dirty = false; P.sync = P.sync || {}; P.sync.sent = nowStr();
-  await DB.put('proj', P.id, P);
-}
-/* brez povezave: datoteke projekta prek okna »Deli« → Shrani v Datoteke → Google Drive */
-async function shareProject() {
-  const P = S.proj;
-  const list = await run(async () => {
-    const L = [], X = b64 => b64ToBlob(b64, XMIME);
-    L.push({ name: 'Projekt.xlsx', blob: X(await projToXlsx(P)) });
-    for (const t of P.predloge) L.push({ name: safeName('Predloga ' + t.naziv) + '.xlsx', blob: X(await tplToXlsx(t)) });
-    if (P.cone.length) L.push({ name: 'Cone.xlsx', blob: X(await zonesToXlsx()) });
-    for (let i = 0; i < P.etaze.length; i++) {
-      const e = P.etaze[i]; if (e.src) continue;
-      loading(true, 'Tloris ' + e.ime + ' …');
-      L.push({ name: safeName(pad2n(i) + ' ' + e.ime) + '.jpg', blob: b64ToBlob(b64of(await imgGet(e.img)), 'image/jpeg'), e });
-    }
-    return L;
-  }, 'Pripravljam datoteke …');
-  const ok = await shareFiles(list, `Datoteke projekta »${P.ime}« so pripravljene (${list.length}).`);
-  if (ok) { list.forEach(f => { if (f.e) f.e.src = f.name; }); P.dirty = false; P.sync = P.sync || {}; P.sync.sent = nowStr(); await DB.put('proj', P.id, P); toast('Projekt shranjen.', 3000); renderProj('projekt'); }
-}
-async function sendProject() {
-  if (!CFG.api) return shareProject();
-  await run(() => saveProjectCore(S.proj), 'Shranjujem projekt na Drive …');
-  toast(`Projekt je na Drivu v mapi »${projFolder()}« (Projekt.xlsx, Tlorisi, Predloge, Cone).`, 5000);
-  renderProj('projekt');
-}
 
 /* ================================================================ cone: operacije iz Excela (skupno za uvoz in posodobitev) */
 function zoneOps(P, rows) {

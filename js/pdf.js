@@ -76,7 +76,9 @@ function pdfTable(D, cols, rows, opt) {
       g().strokeStyle = '#b5b5b5'; g().lineWidth = 2; g().strokeRect(x, y, ws[i], h);
       if (o.imgs && o.imgs[i]) {
         const im = o.imgs[i], sc = Math.min((ws[i] - 2 * pad) / im.naturalWidth, (h - 2 * pad) / im.naturalHeight);
-        g().drawImage(im, x + pad, y + (h - im.naturalHeight * sc) / 2, im.naturalWidth * sc, im.naturalHeight * sc);
+        const iw = im.naturalWidth * sc, ih = im.naturalHeight * sc, ix = x + pad, iy = y + (h - ih) / 2;
+        if (im.src && /^data:image\/jpeg/.test(im.src)) D.overlay(im.src, ix, iy, iw, ih);   /* polna ločljivost */
+        else g().drawImage(im, ix, iy, iw, ih);
       } else if (cols[i].check && !o.isHead) {
         const s = fs * 1.05; pdfCheck(D, x + ws[i] / 2 - s / 2, y + pad, s, !!t, '#222');
       } else {
@@ -141,7 +143,9 @@ function jpegPagesToPdf(jpegs) {
 }
 const dataUrlBytes = u => { const b = atob(u.split(',')[1]); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 
-async function buildPdf(r) {
+async function buildPdf(r) { return pdfFinish(await pdfPages(r)); }
+
+async function pdfPages(r) {
   const P = S.proj, c = coneOf(r), koncni = r.vrsta === 'KONČNI', vrsta = koncni ? 'PRIM – PRIMOPREDAJA' : 'QAC – KVALITATIVNI PREGLED';
   const D = pdfDoc();
   pdfText(D, r.predloga.naziv + ' – ' + vrsta, { pt: 13, bold: true, after: 10 });
@@ -254,6 +258,10 @@ async function buildPdf(r) {
     g.fillText(t, PG.W - PG.M - g.measureText(t).width, PG.H - PG.M + 30);
     return { w: cv.width, h: cv.height, bytes: dataUrlBytes(cv.toDataURL('image/jpeg', 0.85)), ov: D.ov[i] };
   });
+  return jpegs;
+}
+
+async function pdfFinish(jpegs) {
   const cache = new Map();
   for (const j of jpegs) for (const o of j.ov) {
     if (!cache.has(o.src)) {
@@ -267,7 +275,101 @@ async function buildPdf(r) {
 }
 const pdfName = r => `${r.cona}_${r.vrsta === 'KONČNI' ? 'koncni' : 'prvi'}_zapisnik.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
 
+/* ---------------- zbirni PDF: več zapisnikov v eni datoteki (s kazalom) */
+async function pdfZbirni() {
+  const P = S.proj, all = await pregledi(P.id), coneTip = {}, coneEt = {};
+  P.cone.forEach(c => { coneTip[c.ime] = c.tip; coneEt[c.ime] = c.etaza; });
+  const faza = S.faza || 'PRVI', fazaTxt = faza === 'KONČNI' ? 'PRIM – primopredaja' : 'QAC – kvalitativni pregled';
+  let list = all.filter(r => r.vrsta === faza && (r.tip || coneTip[r.cona]) === S.tip);
+  if (!list.length) return toast('Na tem seznamu ni pregledov.');
+  const et = P.etaze.filter(e => list.some(r => coneEt[r.cona] === e.id));
+  if (et.length > 1) {
+    const i = await choose(`Zbirni PDF – ${tipNaziv(S.tip)}, ${fazaTxt}.\nKatere etaže?`, ['Vse etaže (' + list.length + ')', ...et.map(e => `${e.ime} (${list.filter(r => coneEt[r.cona] === e.id).length})`)]);
+    if (i == null) return;
+    if (i > 0) list = list.filter(r => coneEt[r.cona] === et[i - 1].id);
+  }
+  const zak = list.filter(r => r.stanje === 'Zaključeno'), odp = list.length - zak.length;
+  if (odp && zak.length) {
+    const i = await choose(`${zak.length} zaključenih, ${odp} ${odp === 1 ? 'nezaključen' : 'nezaključenih'}. Kaj vključim?`, [`Samo zaključene (${zak.length})`, `Vse (${list.length})`]);
+    if (i == null) return;
+    if (i === 0) list = zak;
+  }
+  if (!list.length) return toast('Ni zaključenih pregledov.');
+  list.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
+  const etIme = list.every(r => coneEt[r.cona] === coneEt[list[0].cona]) && list.length < all.length ? etazaIme(coneEt[list[0].cona]) : '';
+  const keep = S.preg, parts = [];
+  try {
+    for (let k = 0; k < list.length; k++) {
+      S.preg = list[k]; loading(true, `Zbirni PDF ${k + 1}/${list.length}: ${list[k].cona} …`);
+      parts.push(await pdfPages(list[k]));
+    }
+    /* naslovnica s kazalom: 1. prehod prešteje strani naslovnice, 2. vpiše številke strani */
+    const starts = []; parts.reduce((a, p) => (starts.push(a), a + p.length), 0);
+    const cover = nc => {
+      const D = pdfDoc();
+      pdfText(D, 'ZBIRNI ZAPISNIK – ' + fazaTxt.toUpperCase(), { pt: 13, bold: true, after: 10 });
+      pdfTable(D, [{ w: 28 }, { w: 72 }], [
+        { cells: ['Projekt', P.nast.PROJEKT || P.ime] },
+        { cells: ['Kontrolni seznam', tipNaziv(S.tip)] },
+        ...(etIme ? [{ cells: ['Etaža', etIme] }] : []),
+        { cells: ['Število zapisnikov', String(list.length)] },
+        { cells: ['Izdelano', fmtDate(new Date().toISOString().slice(0, 10))] }
+      ]);
+      pdfH(D, 'Kazalo');
+      pdfTable(D, [{ w: 13, label: 'Cona' }, { w: 33, label: 'Naziv' }, { w: 15, label: 'Datum' }, { w: 15, label: 'Stanje' }, { w: 15, label: 'Opravila' }, { w: 9, label: 'Stran' }],
+        list.map((r, k) => {
+          const n = r.opombe.length, odpr = r.opombe.filter(o => o.stanje !== 'Odpravljeno').length;
+          return { cells: [r.cona, coneOf(r).naziv || '', r.datum ? fmtDate(r.datum) : '', r.stanje, faza === 'KONČNI' ? `${n} (${odpr} odpr.)` : String(n), nc ? String(nc + starts[k] + 1) : ''] };
+        }), { head: true });
+      return D;
+    };
+    const nc = cover(0).pages.length, D = cover(nc), tot = nc + parts.reduce((a, p) => a + p.length, 0);
+    const jc = D.pages.map((cv, i) => {
+      const g = cv.getContext('2d'); D.g = g; D.font(8); g.fillStyle = '#888';
+      const t = `${P.ime} · zbirni zapisnik · stran ${i + 1}/${tot}`;
+      g.fillText(t, PG.W - PG.M - g.measureText(t).width, PG.H - PG.M + 30);
+      return { w: cv.width, h: cv.height, bytes: dataUrlBytes(cv.toDataURL('image/jpeg', 0.85)), ov: D.ov[i] };
+    });
+    loading(true, 'Sestavljam PDF …');
+    const bytes = await pdfFinish(jc.concat(...parts));
+    const ime = `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${faza === 'KONČNI' ? 'PRIM' : 'QAC'}_zbirni.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
+    loading(false);
+    await shareFile(new Blob([bytes], { type: 'application/pdf' }), ime);
+  } catch (e) { console.error(e); toast(errMsg(e), 6000); }
+  finally { loading(false); S.preg = keep; }
+}
+
 async function pdfOnPhone() {
   const bytes = await run(() => buildPdf(R()), 'Ustvarjam PDF …');
   await shareFile(new Blob([bytes], { type: 'application/pdf' }), pdfName(R()));
+}
+
+/* ---------------- slike za PDF */
+const b64of = dataUrl => String(dataUrl).split(',')[1];
+function scaleImg(src, maxW, q) {
+  return loadImage(src).then(img => {
+    const sc = Math.min(1, maxW / img.naturalWidth);
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', q || 0.8);
+  });
+}
+async function pinImage(r) {
+  const c0 = coneOf(r); if (!c0.crop) return null;
+  const src = await imgGet(c0.crop); if (!src) return null;
+  if (!r.opombe.some(n => n.x !== '' && n.x != null)) return scaleImg(src, 2400, 0.9);
+  const img = await loadImage(src);
+  const c = document.createElement('canvas'); const sc = Math.min(1, 2400 / img.naturalWidth);
+  c.width = img.naturalWidth * sc; c.height = img.naturalHeight * sc;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+  const rad = Math.max(12, c.width / 55);
+  r.opombe.forEach(n => {
+    if (n.x === '' || n.x == null) return;
+    const x = n.x * c.width, y = n.y * c.height;
+    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fillStyle = '#222'; g.fill();
+    g.lineWidth = rad / 5; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fff'; g.font = `bold ${rad * 0.9}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(n.oznaka, x, y + 1);
+  });
+  return c.toDataURL('image/jpeg', 0.9);
 }

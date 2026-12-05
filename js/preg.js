@@ -539,24 +539,61 @@ function photoBtn() {
 }
 
 /* ================================================================ podpis s prstom */
+/* podpis: čez cel zaslon, vedno ležeče (v pokončnem položaju je vmesnik zasukan za 90°) */
 function signPerson(i) {
   const r = R(), who = S.proj.podpisniki[i];
   if (closed() && !(r.podpisi || {})[who]) return toast('Pregled je zaključen.');
-  const ov = $('#ov');
-  ov.innerHTML = `<div class="top"><button onclick="closeOv()">✕ Prekliči</button><span>Podpis: ${esc(who)}${r.prisotni[who] ? ' – ' + esc(r.prisotni[who]) : ''}</span><span style="min-width:60px"></span></div>
-    <div class="cv" style="background:#fff"><canvas id="sigC" style="touch-action:none;background:#fff;max-width:100%"></canvas></div>
-    <div class="bot"><button class="btn" onclick="sigClear()">Počisti</button>${(r.podpisi || {})[who] ? '<button class="btn" onclick="sigDel(' + i + ')">Odstrani</button>' : ''}<button class="btn pri" onclick="sigSave(${i})">Shrani podpis</button></div>`;
-  ov.style.display = 'flex';
-  const c = $('#sigC'), box = c.parentElement.getBoundingClientRect();
-  const w = Math.min(box.width - 20, 900), h = Math.min(box.height - 20, w * 0.45);
-  c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px';
-  const g = c.getContext('2d'); g.lineWidth = 5; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#111';
-  c.style.backgroundImage = 'linear-gradient(transparent 77%, #ddd 77%, #ddd 78%, transparent 78%)';
-  S.sigInk = false; let last = null;
-  const pt = ev => { const b = c.getBoundingClientRect(); return [(ev.clientX - b.left) * 2, (ev.clientY - b.top) * 2]; };
-  c.onpointerdown = ev => { c.setPointerCapture(ev.pointerId); last = pt(ev); };
-  c.onpointermove = ev => { if (!last) return; const p = pt(ev); g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); last = p; S.sigInk = true; };
-  c.onpointerup = c.onpointercancel = () => { last = null; };
+  sigClose();
+  const el = document.createElement('div'); el.id = 'sigFs';
+  el.innerHTML = `<div class="sgt"><button class="btn" onclick="sigClose()">✕ Prekliči</button>
+      <span><b>${esc(who)}</b>${r.prisotni[who] ? ' – ' + esc(r.prisotni[who]) : ''}</span>
+      <button class="btn" onclick="sigClear()">Počisti</button>${(r.podpisi || {})[who] ? '<button class="btn" onclick="sigDel(' + i + ')">Odstrani</button>' : ''}<button class="btn pri" onclick="sigSave(${i})">Shrani podpis</button></div>
+    <div class="sgc"><canvas id="sigC"></canvas><div class="sgl"><span>Podpis</span></div></div>`;
+  document.body.appendChild(el); document.body.style.overflow = 'hidden';
+  const c = $('#sigC'), g = c.getContext('2d'), K = S.sigK = 3;   /* 3 slikovne točke na točko zaslona */
+  const pen = () => { g.lineWidth = 2.4 * K; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#111'; };
+  const layout = () => {
+    const W = window.innerWidth, H = window.innerHeight, rot = H > W;
+    el.classList.toggle('rot', rot);
+    el.style.width = (rot ? H : W) + 'px'; el.style.height = (rot ? W : H) + 'px'; el.style.left = rot ? W + 'px' : '0';
+    const box = c.parentElement, w = box.clientWidth, h = box.clientHeight;
+    if (c.width === w * K && c.height === h * K) return;
+    let old = null;
+    if (S.sigInk && c.width) { old = document.createElement('canvas'); old.width = c.width; old.height = c.height; old.getContext('2d').drawImage(c, 0, 0); }
+    c.width = w * K; c.height = h * K; c.style.width = w + 'px'; c.style.height = h + 'px'; pen();
+    if (old) { const sc = Math.min(c.width / old.width, c.height / old.height); g.drawImage(old, 0, 0, old.width * sc, old.height * sc); }
+  };
+  S.sigLayout = () => setTimeout(layout, 120);
+  window.addEventListener('resize', S.sigLayout);
+  S.sigInk = false; layout();
+  let last = null;
+  const pt = ev => {
+    const rot = el.classList.contains('rot');
+    /* zasukano za 90° v smeri urinega kazalca: lokalno (u, v) → zaslon (W − v, u) */
+    const u = rot ? ev.clientY : ev.clientX - el.getBoundingClientRect().left;
+    const v = rot ? window.innerWidth - ev.clientX : ev.clientY;
+    return [(u - c.parentElement.offsetLeft) * K, (v - c.parentElement.offsetTop) * K];
+  };
+  /* gladka črta: vse vmesne točke dotika (coalesced) + krivulje skozi sredine odsekov */
+  let mid = null;
+  c.onpointerdown = ev => { ev.preventDefault(); c.setPointerCapture(ev.pointerId); last = mid = pt(ev); g.beginPath(); g.arc(last[0], last[1], 1.2 * K, 0, 7); g.fillStyle = '#111'; g.fill(); S.sigInk = true; };
+  c.onpointermove = ev => {
+    if (!last) return;
+    const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];
+    for (const e of (evs.length ? evs : [ev])) {
+      const p = pt(e); if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.6 * K) continue;
+      const m = [(last[0] + p[0]) / 2, (last[1] + p[1]) / 2];
+      g.beginPath(); g.moveTo(...mid); g.quadraticCurveTo(last[0], last[1], m[0], m[1]); g.stroke();
+      mid = m; last = p;
+    }
+    S.sigInk = true;
+  };
+  c.onpointerup = c.onpointercancel = () => { if (last && mid) { g.beginPath(); g.moveTo(...mid); g.lineTo(...last); g.stroke(); } last = mid = null; };
+}
+function sigClose() {
+  const el = $('#sigFs'); if (el) el.remove();
+  if (S.sigLayout) window.removeEventListener('resize', S.sigLayout), S.sigLayout = null;
+  document.body.style.overflow = '';
 }
 function sigClear() { const c = $('#sigC'); if (!c) return; c.getContext('2d').clearRect(0, 0, c.width, c.height); S.sigInk = false; }
 async function sigSave(i) {
@@ -564,15 +601,15 @@ async function sigSave(i) {
   const c = $('#sigC'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
   let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
   for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  const m = 16; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(c.width, x1 + m); y1 = Math.min(c.height, y1 + m);
+  const m = 8 * (S.sigK || 2); x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(c.width, x1 + m); y1 = Math.min(c.height, y1 + m);
   const o = document.createElement('canvas'); o.width = Math.max(10, x1 - x0); o.height = Math.max(10, y1 - y0);
   const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height);
   g.drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
-  const id = await imgPut(o.toDataURL('image/jpeg', 0.85));
+  const id = await imgPut(o.toDataURL('image/jpeg', 0.95));
   const r = R(); r.podpisi = r.podpisi || {}; r.podpisi[S.proj.podpisniki[i]] = id;
-  await savePreg(true); closeOv(); renderPregKeep(); toast('Podpis shranjen.', 1800);
+  await savePreg(true); sigClose(); renderPregKeep(); toast('Podpis shranjen.', 1800);
 }
-async function sigDel(i) { const r = R(); delete (r.podpisi || {})[S.proj.podpisniki[i]]; await savePreg(true); closeOv(); renderPregKeep(); }
+async function sigDel(i) { const r = R(); delete (r.podpisi || {})[S.proj.podpisniki[i]]; await savePreg(true); sigClose(); renderPregKeep(); }
 
 async function viewPhoto(i) {
   const f = S.nap.foto[i], src = await imgGet(f.a);

@@ -75,36 +75,19 @@ function renumber(r) {
   const ord = n => (pre(n) === 'PRIM' ? 1000 : 0) + +(/\d+/.exec(n.oznaka || '') || [0])[0];
   r.opombe.sort((a, b) => ord(a) - ord(b));
 }
-/* fotografije opomb, ki so prišle z drugega telefona, prenesi z Drive */
+/* fotografije, vgrajene v pregled.json */
 async function putEmbedded(R0) {
   for (const id in (R0.fotoData || {})) if (!(await imgGet(id))) await imgPut('data:image/jpeg;base64,' + R0.fotoData[id], id);
 }
 async function fetchMissingPhotos(r) {
-  const files = (r.sync || {}).files || {};
   for (const n of r.opombe) for (const f of n.foto) {
     if (await imgGet(f.a)) { if (!f.o || !(await imgGet(f.o))) f.o = f.a; continue; }
-    const id = files[f.a];
-    if (!id || !CFG.api) continue;
-    loading(true, 'Fotografija ' + n.oznaka + ' …');
-    try { const d = await api('get', { id }); await imgPut('data:image/jpeg;base64,' + d.b64, f.a); f.o = f.a; } catch (e) {}
   }
 }
 const pregFolder = r => `${r.cona} ${r.vrsta === 'KONČNI' ? 'koncni' : 'prvi'}`;
 
-/* združi pregled z različico na Drivu (pred pošiljanjem) */
-async function pullPreg(r) {
-  let remote = null;
-  try { const d = await api('get', { path: [projFolder(), 'Pregledi', pregFolder(r)], name: 'pregled.json' }); remote = JSON.parse(d.text != null ? d.text : new TextDecoder().decode(dataUrlBytes('data:x;base64,' + d.b64))); }
-  catch (e) { return 0; }
-  await putEmbedded(remote);
-  const m = mergePreg(r, remote);
-  Object.keys(r).forEach(k => delete r[k]); Object.assign(r, m.r);
-  await fetchMissingPhotos(r);
-  if (S.preg === r) snapPreg(r);
-  return m.n;
-}
 
-/* pregledi z Drive pri »Posodobi z Drive« */
+/* pregledi iz uvoženega projekta */
 async function applyRemotePregs(P, list) {
   const all = await pregledi(P.id);
   let nNew = 0, nUpd = 0;

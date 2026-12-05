@@ -310,3 +310,16 @@ header { padding-top:calc(env(safe-area-inset-top) + 28px) !important; }
 .sig { flex:none; font-size:12.5px; border:1px dashed var(--line2); border-radius:5px; padding:6px 10px; cursor:pointer; color:#555; white-space:nowrap; align-self:flex-start; }
 .sig.on { border-style:solid; border-color:#b9d3c4; color:var(--ok); font-weight:600; }
 @media (min-width:700px) { .prow { grid-template-columns:200px 1fr auto; } }
+.bar .btn { white-space:nowrap; }
+/* podpis čez cel zaslon, vedno ležeče */
+#sigFs { position:fixed; top:0; left:0; z-index:80; background:#fff; display:flex; flex-direction:column; touch-action:none; -webkit-user-select:none; user-select:none;
+  padding:0 max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+#sigFs.rot { transform-origin:0 0; transform:rotate(90deg); padding:0 24px 8px 50px; }
+#sigFs .sgt { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); flex:none; }
+#sigFs .sgt span { flex:1; text-align:center; font-size:14px; color:#555; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#sigFs .sgt .btn { padding:8px 12px; font-size:14px; white-space:nowrap; }
+#sigFs .sgc { position:relative; flex:1; min-height:0; }
+#sigFs canvas { position:absolute; inset:0; touch-action:none; display:block; }
+#sigFs .sgl { position:absolute; left:4%; right:4%; top:74%; border-top:1px solid #cfcfcf; pointer-events:none; }
+#sigFs .sgl span { position:absolute; left:0; top:6px; font-size:11px; color:#aaa; letter-spacing:.04em; text-transform:uppercase; }
+#toast { pointer-events:none; }

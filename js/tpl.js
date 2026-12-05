@@ -216,31 +216,7 @@ const xlsxName = t => t.naziv.replace(/[\\\/:*?"<>|]/g, '_') + '.xlsx';
 async function exportTpl(where) {
   const err = tplValid(T); if (err) return toast(err, 4000);
   const b64 = await tplToXlsx(T);
-  if (where === 'drive') {
-    const r = await run(() => api('put', { path: [projFolder(), 'Predloge'], name: xlsxName(T), mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', b64 }), 'Shranjujem na Drive …');
-    toast('Shranjeno na Drive: Predloge/' + xlsxName(T), 4000);
-    return r;
-  }
   await shareFile(b64ToBlob(b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), xlsxName(T));
-}
-async function exportAllTplDrive() {
-  await run(async () => {
-    for (const t of S.proj.predloge) {
-      loading(true, 'Izvažam ' + t.naziv + ' …');
-      await api('put', { path: [projFolder(), 'Predloge'], name: xlsxName(t), mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', b64: await tplToXlsx(t) });
-    }
-  }, 'Izvažam …');
-  toast('Vse predloge so na Drivu v mapi ' + projFolder() + '/Predloge.', 4500);
-}
-async function importTplDrive() {
-  const L = await run(() => api('list', { path: [projFolder(), 'Predloge'] }), 'Berem Drive …');
-  const files = L.files.filter(f => /\.xlsx$/i.test(f.name) || /spreadsheet/.test(f.mime));
-  if (!files.length) return toast('V mapi ' + projFolder() + '/Predloge na Drivu ni Excel datotek.', 4500);
-  const a = await choose('Izberi predlogo z Drive:', files.map(f => f.name));
-  if (a === null) return;
-  const f = files[a];
-  const d = await run(() => api('get', { id: f.id }), 'Prenašam …');
-  try { await applyImportedTpl(rowsToTpl(await xlsxRows(d.b64)), f.name); } catch (e) { toast('Uvoz ni uspel: ' + errMsg(e), 6000); }
 }
 
 function b64ToBlob(b64, mime) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: mime }); }

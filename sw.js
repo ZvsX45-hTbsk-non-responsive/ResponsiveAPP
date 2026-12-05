@@ -1,8 +1,8 @@
 /* QI pregledi – service worker: celotna aplikacija deluje brez interneta */
-const CACHE = 'qi-pregledi-v4.6.1';
+const CACHE = 'qi-pregledi-v4.7.0';
 const FILES = [
   './', './index.html', './app.css', './defaults.js', './manifest.webmanifest',
-  './js/core.js', './js/proj.js', './js/zones.js', './js/tpl.js', './js/preg.js', './js/drive.js', './js/pdf.js', './js/backup.js', './js/folder.js', './js/merge.js', './js/zipio.js', './js/opravila.js', './js/stanje.js',
+  './js/core.js', './js/proj.js', './js/zones.js', './js/tpl.js', './js/preg.js', './js/pdf.js', './js/backup.js', './js/folder.js', './js/merge.js', './js/zipio.js', './js/opravila.js', './js/stanje.js',
   './lib/jszip.min.js', './lib/pdf.min.mjs', './lib/pdf.worker.min.mjs',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];

@@ -79,25 +79,6 @@ async function importPlan(buf, fileName, mime, quiet) {
 }
 
 /* tlorisi iz mape <projekt>/Tlorisi na Drivu – izbira po imenih */
-async function plansFromDrive() {
-  if (!needDrive()) return;
-  const L = await run(() => api('list', { path: [projFolder(), 'Tlorisi'] }), 'Berem Drive …');
-  const files = L.files.filter(f => /pdf|image\//.test(f.mime) || /\.(pdf|jpe?g|png)$/i.test(f.name))
-    .sort((a, b) => a.name.localeCompare(b.name, 'sl', { numeric: true }));
-  if (!files.length) return toast(`V mapi ${projFolder()}/Tlorisi na Drivu ni PDF datotek ali slik.`, 5000);
-  const have = new Set(S.proj.etaze.map(e => e.ime.toLowerCase()));
-  const a = await choose('Tlorisi na Drivu:', ['Vsi (' + files.length + ')'].concat(files.map(f => (have.has(planName(f.name).toLowerCase()) ? '✓ ' : '') + f.name)));
-  if (a === null) return;
-  const pick = a === 0 ? files.filter(f => !have.has(planName(f.name).toLowerCase())) : [files[a - 1]];
-  if (!pick.length) return toast('Vsi tlorisi z Drive so že naloženi.');
-  let n = 0;
-  for (const f of pick) {
-    const d = await run(() => api('get', { id: f.id }), 'Prenašam ' + f.name + ' …');
-    n += await importPlan(dataUrlBytes('data:x;base64,' + d.b64).buffer, f.name, d.mime || f.mime, pick.length > 1);
-  }
-  toast('Naloženih etaž: ' + n, 3500);
-  renderProj('tlorisi');
-}
 
 async function addEtaza(ime, dataUrl) {
   const img = await loadImage(dataUrl);
@@ -419,25 +400,12 @@ function zonesToXlsx() {
 async function exportZones() {
   if (!S.proj.cone.length) return toast('Ni še con.');
   const b64 = await zonesToXlsx();
-  if (false) {
-    await run(() => api('put', { path: [projFolder(), 'Cone'], name: zonesXlsxName(), mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', b64 }), 'Shranjujem na Drive …');
-    return toast('Shranjeno na Drive: ' + projFolder() + '/Cone/' + zonesXlsxName(), 4500);
-  }
   await shareFile(b64ToBlob(b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), zonesXlsxName());
 }
 async function importZonesFile(input) {
   const f = input.files && input.files[0]; input.value = '';
   if (!f) return;
   try { await applyZoneRows(await xlsxRows(await f.arrayBuffer())); } catch (e) { toast('Uvoz ni uspel: ' + errMsg(e), 6000); }
-}
-async function importZonesDrive() {
-  const L = await run(() => api('list', { path: [projFolder(), 'Cone'] }), 'Berem Drive …');
-  const files = L.files.filter(f => /\.xlsx$/i.test(f.name) || /spreadsheet/.test(f.mime));
-  if (!files.length) return toast('V mapi ' + projFolder() + '/Cone na Drivu ni Excel datotek.', 4500);
-  const a = await choose('Izberi seznam con z Drive:', files.map(f => f.name));
-  if (a === null) return;
-  const d = await run(() => api('get', { id: files[a].id }), 'Prenašam …');
-  try { await applyZoneRows(await xlsxRows(d.b64)); } catch (e) { toast('Uvoz ni uspel: ' + errMsg(e), 6000); }
 }
 async function applyZoneRows(rows) {
   const P = S.proj, z = zoneOps(P, rows);

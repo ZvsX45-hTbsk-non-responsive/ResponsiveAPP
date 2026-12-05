@@ -22,7 +22,7 @@ async function renderProj(tab) {
         <small>${esc(r.stanje)}${r.datum ? ' · ' + esc(fmtDate(r.datum)) : ''}${r.opombe.length ? ' · <span style="color:var(--red)">' + r.opombe.length + (r.vrsta === 'KONČNI' ? ' opravil · ' + r.opombe.filter(n => n.stanje !== 'Odpravljeno').length + ' odprtih' : (r.opombe.length === 1 ? ' opravilo' : ' opravil')) + '</span>' : ''}
 </small></div><span class="chev">›</span></div>`).join('')
         : `<div class="empty">Za ${esc(tipNaziv(S.tip).toLowerCase())} še ni ${S.faza === 'KONČNI' ? 'primopredaj (PRIM)' : 'kvalitativnih pregledov (QAC)'}.${P.cone.length ? '' : '<br>Najprej naloži tloris in določi cone.'}</div>`}</div>`;
-    bar = `<button class="btn" onclick="renderStanje()">Tloris stanja</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn pri" onclick="S.novVrsta=S.faza;renderNovi()">+ Novi ${S.faza === 'KONČNI' ? 'PRIM' : 'QAC'}</button>`;
+    bar = `<button class="btn" onclick="renderStanje()">Stanje</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn" onclick="pdfZbirni()" style="flex:0 0 auto;padding-left:16px;padding-right:16px">PDF</button><button class="btn pri" onclick="S.novVrsta=S.faza;renderNovi()">+ Novi ${S.faza === 'KONČNI' ? 'PRIM' : 'QAC'}</button>`;
   } else if (S.tab === 'tlorisi') {
     body = `<div class="hint">Naloži tloris vsake etaže (PDF ali sliko), nato na njem obkroži cone – stanovanja, skupne dele … Vsaka cona dobi svoj izrez tlorisa.</div>
       <div class="sec">${P.etaze.length ? P.etaze.map(e => {
