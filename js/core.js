@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '4.7.1';
+const APP_VERSION = '4.8.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -91,7 +91,7 @@ async function imgPut(dataUrl, id) { id = id || 'i_' + uid(); IMG[id] = dataUrl;
 async function imgDel(id) { delete IMG[id]; await DB.del('img', id); }
 
 /* ================================================================ nastavitve naprave */
-const CFG = Object.assign({ user: '' }, JSON.parse(localStorage.getItem('qi_cfg') || '{}'));
+const CFG = Object.assign({ user: '', theme: 'auto' }, JSON.parse(localStorage.getItem('qi_cfg') || '{}'));
 function saveCfg() { localStorage.setItem('qi_cfg', JSON.stringify(CFG)); }
 
 /* ================================================================ stanje */
@@ -134,7 +134,7 @@ async function boot() {
 function renderHome() {
   localStorage.removeItem('qi_last');
   S.proj = null;
-  render(head(`<button onclick="renderSettings()">Nastavitve</button>`, 'QI pregledi') + `
+  render(head(`<span style="min-width:44px"></span>`, 'QI pregledi', `<button class="r gear" onclick="renderSettings()" aria-label="Nastavitve">${GEAR}</button>`) + `
   <main>
     <div class="lbl">Projekti na tem telefonu</div>
     <div class="sec">${S.projects.length ? S.projects.map(p => `
@@ -181,12 +181,28 @@ async function openProject(id, tab) {
 }
 
 /* ================================================================ nastavitve */
+/* ---------------- videz: samodejno (po telefonu) / svetlo / temno */
+const darkMq = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const d = CFG.theme === 'dark' || (CFG.theme !== 'light' && darkMq.matches);
+  document.documentElement.classList.toggle('dark', d);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#131313' : '#ffffff';
+}
+darkMq.addEventListener ? darkMq.addEventListener('change', applyTheme) : darkMq.addListener(applyTheme);
+applyTheme();
+function setTheme(t) { CFG.theme = t; saveCfg(); applyTheme(); document.querySelectorAll('.seg [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+
 function renderSettings() {
   render(head(`<button onclick="${S.proj ? 'renderProj()' : 'renderHome()'}">Nazaj</button>`, 'Nastavitve') + `
   <main>
     <div class="sec">
       <div class="lbl">Tvoje ime</div>
       <div class="pad"><input type="text" id="cUser" value="${esc(CFG.user)}" placeholder="Ime Priimek"></div>
+    </div>
+    <div class="sec">
+      <div class="lbl">Videz</div>
+      <div class="seg">${[['auto', 'Samodejno'], ['light', 'Svetlo'], ['dark', 'Temno']].map(([t, n]) => `<button data-t="${t}" class="${(CFG.theme || 'auto') === t ? 'on' : ''}" onclick="setTheme('${t}')">${n}</button>`).join('')}</div>
     </div>
     <div class="sec">
       <div class="li" onclick="storageInfo()"><div class="m"><b>Poraba prostora na telefonu</b><small>fotografije, tlorisi, pregledi</small></div><span class="chev">›</span></div>
