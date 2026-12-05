@@ -17,32 +17,59 @@ function newTpl() {
 function renderTpl() {
   const groups = [];
   T.postavke.forEach((p, i) => { if (!groups.length || groups[groups.length - 1].sklop !== p.sklop) groups.push({ sklop: p.sklop, idx: [] }); groups[groups.length - 1].idx.push(i); });
+  const val = v => v ? esc(v) : '<span class="nv">ni vpisano</span>';
   render(head(`<button onclick="tplBack()">Prekliči</button>`, T.isNew ? 'Nova predloga' : 'Uredi predlogo', `<button class="r" onclick="saveTpl()">Shrani</button>`) + `
   <main>
+    <div class="sec tree">
+      ${shead('list', 'Podatki predloge')}
+      ${nrow({ title: val(T.naziv), sub: 'Naziv', on: "tplField('naziv')", cls: 'kv' })}
+      ${nrow({ title: esc(tipNaziv(T.tip)), sub: 'Tip con', on: "tplField('tip')", cls: 'kv' })}
+      ${nrow({ title: val(String(T.uvod || '').split('\n').filter(Boolean).slice(0, 2).join(' · ')), sub: 'Uvodno besedilo zapisnika', on: "tplField('uvod')", cls: 'kv' })}
+    </div>
+    ${groups.map(g => `<div class="sec tree">
+      <div class="tnode f nofold" onclick="sklopMenu(${g.idx[0]})">${ICO.folder}<b>${esc(g.sklop)}</b><span class="tc">${g.idx.length}</span><span class="tmore">⋯</span></div>
+      ${g.idx.map(i => { const p = T.postavke[i];
+        return nrow({ title: `<span class="stc">${esc(p.st)}</span>${p.besedilo ? esc(p.besedilo) : '<span class="nv">prazna točka – tapni za vnos</span>'}`, sub: p.obvezno !== 'NE' ? '' : 'neobvezna', on: `itemMenu(${i})`, cls: 'titm' }); }).join('')}
+      ${nrow({ title: '+ točka', on: `addItem(${g.idx[g.idx.length - 1]})`, cls: 'addr' })}
+    </div>`).join('')}
     <div class="sec">
-      <div class="lbl">Naziv</div><div class="pad"><input type="text" value="${esc(T.naziv)}" oninput="T.naziv=this.value"></div>
-      <div class="lbl">Tip con</div><div class="pad"><select onchange="T.tip=this.value">${S.proj.tipi.map(t => `<option value="${esc(t.tip)}" ${t.tip === T.tip ? 'selected' : ''}>${esc(t.naziv)}</option>`).join('')}</select></div>
-      <div class="lbl">Uvodno besedilo zapisnika</div>
-      <div class="hint" style="padding-top:0">Ograde: {PROJEKT} {INVESTITOR} {IZVAJALEC} {KRAJ} {DATUM} {CONA} {NAZIV} {VRSTA}</div>
-      <div class="pad"><textarea oninput="T.uvod=this.value">${esc(T.uvod)}</textarea></div>
+      ${nrow({ ico: 'folder', title: '+ Nov sklop', on: 'addSklop()' })}
+      ${nrow({ ico: 'xls', title: 'Izvozi v Excel', sub: 'predlogo lahko urejaš v Excelu in jo uvoziš nazaj', on: "exportTpl('phone')" })}
+      ${T.isNew ? '' : nrow({ ico: 'list', title: 'Kopiraj predlogo', on: 'copyTpl()' }) + nrow({ title: '<span style="color:var(--red)">Izbriši predlogo</span>', on: 'delTpl()' })}
     </div>
-    <div class="pad" style="display:flex;gap:8px">
-      <button class="btn" style="flex:1" onclick="exportTpl('phone')">Izvozi v Excel</button>
-    </div>
-    ${groups.map((g, gi) => `
-      <div class="grp" style="display:flex;gap:6px;align-items:center"><input type="text" value="${esc(g.sklop)}" onchange="renameSklop(${g.idx[0]},this.value)" style="flex:1;font-weight:600">
-        <button class="btn mini" onclick="addItem(${g.idx[g.idx.length - 1]})">+ točka</button></div>
-      ${g.idx.map(i => { const p = T.postavke[i]; return `<div class="titem">
-        <div class="r1"><input type="text" class="st" value="${esc(p.st)}" onchange="T.postavke[${i}].st=this.value.trim()">
-        <input type="text" value="${esc(p.besedilo)}" placeholder="Besedilo točke" onchange="T.postavke[${i}].besedilo=this.value"></div>
-        <div class="r1" style="margin-top:6px">
-          <label style="font-size:13px;color:var(--mut);flex:1"><input type="checkbox" ${p.obvezno !== 'NE' ? 'checked' : ''} onchange="T.postavke[${i}].obvezno=this.checked?'DA':'NE'"> obvezna</label>
-          <button class="btn mini" onclick="moveItem(${i},-1)">↑</button><button class="btn mini" onclick="moveItem(${i},1)">↓</button>
-          <button class="btn mini dan" onclick="T.postavke.splice(${i},1);renderTplKeep()">✕</button></div></div>`; }).join('')}`).join('')}
-    <div class="pad" style="margin-top:12px"><button class="btn full" onclick="addSklop()">+ Nov sklop</button></div>
-    ${T.isNew ? '' : `<div class="pad" style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="copyTpl()">Kopiraj predlogo</button><button class="btn dan" style="flex:1" onclick="delTpl()">Izbriši</button></div>`}
   </main>
   <div class="bar"><button class="btn pri" onclick="saveTpl()">Shrani predlogo</button></div>`);
+}
+async function tplField(k) {
+  if (k === 'naziv') { const v = await ask('Naziv predloge', T.naziv); if (v != null) T.naziv = v.trim(); }
+  if (k === 'tip') { const a = await choose('Tip con', S.proj.tipi.map(t => t.naziv)); if (a != null) T.tip = S.proj.tipi[a].tip; }
+  if (k === 'uvod') { const v = await ask('Uvodno besedilo zapisnika\nOgrade: {PROJEKT} {INVESTITOR} {IZVAJALEC} {KRAJ} {DATUM} {CONA} {NAZIV} {VRSTA}', T.uvod, true); if (v != null) T.uvod = v; }
+  renderTplKeep();
+}
+async function itemMenu(i) {
+  const p = T.postavke[i];
+  const a = await choose(`${p.st} ${p.besedilo || ''}`.trim(), ['Uredi', 'Nova točka pod njo', 'Premakni gor', 'Premakni dol', 'Izbriši']);
+  if (a === 0) return editItem(i);
+  if (a === 1) { addItem(i); return editItem(i + 1); }
+  if (a === 2) moveItem(i, -1);
+  if (a === 3) moveItem(i, 1);
+  if (a === 4) { T.postavke.splice(i, 1); renderTplKeep(); }
+}
+async function editItem(i) {
+  const p = T.postavke[i];
+  const f = await form('Točka', [
+    { key: 'st', label: 'Oznaka', value: p.st },
+    { key: 'besedilo', label: 'Besedilo točke', value: p.besedilo, multi: true },
+    { key: 'obvezno', label: 'Obvezna', value: p.obvezno !== 'NE' ? 'DA' : 'NE', choices: [{ v: 'DA', t: 'Da' }, { v: 'NE', t: 'Ne' }] }], 'Shrani');
+  if (!f) return;
+  Object.assign(p, { st: f.st || p.st, besedilo: f.besedilo, obvezno: f.obvezno });
+  renderTplKeep();
+}
+async function sklopMenu(i) {
+  const sk = T.postavke[i].sklop;
+  const a = await choose(sk, ['Preimenuj sklop', 'Izbriši sklop z vsemi točkami']);
+  if (a === 0) { const v = await ask('Ime sklopa', sk); if (v != null && v.trim()) renameSklop(i, v); }
+  if (a === 1 && await sure(`Izbrišem sklop »${sk}« in vse njegove točke?`, 'Izbriši', true)) { T.postavke = T.postavke.filter(p => p.sklop !== sk); renderTplKeep(); }
 }
 function renderTplKeep() { const y = window.scrollY; renderTpl(); window.scrollTo(0, y); }
 async function tplBack() { if (await sure('Zapustim brez shranjevanja?', 'Zapusti')) renderProj('predloge'); }
@@ -51,7 +78,7 @@ function nextSt(i) {
   const p = T.postavke[i]; const m = String(p.st).match(/^(.*?)(\d+)$/);
   return m ? m[1] + (+m[2] + 1) : p.st + '.1';
 }
-function addItem(i) { T.postavke.splice(i + 1, 0, { sklop: T.postavke[i].sklop, st: nextSt(i), besedilo: '', obvezno: 'DA' }); renderTplKeep(); }
+function addItem(i) { T.postavke.splice(i + 1, 0, { sklop: T.postavke[i].sklop, st: nextSt(i), besedilo: '', obvezno: 'DA' }); renderTplKeep(); return i + 1; }
 function addSklop() {
   const n = new Set(T.postavke.map(p => p.sklop)).size + 1;
   T.postavke.push({ sklop: n + '. Sklop', st: 'T' + n + '.1', besedilo: '', obvezno: 'DA' });

@@ -151,6 +151,10 @@ async function ustvari() {
 
 /* ================================================================ seznami pregledov: drevo → seznam (iskanje, filtri) */
 const ICO = {
+  people: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.8c1.6.7 2.7 2.3 3 4.7"/></svg>',
+  note: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v11l-4 4H5z"/><path d="M15 19.5v-4h4M8.5 9h7M8.5 12.5h5"/></svg>',
+  cal: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>',
+  task: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v5l3 2"/></svg>',
   edit: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
   plan: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 12h8v7.5M11.5 4.5V9M15 12h5.5"/></svg>',
   xls: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z"/><path d="M14 3.5V8h4M9.5 12l4 5M13.5 12l-4 5"/></svg>',
@@ -167,6 +171,10 @@ function nrow(o) {
 }
 function fnode(key, title, right, open, sub) {
   return `<div class="tnode f" onclick="S.fold['${key}']=!S.fold['${key}'];${S.view === 'proj' ? 'renderProj()' : 'S.rerender()'}"><span class="tw">${open ? '⌄' : '›'}</span>${ICO.folder}<b>${title}</b><span class="tc">${right}</span></div>`;
+}
+/* naslov razdelka v enakem slogu kot mape */
+function shead(ico, title, right, extra) {
+  return `<div class="tnode f nofold">${ICO[ico] || ''}<b>${title}</b>${right != null && right !== '' ? `<span class="tc">${right}</span>` : ''}${extra || ''}</div>`;
 }
 function srchBox(val, js, ph) {
   return `<div class="srch">${ICO.search}<input type="search" placeholder="${ph || 'Iskanje'}" value="${esc(val || '')}" oninput="${js}=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(()=>{Promise.resolve(S.rerender()).then(()=>{const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}})},250)"></div>`;

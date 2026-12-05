@@ -437,3 +437,21 @@ header button.plus { font-size:28px; font-weight:300; line-height:1; min-width:4
 .nrow.kv .nb { display:flex; flex-direction:column-reverse; }
 .nrow.kv .nb b { font-size:15.5px; font-weight:500; margin-top:2px; }
 .nrow.kv .nb small { font-size:12.5px; margin-top:0; }
+/* ---------------- pregled v enotnem slogu */
+.grp { display:flex; align-items:center; gap:10px; padding:16px 16px 8px; border-top:1px solid var(--line); background:transparent; font-size:16px; }
+.grp b { flex:1; font-weight:600; text-transform:none; letter-spacing:-.005em; color:var(--ink); font-size:16px; }
+.grp .gcnt { font-size:14px; }
+.sec .tnode.nofold { padding-top:14px; padding-bottom:8px; }
+.tnode .tmore { color:var(--mut); font-size:18px; margin-left:4px; }
+.nrow.titm .nb b { font-size:15.5px; font-weight:400; }
+.nrow .stc { font-weight:600; margin-right:8px; color:var(--ink); }
+.nrow.addr .nb b { font-size:14.5px; font-weight:500; color:var(--mut); }
+.ktask, .ktask.done, .ktask.nok { background:transparent; border-left:0; padding:13px 16px; }
+.ktask .kh { display:flex; align-items:center; gap:10px; }
+.ktask .kh .sdot { width:12px; height:12px; border-radius:50%; flex:none; background:var(--opn); }
+.ktask.nok .kh .sdot { background:var(--pnok); } .ktask.done .kh .sdot { background:var(--ok); }
+.ktask .kh b { font-size:17px; font-weight:600; flex:1; }
+.ktask .kh .kd { color:var(--mut); font-size:13px; }
+.ktask .kt { color:var(--mut); font-size:14px; margin:2px 0 0 22px; }
+.ktask .oo, .ktask .om, .ktask .kkom { margin-left:22px; }
+.ktask .kact { margin-left:22px; }
