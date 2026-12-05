@@ -455,3 +455,10 @@ header button.plus { font-size:28px; font-weight:300; line-height:1; min-width:4
 .ktask .kt { color:var(--mut); font-size:14px; margin:2px 0 0 22px; }
 .ktask .oo, .ktask .om, .ktask .kkom { margin-left:22px; }
 .ktask .kact { margin-left:22px; }
+/* ---------------- poteg v levo */
+.swr { position:relative; overflow:hidden; }
+.swr > :first-child { position:relative; z-index:1; background:var(--bg); touch-action:pan-y; transition:transform .22s cubic-bezier(.2,.8,.2,1); }
+.swa { position:absolute; top:0; right:0; bottom:0; display:flex; z-index:0; }
+.swa button { border:0; padding:0 18px; min-width:84px; font:inherit; font-size:15px; font-weight:600; color:#fff; background:#8e8e93; cursor:pointer; }
+.swa button.del { background:#e5483b; }
+.tree .swr + .swr > .tnode, .tree .nrow + .swr > .tnode { border-top:1px solid var(--line); }

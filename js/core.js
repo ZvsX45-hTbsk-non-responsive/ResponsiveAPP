@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '5.2.0';
+const APP_VERSION = '5.3.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -136,7 +136,7 @@ function renderHome() {
   S.proj = null;
   render(head(`<span style="min-width:44px"></span>`, 'Projekti', `<button class="r gear" onclick="renderSettings()" aria-label="Nastavitve">${GEAR}</button>`) + `
   <main>
-    <div class="sec" style="margin-top:6px">${S.projects.length ? S.projects.map(p => nrow({ ico: 'proj', title: esc(p.ime), sub: `${p.etaze.length} tlorisov · ${p.cone.length} con · ${p.predloge.length} predlog`, on: `openProject('${esc(p.id)}')` })).join('')
+    <div class="sec" style="margin-top:6px">${S.projects.length ? S.projects.map(p => swipe(nrow({ ico: 'proj', title: esc(p.ime), sub: `${p.etaze.length} tlorisov · ${p.cone.length} con · ${p.predloge.length} predlog`, on: `openProject('${esc(p.id)}')` }), [['Izbriši', `delProjekt('${esc(p.id)}')`, 'del']])).join('')
       : '<div class="empty">Ni še projektov.<br>Odpri projekt (zip ali mapo) ali ustvari novega.</div>'}</div>
     <div class="sec">
       <label class="nrow fileb">${ICO.zip}<div class="nb"><b>Odpri projekt (zip)</b><small>če projekt že obstaja, ga lahko združiš</small></div><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this)"></label>

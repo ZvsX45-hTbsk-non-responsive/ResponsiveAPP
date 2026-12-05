@@ -116,7 +116,7 @@ function renderEtaza() {
       <svg id="zsvg" viewBox="0 0 ${e.w} ${e.h}" preserveAspectRatio="none"></svg>
     </div></div></div>
     <div class="sec">${S.proj.cone.filter(c => c.etaza === e.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true })).map(c => `
-      ${nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip)].filter(Boolean).join(' · ')), on: `zoneMenu('${esc(c.id)}')` })}`).join('') || '<div class="empty">Na tej etaži še ni con.</div>'}</div>
+      ${swipe(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip)].filter(Boolean).join(' · ')), on: `zoneMenu('${esc(c.id)}')` }), [['Izbriši', `delCona('${esc(c.id)}')`, 'del']])}`).join('') || '<div class="empty">Na tej etaži še ni con.</div>'}</div>
   </main>
   ${Z.mode === 'move' ? `<div class="bar"><button class="btn" onclick="zMoveDone(false)">Prekliči</button><button class="btn pri" onclick="zMoveDone(true)">✓ Končaj premik</button></div>` : ''}
   ${Z.mode === 'poly' ? `<div class="bar"><button class="btn" onclick="Z.pts.pop();zDraw()">↶ Točka</button><button class="btn pri" onclick="zPolyDone()">✓ Zaključi lik</button></div>` : ''}`);
@@ -253,15 +253,10 @@ async function zoneMenu(id) {
 }
 
 async function etazaMenu() {
-  const a = await choose(Z.e.ime, ['Kopiraj cone na druge etaže', 'Preimenuj etažo', 'Izbriši etažo in njene cone']);
+  const a = await choose(Z.e.ime, ['Kopiraj cone na druge etaže', 'Preimenuj tloris', 'Izbriši tloris in njegove cone']);
   if (a === 0) return renderCopyZones();
-  if (a === 1) { const n = await ask('Ime etaže:', Z.e.ime); if (n) { Z.e.ime = n.trim(); await saveProj(); renderEtaza(); } }
-  else if (a === 2) {
-    if (!await sure(`Izbrišem etažo »${Z.e.ime}« in vse njene cone? Pregledi ostanejo.`, 'Izbriši', true)) return;
-    S.proj.cone = S.proj.cone.filter(c => c.etaza !== Z.e.id);
-    S.proj.etaze = S.proj.etaze.filter(e => e.id !== Z.e.id);
-    await saveProj(); renderProj('tlorisi');
-  }
+  if (a === 1) return renameEtaza(Z.e.id);
+  if (a === 2) return delEtaza(Z.e.id);
 }
 
 /* izrez cone iz tlorisa etaže; zunaj večkotnika posvetljeno */

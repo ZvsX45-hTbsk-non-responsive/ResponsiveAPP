@@ -29,7 +29,7 @@ function renderTpl() {
     ${groups.map(g => `<div class="sec tree">
       <div class="tnode f nofold" onclick="sklopMenu(${g.idx[0]})">${ICO.folder}<b>${esc(g.sklop)}</b><span class="tc">${g.idx.length}</span><span class="tmore">⋯</span></div>
       ${g.idx.map(i => { const p = T.postavke[i];
-        return nrow({ title: `<span class="stc">${esc(p.st)}</span>${p.besedilo ? esc(p.besedilo) : '<span class="nv">prazna točka – tapni za vnos</span>'}`, sub: p.obvezno !== 'NE' ? '' : 'neobvezna', on: `itemMenu(${i})`, cls: 'titm' }); }).join('')}
+        return swipe(nrow({ title: `<span class="stc">${esc(p.st)}</span>${p.besedilo ? esc(p.besedilo) : '<span class="nv">prazna točka – tapni za vnos</span>'}`, sub: p.obvezno !== 'NE' ? '' : 'neobvezna', on: `itemMenu(${i})`, cls: 'titm' }), [['Uredi', `editItem(${i})`], ['Izbriši', `T.postavke.splice(${i},1);renderTplKeep()`, 'del']]); }).join('')}
       ${nrow({ title: '+ točka', on: `addItem(${g.idx[g.idx.length - 1]})`, cls: 'addr' })}
     </div>`).join('')}
     <div class="sec">

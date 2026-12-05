@@ -26,21 +26,22 @@ async function renderProj(tab) {
   } else if (S.tab === 'tlorisi') {
     S.fold = S.fold || {}; S.rerender = () => renderProj();
     const q = (S.cq || '').trim().toLowerCase();
-    const crow = (c, e) => nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip), q ? e.ime : ''].filter(Boolean).join(' · ')), on: `openEtaza('${esc(e.id)}')` });
+    const crow = (c, e) => swipe(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip), q ? e.ime : ''].filter(Boolean).join(' · ')), on: `openEtaza('${esc(e.id)}')` }), [['Izbriši', `delCona('${esc(c.id)}')`, 'del']]);
     body = (P.etaze.length ? srchBox(S.cq, 'S.cq', 'Iskanje con') : '') + `
       <div class="sec tree${q ? " flat" : ""}">${!P.etaze.length ? '<div class="empty">Ni še tlorisov.<br>Naloži tloris vsake etaže (PDF ali slika), nato na njem obkroži cone.</div>'
         : q ? (P.etaze.flatMap(e => P.cone.filter(c => c.etaza === e.id && [c.ime, c.naziv, tipNaziv(c.tip)].join(' ').toLowerCase().includes(q)).map(c => crow(c, e))).join('') || '<div class="empty">Ni zadetkov.</div>')
         : P.etaze.map(e => {
           const n = P.cone.filter(c => c.etaza === e.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true })), open = S.fold['e' + e.id];
-          return fnode('e' + e.id, esc(e.ime), n.length || '', open) + (open ? `<div class="tsub">${nrow({ ico: 'plan', title: 'Tloris in cone', sub: n.length ? 'uredi, nariši ali premakni cone' : 'še brez con – tapni in jih označi', on: `openEtaza('${esc(e.id)}')`, cls: 'act' })}${n.map(c => crow(c, e)).join('')}</div>` : '');
+          return swipe(fnode('e' + e.id, esc(e.ime), n.length || '', open), [['Preimenuj', `renameEtaza('${esc(e.id)}')`], ['Izbriši', `delEtaza('${esc(e.id)}')`, 'del']]) + (open ? `<div class="tsub">${nrow({ ico: 'plan', title: 'Tloris in cone', sub: n.length ? 'uredi, nariši ali premakni cone' : 'še brez con – tapni in jih označi', on: `openEtaza('${esc(e.id)}')`, cls: 'act' })}${n.map(c => crow(c, e)).join('')}</div>` : '');
         }).join('')}</div>
+      ${P.etaze.length ? `<div class="hint" style="text-align:center">Potegni tloris v levo za preimenovanje ali izbris.</div>` : ''}
       ${P.etaze.length ? `<div class="sec">
         ${nrow({ ico: 'xls', title: 'Cone → Excel', sub: 'seznam con za urejanje oznak', on: 'exportZones()' })}
         <label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi cone iz Excela</b></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importZonesFile(this)"></label>
       </div>` : ''}`;
     bar = `<label class="btn pri fileb">+ Tloris s telefona<input type="file" accept="application/pdf,image/*" onchange="onTlorisFile(this)"></label>`;
   } else if (S.tab === 'predloge') {
-    body = `<div class="sec" style="margin-top:6px">${P.predloge.length ? P.predloge.map(t => nrow({ ico: 'list', title: esc(tipNaziv(t.tip)), sub: esc(t.naziv) + ' · ' + t.postavke.length + ' točk', right: 'v' + t.verzija, on: `openTpl('${esc(t.id)}')` })).join('') : '<div class="empty">Ni še predlog.</div>'}</div>
+    body = `<div class="sec" style="margin-top:6px">${P.predloge.length ? P.predloge.map(t => swipe(nrow({ ico: 'list', title: esc(tipNaziv(t.tip)), sub: esc(t.naziv) + ' · ' + t.postavke.length + ' točk', right: 'v' + t.verzija, on: `openTpl('${esc(t.id)}')` }), [['Izbriši', `delTplId('${esc(t.id)}')`, 'del']])).join('') : '<div class="empty">Ni še predlog.</div>'}</div>
       <div class="sec"><label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi predlogo iz Excela</b><small>spremembe veljajo za nove preglede</small></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importTplFile(this)"></label></div>
 `;
     bar = `<button class="btn pri" onclick="newTpl()">+ Nova predloga</button>`;
@@ -200,12 +201,12 @@ function pregRows(L, showVrsta) {
       r.vrsta !== 'KONČNI' && r.opombe.length ? `<span class="on">${r.opombe.length} ${r.opombe.length === 1 ? 'opravilo' : r.opombe.length < 5 ? 'opravila' : 'opravil'}</span>` : '',
       r.vrsta === 'KONČNI' && odpr ? `<span class="on">${odpr} odprtih</span>` : ''
     ].filter(Boolean).join(' · ');
-    return `<div class="prow2${r.stanje === 'Ni začeto' ? ' dim' : ''}" onclick="openPreg('${esc(r.id)}')">
+    return swipe(`<div class="prow2${r.stanje === 'Ni začeto' ? ' dim' : ''}" onclick="openPreg('${esc(r.id)}')">
       <i class="sdot ${r.stanje === 'Zaključeno' ? 'z' : r.stanje === 'Začeto' ? 'v' : ''}"></i>
       <div class="pb"><div class="p1"><b>${esc(r.cona)}</b>${showVrsta ? `<span class="vr">${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'}</span>` : ''}<span class="dt">${r.datum && r.stanje !== 'Ni začeto' ? esc(fmtDate(r.datum)) : ''}</span></div>
         ${c.naziv || pris.length ? `<div class="p2">${esc([c.naziv, pris.join(', ')].filter(Boolean).join(' · '))}</div>` : ''}
         ${meta || r.stanje !== 'Ni začeto' ? `<div class="p3">${r.stanje === 'Ni začeto' ? '' : esc(r.stanje) + (meta ? ' · ' : '')}${meta}</div>` : ''}</div>
-    </div>`;
+    </div>`, [['Izbriši', `delPreg('${esc(r.id)}')`, 'del']]);
   }).join('');
 }
 async function renderSeznam() {
@@ -250,4 +251,94 @@ async function novoChoose() {
   if (a == null) return;
   S.faza = S.novVrsta = opts[a].v; S.tip = opts[a].t; S.seznam = true; S.sezF = {}; S.sq = '';
   renderNovi();
+}
+
+/* ================================================================ poteg v levo (kot na iPhonu): Preimenuj / Izbriši */
+function swipe(row, acts) {
+  return `<div class="swr">${row}<div class="swa">${acts.map(a => `<button class="${a[2] || ''}" onclick="event.stopPropagation();swClose();${a[1]}">${a[0]}</button>`).join('')}</div></div>`;
+}
+function swClose() { if (S.swOpen) { S.swOpen.style.transform = ''; S.swOpen = null; } }
+(function () {
+  let st = null;
+  const rowOf = t => t && t.closest && t.closest('.swr > :first-child');
+  document.addEventListener('pointerdown', e => {
+    const row = rowOf(e.target);
+    if (!row) { if (!(e.target.closest && e.target.closest('.swa'))) swClose(); return; }
+    if (S.swOpen && S.swOpen !== row) swClose();
+    const w = row.nextElementSibling.offsetWidth;
+    st = { row, x: e.clientX, y: e.clientY, w, base: row === S.swOpen ? -w : 0, drag: false, x2: 0 };
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!st) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!st.drag) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.3) { st.drag = true; st.row.style.transition = 'none'; }
+      else if (Math.abs(dy) > 10) { st = null; return; } else return;
+    }
+    st.x2 = Math.max(-st.w - 40, Math.min(0, st.base + dx));
+    st.row.style.transform = `translateX(${st.x2}px)`;
+  }, true);
+  const end = () => {
+    if (!st) return; const s = st; st = null;
+    if (!s.drag) return;
+    S.swDrag = Date.now(); s.row.style.transition = '';
+    if (s.x2 < -s.w / 2) { s.row.style.transform = `translateX(${-s.w}px)`; S.swOpen = s.row; }
+    else { s.row.style.transform = ''; if (S.swOpen === s.row) S.swOpen = null; }
+  };
+  document.addEventListener('pointerup', end, true);
+  document.addEventListener('pointercancel', () => { if (st && st.drag) { st.row.style.transition = ''; st.row.style.transform = st.base ? `translateX(${st.base}px)` : ''; } st = null; }, true);
+  document.addEventListener('click', e => {
+    if (S.swDrag && Date.now() - S.swDrag < 400) { e.stopPropagation(); e.preventDefault(); return; }
+    const row = rowOf(e.target);
+    if (row && S.swOpen === row) { e.stopPropagation(); e.preventDefault(); swClose(); }
+  }, true);
+  /* na računalniku: desni klik odpre iste možnosti */
+  document.addEventListener('contextmenu', e => {
+    const row = rowOf(e.target); if (!row) return;
+    e.preventDefault(); swClose();
+    row.style.transform = `translateX(${-row.nextElementSibling.offsetWidth}px)`; S.swOpen = row;
+  });
+})();
+
+/* brisanje / preimenovanje iz seznamov */
+async function renameEtaza(id) {
+  const e = S.proj.etaze.find(x => x.id === id); if (!e) return;
+  const n = await ask('Ime tlorisa (etaže):', e.ime); if (!n || !n.trim()) return;
+  e.ime = n.trim(); await saveProj(); S.view === 'proj' ? renderProj() : renderEtaza();
+}
+async function delEtaza(id) {
+  const P = S.proj, e = P.etaze.find(x => x.id === id); if (!e) return;
+  const cone = P.cone.filter(c => c.etaza === id);
+  if (!await sure(`Izbrišem tloris »${e.ime}«${cone.length ? ` in njegovih ${cone.length} con` : ''}?\n\nPregledi in opravila ostanejo, cone pa izginejo s tlorisa. Tega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
+  for (const c of cone) if (c.crop) await imgDel(c.crop);
+  if (e.img) await imgDel(e.img);
+  P.cone = P.cone.filter(c => c.etaza !== id); P.etaze = P.etaze.filter(x => x.id !== id);
+  await saveProj(); toast('Tloris izbrisan.'); renderProj('tlorisi');
+}
+async function delCona(id) {
+  const P = S.proj, c = P.cone.find(x => x.id === id); if (!c) return;
+  const n = (await pregledi(P.id)).filter(r => r.cona === c.ime).length;
+  if (!await sure(`Izbrišem cono ${c.ime}?${n ? `\n\nIma ${n} pregledov – ti ostanejo, a brez izreza tlorisa.` : ''}`, 'Izbriši', true)) return;
+  if (c.crop) await imgDel(c.crop);
+  P.cone = P.cone.filter(x => x.id !== id);
+  await saveProj(); S.view === 'proj' ? renderProj() : renderEtaza();
+}
+async function delProjekt(id) {
+  S.proj = await DB.get('proj', id); if (!S.proj) return;
+  await deleteProject();
+  S.proj = null;
+}
+async function delTplId(id) {
+  const P = S.proj, t = P.predloge.find(x => x.id === id); if (!t) return;
+  if (!await sure(`Izbrišem predlogo »${t.naziv}«?\n\nObstoječi pregledi ostanejo.`, 'Izbriši', true)) return;
+  P.predloge = P.predloge.filter(x => x.id !== id); await saveProj(); renderProj('predloge');
+}
+async function delPreg(id) {
+  const all = await pregledi(S.proj.id), r = all.find(x => x.id === id); if (!r) return;
+  if (!await sure(`Izbrišem pregled ${r.cona} (${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'})${r.opombe.length ? ` z ${r.opombe.length} opravili in fotografijami` : ''}?\n\nTega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
+  const used = new Set(); all.filter(x => x.id !== id).forEach(x => x.opombe.forEach(n => n.foto.forEach(f => { used.add(f.a); used.add(f.o); })));
+  for (const n of r.opombe) for (const f of n.foto) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
+  await DB.del('preg', id); toast('Pregled izbrisan.');
+  if (S.preg && S.preg.id === id) S.preg = null;
+  pregBack();
 }
