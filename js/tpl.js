@@ -27,9 +27,9 @@ function renderTpl() {
       ${nrow({ title: val(String(T.uvod || '').split('\n').filter(Boolean).slice(0, 2).join(' · ')), sub: 'Uvodno besedilo zapisnika', on: "tplField('uvod')", cls: 'kv' })}
     </div>
     ${groups.map(g => `<div class="sec tree">
-      <div class="tnode f nofold" onclick="sklopMenu(${g.idx[0]})">${ICO.folder}<b>${esc(g.sklop)}</b><span class="tc">${g.idx.length}</span><span class="tmore">⋯</span></div>
+      ${swipe(`<div class="tnode f nofold" onclick="sklopMenu(${g.idx[0]})">${ICO.folder}<b>${esc(g.sklop)}</b><span class="tc">${g.idx.length}</span><span class="tmore">⋯</span></div>`, [['Preimenuj', `sklopRename(${g.idx[0]})`], ['Izbriši', `sklopDel(${g.idx[0]})`, 'del']])}
       ${g.idx.map(i => { const p = T.postavke[i];
-        return swipe(nrow({ title: `<span class="stc">${esc(p.st)}</span>${p.besedilo ? esc(p.besedilo) : '<span class="nv">prazna točka – tapni za vnos</span>'}`, sub: p.obvezno !== 'NE' ? '' : 'neobvezna', on: `itemMenu(${i})`, cls: 'titm' }), [['Uredi', `editItem(${i})`], ['Izbriši', `T.postavke.splice(${i},1);renderTplKeep()`, 'del']]); }).join('')}
+        return swipe(nrow({ title: `<span class="stc">${esc(p.st)}</span>${p.besedilo ? esc(p.besedilo) : '<span class="nv">prazna točka – tapni za vnos</span>'}`, sub: p.obvezno !== 'NE' ? '' : 'neobvezna', on: `itemMenu(${i})`, cls: 'titm' }), [['Uredi', `editItem(${i})`], ['Izbriši', `tplDelItem(${i})`, 'del']]); }).join('')}
       ${nrow({ title: '+ točka', on: `addItem(${g.idx[g.idx.length - 1]})`, cls: 'addr' })}
     </div>`).join('')}
     <div class="sec">
@@ -53,7 +53,12 @@ async function itemMenu(i) {
   if (a === 1) { addItem(i); return editItem(i + 1); }
   if (a === 2) moveItem(i, -1);
   if (a === 3) moveItem(i, 1);
-  if (a === 4) { T.postavke.splice(i, 1); renderTplKeep(); }
+  if (a === 4) tplDelItem(i);
+}
+async function tplDelItem(i) {
+  const p = T.postavke[i];
+  if (!await sure(`Izbrišem točko ${p.st}${p.besedilo ? ' »' + p.besedilo + '«' : ''}?`, 'Izbriši', true)) return;
+  T.postavke.splice(i, 1); renderTplKeep();
 }
 async function editItem(i) {
   const p = T.postavke[i];
@@ -64,6 +69,11 @@ async function editItem(i) {
   if (!f) return;
   Object.assign(p, { st: f.st || p.st, besedilo: f.besedilo, obvezno: f.obvezno });
   renderTplKeep();
+}
+async function sklopRename(i) { const sk = T.postavke[i].sklop, v = await ask('Ime sklopa', sk); if (v != null && v.trim()) renameSklop(i, v); }
+async function sklopDel(i) {
+  const sk = T.postavke[i].sklop, n = T.postavke.filter(p => p.sklop === sk).length;
+  if (await sure(`Izbrišem sklop »${sk}« in njegovih ${n} točk?`, 'Izbriši', true)) { T.postavke = T.postavke.filter(p => p.sklop !== sk); renderTplKeep(); }
 }
 async function sklopMenu(i) {
   const sk = T.postavke[i].sklop;

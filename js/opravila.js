@@ -72,6 +72,7 @@ async function renderOpravilaVse() {
 
 /* opravila ene cone */
 async function renderOpravila(cona, back) {
+  S.oprCona = cona;
   const P = S.proj, L = await opravilaCone(P, cona);
   const c = P.cone.find(x => x.ime === cona) || {};
   S.oprBack = back || S.oprBack || 'vse';
@@ -85,13 +86,15 @@ async function renderOpravila(cona, back) {
     </div>
     <div class="sec">${L.length ? L.map(x => {
       const f = (x.n.foto || [])[0];
-      return `<div class="orow" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
+      const odg = String(x.n.id).startsWith('odg:');
+      const html = `<div class="orow" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
         <i class="odot ${OPR_CLS[x.status]}"></i>
         <div class="ob"><b>${esc(x.n.oznaka || stLabel(x.n.st))}</b>
           <div class="ot">${esc(x.n.st === SPL ? (x.n.opis || 'Splošno') : x.n.st + ' ' + stText(x.r, x.n.st) + ' – ' + stSklop(x.r, x.n.st))}</div>
           <small>${esc([relDate(x.datum), x.status === 'Odprto' ? '' : x.status.toLowerCase()].filter(Boolean).join(' · '))}</small></div>
         ${f ? `<span class="oth" data-img="${esc(f.a)}"></span>` : '<span class="oth none"></span>'}
       </div>`;
+      return odg || x.r.stanje === 'Zaključeno' ? html : swipe(html, [['Izbriši', `delOpr('${esc(x.r.id)}','${esc(x.n.id)}')`, 'del']]);
     }).join('') : '<div class="empty">Ta cona nima pomanjkljivosti.</div>'}</div>
   </main>`);
   fillThumbs();

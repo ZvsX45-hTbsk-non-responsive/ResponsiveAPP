@@ -106,7 +106,7 @@ function skomHtml() {
   const r = R(), L = skomList(r);
   if (!L.length) return `<div class="kline" onclick="addSkom()">+ splošni komentar <span>velja za vse »${esc(tipNaziv(r.tip))}«</span></div>`;
   return `${shead('note', 'Splošni komentarji', '', `<button class="btn mini" style="margin-left:auto" onclick="addSkom()">+ dodaj</button>`)}<div class="hint" style="padding:0 16px 6px 50px">veljajo za vse preglede »${esc(tipNaziv(r.tip))}«</div>
-    ${L.map(k => `<div class="skom" onclick="editSkom('${esc(k.id)}')"><div class="ksk">${esc(stSklop(r, k.st))}</div><div><b>${esc(stLabel(k.st))}</b> ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo">${esc(k.opis)}</div></div>`).join('')}`;
+    ${L.map(k => swipe(`<div class="skom" onclick="editSkom('${esc(k.id)}')"><div class="ksk">${esc(stSklop(r, k.st))}</div><div><b>${esc(stLabel(k.st))}</b> ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo">${esc(k.opis)}</div></div>`, [['Uredi', `addSkom('${esc(k.id)}')`], ['Izbriši', `delSkom('${esc(k.id)}')`, 'del']])).join('')}`;
 }
 async function addSkom(id) {
   const r = R(), P = S.proj, k = id ? (P.skom || []).find(x => x.id === id) : null;
@@ -118,6 +118,10 @@ async function addSkom(id) {
   if (k) Object.assign(k, { st: f.st, opis: f.opis.trim() });
   else P.skom.push({ id: 'k_' + uid(), tip: r.tip, st: f.st, opis: f.opis.trim(), datum: today(), avtor: CFG.user });
   await saveProj(P); $('#skom').innerHTML = skomHtml();
+}
+async function delSkom(id) {
+  if (!await sure('Izbrišem splošni komentar?\n\nIzgine iz vseh pregledov tega tipa.', 'Izbriši', true)) return;
+  S.proj.skom = S.proj.skom.filter(x => x.id !== id); await saveProj(S.proj); $('#skom').innerHTML = skomHtml();
 }
 async function editSkom(id) {
   const a = await choose('Splošni komentar', ['Uredi', 'Izbriši']);
@@ -135,7 +139,7 @@ function koncniHtml() {
     ${odp.length ? `<label class="kshow"><input type="checkbox" ${S.showDone ? 'checked' : ''} onchange="S.showDone=this.checked;$('#kopr').innerHTML=koncniHtml()"> pokaži tudi odpravljena (${odp.length})</label>` : ''}
     ${show.length ? show.map(n => {
       const ro = closed() ? 'disabled' : '';
-      return `<div class="ktask ${n.stanje === 'Odpravljeno' ? 'done' : n.stanje === 'Ni odpravljeno' ? 'nok' : ''}" id="kt-${esc(n.id)}">
+      const html = `<div class="ktask ${n.stanje === 'Odpravljeno' ? 'done' : n.stanje === 'Ni odpravljeno' ? 'nok' : ''}" id="kt-${esc(n.id)}">
         <div class="kh"><i class="sdot"></i><b>${esc(n.oznaka)}</b><span class="kd">${n.datum ? esc(relDate(n.datum)) : ''}</span></div>
         <div class="kt">${esc(n.st === SPL ? 'Splošno' : n.st + ' ' + stText(r, n.st))} – ${esc(stSklop(r, n.st))}</div>
         ${n.opis ? `<div class="oo">${esc(n.opis)}</div>` : ''}
@@ -145,7 +149,8 @@ function koncniHtml() {
           <div class="seg" style="margin:0">${['Odpravljeno', 'Ni odpravljeno'].map(v => `<button class="${n.stanje === v ? 'on ' + (v === 'Odpravljeno' ? 'ok' : 'nok') : ''}" ${ro} onclick="setTaskSt('${esc(n.id)}','${v}')">${v}</button>`).join('')}</div>
           ${ro ? '' : `<span class="chip" onclick="taskKom('${esc(n.id)}')">${n.kom ? 'Uredi komentar' : '+ komentar'}</span>`}
           <span class="chip" onclick="openNap('${esc(n.id)}')">Odpri</span>
-        </div></div>`;
+        </div></div>`
+      return ro || n.izvor ? html : swipe(html, [['Izbriši', `delOpr('${esc(r.id)}','${esc(n.id)}')`, 'del']]);
     }).join('') : `<div class="empty">${all.length ? 'Vsa opravila so odpravljena.' : 'Ni opravil iz QAC.'}</div>`}`;
 }
 const oznN = n => { const m = /^([A-Z]+)(\d+)$/.exec(n.oznaka || ''); return m ? (m[1] === 'PRIM' ? 1000 : 0) + +m[2] : 0; };
@@ -429,6 +434,21 @@ async function saveNap() {
   renderPreg();
   const i = r.predloga.postavke.findIndex(p => p.st === N.st);
   const el = $('#it-' + i); if (el) el.scrollIntoView({ block: 'center' });
+}
+/* izbris opravila iz seznamov (poteg v levo) */
+async function delOpr(rid, nid) {
+  const cur = S.preg && S.preg.id === rid, r = cur ? R() : await DB.get('preg', rid); if (!r) return;
+  const n = r.opombe.find(x => x.id === nid); if (!n) return;
+  if (r.stanje === 'Zaključeno') return toast('Pregled je zaključen – najprej ga odpri.');
+  if (!await sure(`Izbrišem opravilo ${n.oznaka}${n.foto.length ? ` s ${n.foto.length} fotografijami` : ''}?\n\nTega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
+  r.opombe = r.opombe.filter(x => x.id !== nid);
+  const used = new Set(); (await pregledi(S.proj.id)).filter(x => x.id !== rid).forEach(x => x.opombe.forEach(m => m.foto.forEach(f => { used.add(f.a); used.add(f.o); })));
+  r.opombe.forEach(m => m.foto.forEach(f => { used.add(f.a); used.add(f.o); }));
+  for (const f of n.foto) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
+  if (cur) { await savePreg(true); $('#kopr') ? $('#kopr').innerHTML = koncniHtml() : renderPregKeep(); }
+  else { r.dirty = true; await DB.put('preg', r.id, r); }
+  toast(n.oznaka + ' izbrisano.', 1800);
+  if (S.oprCona && !cur) renderOpravila(S.oprCona);
 }
 async function delNap() {
   if (!await sure('Izbrišem opombo ' + S.nap.oznaka + '?', 'Izbriši', true)) return;
