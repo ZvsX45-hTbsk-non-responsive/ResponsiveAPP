@@ -7,14 +7,14 @@ function projectDef(P, fileOf) {
     format: 'qi-projekt', verzija: 1, id: P.id, ime: P.ime, nast: P.nast, podpisniki: P.podpisniki, tipi: P.tipi,
     etaze: P.etaze.map(e => ({ id: e.id, ime: e.ime, w: e.w, h: e.h, file: fileOf(e) })),
     cone: P.cone.map(c => ({ id: c.id, ime: c.ime, tip: c.tip, naziv: c.naziv, etaza: c.etaza, pts: c.pts })),
-    predloge: P.predloge, shranil: CFG.user, shranjeno: nowStr()
+    predloge: P.predloge, skom: P.skom || [], shranil: CFG.user, shranjeno: nowStr()
   };
 }
 
 /* sestavi projekt iz opisa; getPlan(etaza) vrne dataURL tlorisa */
 async function buildProjectFromDef(def, getPlan, extra) {
   const ex = await DB.get('proj', def.id);
-  const P = Object.assign({ id: def.id, ime: def.ime, nast: def.nast, podpisniki: def.podpisniki, tipi: def.tipi, predloge: def.predloge,
+  const P = Object.assign({ id: def.id, ime: def.ime, nast: def.nast, podpisniki: def.podpisniki, tipi: def.tipi, predloge: def.predloge, skom: def.skom || [],
     etaze: [], cone: [], sync: { files: {} }, created: (ex && ex.created) || nowStr() }, extra || {});
   for (const e of def.etaze) {
     loading(true, 'Tloris »' + e.ime + '« …');

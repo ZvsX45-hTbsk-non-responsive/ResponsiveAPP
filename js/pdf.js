@@ -146,7 +146,7 @@ async function buildPdf(r) {
     { cells: ['Projekt', P.nast.PROJEKT || P.ime] },
     { cells: ['Cona', r.cona + (c.naziv ? ' – ' + c.naziv : '')] },
     { cells: ['Datum pregleda', fmtDate(r.datum)] }
-  ].concat(r.rok ? [{ cells: ['Rok odprave', fmtDate(r.rok)] }] : []));
+  ]);
   const uvod = fillVars(r).trim();
   if (uvod) pdfText(D, uvod, { pt: 9, after: 8 });
 
@@ -154,6 +154,11 @@ async function buildPdf(r) {
   pdfTable(D, [{ w: 32, label: 'Podpisnik' }, { w: 38, label: 'Ime in priimek' }, { w: 30, label: 'Podpis' }],
     P.podpisniki.map(p => ({ cells: [p, r.prisotni[p] || '', ''], minH: 70 })), { head: true });
 
+  const skom = (P.skom || []).filter(k => k.tip === r.tip);
+  if (skom.length) {
+    pdfH(D, 'Splošni komentarji');
+    skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st); pdfText(D, (it ? it.sklop + ' › ' + k.st + ' ' + it.besedilo + ': ' : '') + k.opis, { pt: 9.5, after: 6 }); });
+  }
   if (!koncni) {
   pdfH(D, 'Točke pregleda');
   const rows = []; let sk = null;
@@ -203,7 +208,7 @@ async function buildPdf(r) {
     tl.forEach((l, k) => D.g.fillText(l, PG.M + 24 + badgeW, y0 + 15 + k * fsT * 1.3));
     D.y = y0 + hh + 12;
     /* podatki */
-    const meta = [['Ugotovljeno', n.datum ? fmtDate(n.datum) : ''], ['Odgovorna oseba', n.oseba], ['Rok odprave', n.rok ? fmtDate(n.rok) : '']]
+    const meta = [['Ugotovljeno', n.datum ? fmtDate(n.datum) : ''], ]
       .concat(koncni ? [['Stanje', n.stanje || 'ni preverjeno']] : []).filter(m => m[1]);
     if (meta.length) {
       const fs = D.font(8.5); let x = PG.M + 24;

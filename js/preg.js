@@ -65,13 +65,12 @@ function renderPreg() {
       <div class="hint" id="uvod">${esc(fillVars(r))}</div>
       <div class="lbl req">Prisotni</div>
       ${P.podpisniki.map((p, i) => `<div class="prow"><span>${esc(p)}</span><input type="text" ${ro} placeholder="Ime in priimek" autocomplete="off" list="dl-p${i}" value="${esc(r.prisotni[p] || '')}" onchange="R().prisotni[S.proj.podpisniki[${i}]]=this.value.trim();histAdd('pris:'+S.proj.podpisniki[${i}],this.value);savePreg()">${histList('dl-p' + i, 'pris:' + p)}</div>`).join('')}
-      <div class="two">
+      <div>
         <div><div class="lbl req">Datum pregleda</div>
         <div class="pad"><input type="date" ${ro} value="${esc(r.datum)}" onchange="R().datum=this.value;savePreg();$('#uvod').textContent=fillVars(R())"></div></div>
-        <div><div class="lbl">Rok za odpravo pomanjkljivosti</div>
-        <div class="pad"><input type="date" id="pregRok" ${ro} value="${esc(r.rok)}" onchange="R().rok=this.value;savePreg()">${ro ? '' : rokBtns("R().rok=v;$('#pregRok').value=v;savePreg()")}</div></div>
       </div>
     </div>
+    <div class="sec" id="skom">${skomHtml()}</div>
     ${r.vrsta === 'KONČNI' ? `<div class="sec" id="kopr">${koncniHtml()}</div>` : `<div class="sec" id="psum">${sumHtml()}</div>
     <div class="sec">${items}</div>`}
     <div class="sec">
@@ -90,6 +89,34 @@ function renderPreg() {
     ? `<button class="btn" onclick="reopenPreg()">Odpri</button><button class="btn pri" onclick="pdfOnPhone()">PDF zapisnik</button>`
     : `<button class="btn pri" onclick="finishPreg()">✓ Zaključi</button>`}</div>`);
 }
+/* ================================================================ splošni komentarji
+   Shranjeni v projektu, veljajo za vse preglede istega tipa (npr. vsa stanovanja), tudi zaključene. Brez lokacije. */
+function skomList(r) { return (S.proj.skom || []).filter(k => k.tip === r.tip); }
+function skomHtml() {
+  const r = R(), L = skomList(r);
+  return `<div class="khead"><b>Splošni komentarji</b><span>veljajo za vse preglede »${esc(tipNaziv(r.tip))}«</span>
+      <button class="btn mini" onclick="addSkom()">+ splošni komentar</button></div>
+    ${L.map(k => `<div class="skom" onclick="editSkom('${esc(k.id)}')"><div class="ksk">${esc(stSklop(r, k.st))}</div><div><b>${esc(stLabel(k.st))}</b> ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo">${esc(k.opis)}</div></div>`).join('')}`;
+}
+async function addSkom(id) {
+  const r = R(), P = S.proj, k = id ? (P.skom || []).find(x => x.id === id) : null;
+  const f = await dialog(k ? 'Uredi splošni komentar' : 'Nov splošni komentar – velja za vse preglede »' + tipNaziv(r.tip) + '«', { fields: [
+    { key: 'st', label: 'Sklop in točka', choices: stChoices(r, 'Splošno (celoten seznam)'), value: k ? k.st : SPL },
+    { key: 'opis', label: 'Komentar', value: k ? k.opis : '', ph: 'npr. v vseh stanovanjih manjkajo odbojniki vrat' }], ok: 'Shrani' });
+  if (!f || !f.opis.trim()) return;
+  P.skom = P.skom || [];
+  if (k) Object.assign(k, { st: f.st, opis: f.opis.trim() });
+  else P.skom.push({ id: 'k_' + uid(), tip: r.tip, st: f.st, opis: f.opis.trim(), datum: today(), avtor: CFG.user });
+  await saveProj(P); $('#skom').innerHTML = skomHtml();
+}
+async function editSkom(id) {
+  const a = await choose('Splošni komentar', ['Uredi', 'Izbriši']);
+  if (a === 0) return addSkom(id);
+  if (a === 1 && await sure('Izbrišem splošni komentar? Izgine iz vseh pregledov tega tipa.', 'Izbriši')) {
+    S.proj.skom = S.proj.skom.filter(x => x.id !== id); await saveProj(S.proj); $('#skom').innerHTML = skomHtml();
+  }
+}
+
 /* ================================================================ končni pregled (primopredaja): samo opravila */
 function koncniHtml() {
   const r = R(), all = r.opombe.slice().sort((a, b) => oznN(a) - oznN(b));
@@ -103,7 +130,7 @@ function koncniHtml() {
         <div class="ksk">${esc(stSklop(r, n.st))}</div>
         <div class="oh"><span class="kbadge">${esc(n.oznaka)}</span><b>${esc(stLabel(n.st))}</b><span class="ot">${esc(stText(r, n.st))}</span></div>
         ${n.opis ? `<div class="oo">${esc(n.opis)}</div>` : ''}
-        <div class="om">${[n.datum ? 'Ugotovljeno ' + fmtDate(n.datum) : '', n.oseba ? esc(n.oseba) : '', n.rok ? 'Rok ' + fmtDate(n.rok) : '', n.foto.length ? n.foto.length + ' foto' : ''].filter(Boolean).join(' · ')}</div>
+        <div class="om">${[n.datum ? 'Ugotovljeno ' + fmtDate(n.datum) : '', n.foto.length ? n.foto.length + ' foto' : ''].filter(Boolean).join(' · ')}</div>
         ${n.kom ? `<div class="kkom">Komentar: ${esc(n.kom)}</div>` : ''}
         <div class="kact">
           <div class="seg" style="margin:0">${['Odpravljeno', 'Ni odpravljeno'].map(v => `<button class="${n.stanje === v ? 'on ' + (v === 'Odpravljeno' ? 'ok' : 'nok') : ''}" ${ro} onclick="setTaskSt('${esc(n.id)}','${v}')">${v}</button>`).join('')}</div>
@@ -126,6 +153,17 @@ async function taskKom(id) {
   const t = await ask('Komentar k ' + n.oznaka + ' (npr. stanje ob primopredaji)', n.kom || '', true);
   if (t === null) return;
   n.kom = t.trim(); await savePreg(true); $('#kopr').innerHTML = koncniHtml();
+}
+function stChoices(r, splLabel) {
+  return [{ v: SPL, t: splLabel || 'Splošno (ni vezano na točko)' }].concat(r.predloga.postavke.map(p => ({ v: p.st, t: `${p.sklop} – ${p.st} ${p.besedilo}` })));
+}
+async function newQacTask() {
+  const r = R();
+  const f = await dialog('Novo opravilo – izberi točko', { fields: [{ key: 'st', label: 'Sklop in točka', choices: stChoices(r), value: (r.predloga.postavke[0] || {}).st }], ok: 'Naprej' });
+  if (!f) return;
+  if (f.st !== SPL) { (r.odg[f.st] = r.odg[f.st] || {}).o = 'Neustrezno'; await savePreg(true); }
+  await newNap(f.st);
+  if (canCam()) camFlow();
 }
 async function newKoncniTask() {
   const r = R();
@@ -151,6 +189,7 @@ function sumHtml() {
   return `<div class="psum">
     <div class="pbar"><i class="ok" style="width:${pc(ok)}"></i><i class="nok" style="width:${pc(nok)}"></i></div>
     <div class="pleg"><span><b class="cok">${ok}</b> ustrezno</span><span><b class="cnok">${nok}</b> neustrezno</span><span><b>${emp}</b> neocenjenih</span><span><b>${r.opombe.length}</b> opomb</span></div>
+    ${closed() ? '' : '<button class="btn mini pri" onclick="newQacTask()">+ Novo opravilo</button>'}
     ${emp && !closed() ? `<button class="btn full" onclick="markRest(-1)">✓ Vse neocenjene označi kot Ustrezno (${emp})</button>` : ''}
   </div>`;
 }
@@ -346,10 +385,6 @@ function renderNap() {
       <div class="pad"><input type="date" ${ro} value="${esc(N.datum || '')}" oninput="S.nap.datum=this.value"></div>
       <div class="lbl">Opis pomanjkljivosti</div>
       <div class="pad"><textarea ${ro} oninput="S.nap.opis=this.value" placeholder="Kaj je narobe?">${esc(N.opis)}</textarea></div>
-      <div class="lbl">Odgovorna oseba</div>
-      <div class="pad"><input type="text" ${ro} autocomplete="off" list="dl-os" value="${esc(N.oseba)}" oninput="S.nap.oseba=this.value" onchange="histAdd('oseba',this.value)">${histList('dl-os', 'oseba')}</div>
-      <div class="lbl">Rok odprave</div>
-      <div class="pad"><input type="date" id="napRok" ${ro} value="${esc(N.rok)}" oninput="S.nap.rok=this.value">${ro ? '' : rokBtns("S.nap.rok=v;$('#napRok').value=v")}</div>
     </div>
     ${S.cropSrc ? `<div class="sec"><div class="lbl ${N.izvor ? "" : "req"}">Lokacija na tlorisu</div><div class="pad">${zoneHtml(N, !closed())}</div></div>` : ''}
     ${!S.napNew && !closed() ? `<div class="pad"><button class="btn dan full" onclick="delNap()">Izbriši opombo</button></div>` : ''}

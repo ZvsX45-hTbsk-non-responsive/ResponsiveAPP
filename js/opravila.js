@@ -79,7 +79,7 @@ async function renderOpravila(cona, back) {
         <div class="ksk">${esc(stSklop(x.r, x.n.st))}</div>
         <div class="oh"><b>${esc(stLabel(x.n.st))}</b><span class="ot">${esc(it.besedilo || '')}</span><span class="ost ${OPR_CLS[x.status]}">${x.status}</span></div>
         ${x.n.opis ? `<div class="oo">${esc(x.n.opis)}</div>` : ''}
-        <div class="om">${[x.datum ? 'Ugotovljeno ' + fmtDate(x.datum) : '', x.n.oseba ? 'Odgovorna oseba: ' + esc(x.n.oseba) : '', x.n.rok ? 'Rok ' + fmtDate(x.n.rok) : '', x.n.foto.length ? x.n.foto.length + ' foto' : '', x.r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'].filter(Boolean).join(' · ')}</div>
+        <div class="om">${[x.datum ? 'Ugotovljeno ' + fmtDate(x.datum) : '', x.n.foto.length ? x.n.foto.length + ' foto' : '', x.r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'].filter(Boolean).join(' · ')}</div>
       </div>`;
     }).join('') : '<div class="empty">Ta cona nima pomanjkljivosti.</div>'}</div>
   </main>`);

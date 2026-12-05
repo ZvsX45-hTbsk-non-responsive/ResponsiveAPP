@@ -10,6 +10,7 @@ function projKeys(P) {
   const m = { h: JSON.stringify({ nast: P.nast, podpisniki: P.podpisniki, tipi: P.tipi }) };
   P.etaze.forEach(e => m['e.' + e.id] = JSON.stringify({ ime: e.ime }));
   P.cone.forEach(c => m['z.' + c.id] = JSON.stringify({ ime: c.ime, tip: c.tip, naziv: c.naziv || '', etaza: c.etaza, pts: c.pts }));
+  (P.skom || []).forEach(k => m['k.' + k.id] = JSON.stringify(k));
   P.predloge.forEach(t => m['t.' + t.id] = JSON.stringify({ tip: t.tip, naziv: t.naziv, uvod: t.uvod, postavke: t.postavke }));
   return m;
 }
@@ -216,6 +217,14 @@ async function mergeProjDef(L, def, getPlan) {
         if (!rt) { L.predloge = L.predloge.filter(t => t !== lt); n++; }
         else if (JSON.stringify(lt) !== JSON.stringify(rt)) { Object.assign(lt, clone(rt)); n++; }
       }
+    }
+    /* splošni komentarji */
+    L.skom = L.skom || [];
+    const kids = new Set([...(def.skom || []).map(k => k.id), ...Object.keys(RT).filter(k => k.startsWith('k.')).map(k => k.slice(2))]);
+    for (const id of kids) {
+      const key = 'k.' + id, rk = (def.skom || []).find(k => k.id === id), lk = L.skom.find(k => k.id === id);
+      if (rk && !lk) { if (tl(key) <= tr(key)) { L.skom.push(clone(rk)); n++; } }
+      else if (lk && tr(key) > tl(key)) { if (!rk) L.skom = L.skom.filter(k => k !== lk); else Object.assign(lk, clone(rk)); n++; }
     }
   } finally { S.proj = keep; }
   L.ts = Object.assign({}, LT);
