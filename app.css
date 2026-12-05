@@ -284,3 +284,8 @@ header { background:#fff; }
 @keyframes thpop { 0% { transform:scale(1); } 45% { transform:scale(1.18); } 100% { transform:scale(1); } }
 #ov video { animation:vfade .25s ease-out; }
 @keyframes vfade { from { opacity:.4; } to { opacity:1; } }
+
+/* iPhone: dovolj prostora pod zgornjim robom (otok, ura) */
+header { padding-top:calc(env(safe-area-inset-top) + 14px) !important; }
+#ov .top { padding-top:calc(env(safe-area-inset-top) + 18px) !important; }
+#toast { top:calc(env(safe-area-inset-top) + 76px); }
