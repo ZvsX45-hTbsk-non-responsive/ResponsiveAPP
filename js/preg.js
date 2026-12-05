@@ -6,7 +6,7 @@ const coneOf = r => S.proj.cone.find(c => c.ime === r.cona) || { ime: r.cona, na
 
 async function openPreg(id) {
   S.preg = await DB.get('preg', id);
-  if (!S.preg) return renderProj('pregledi');
+  if (!S.preg) return pregBack();
   snapPreg(S.preg);
   if (!S.histSeeded) { S.histSeeded = true; for (const x of (await pregledi(S.preg.proj)).reverse()) { const t = x.predloga.id; for (const k in (x.prisotni || {})) if (!histGet()[hk(t, 'pris', k)]) histAdd(hk(t, 'pris', k), x.prisotni[k]); for (const n of x.opombe) if (n.opis && n.st) histAdd(hk(t, 'opis', n.st), n.opis); } }
   if (!S.preg.datum && S.preg.stanje !== 'Zaključeno') { S.preg.datum = today(); await savePreg(true); }
@@ -228,7 +228,7 @@ const stText = (r, st) => st === SPL ? 'Splošna pomanjkljivost (velja za več m
 const taskChip = n => { const st = n.stanje === 'Odpravljeno' ? 'ok' : n.stanje === 'Ni odpravljeno' ? 'nok' : 'open';
   return `<span class="task ${st}" title="${esc(n.opis || '')}" onclick="openNap('${esc(n.id)}')"><i>${st === 'ok' ? '✓' : st === 'nok' ? '✗' : ''}</i>${esc(n.oznaka)}</span>`; };
 function renderPregKeep() { const y = window.scrollY; renderPreg(); window.scrollTo(0, y); }
-async function leavePreg() { await savePreg(true); renderProj('pregledi'); }
+async function leavePreg() { await savePreg(true); pregBack(); }
 
 function setAns(i, o) {
   if (closed()) return;
@@ -269,7 +269,7 @@ async function pregMenu() {
     const all = await pregledi(S.proj.id);
     const used = new Set(); all.filter(x => x.id !== R().id).forEach(x => x.opombe.forEach(n => n.foto.forEach(f => { used.add(f.a); used.add(f.o); })));
     for (const n of R().opombe) for (const f of n.foto) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
-    await DB.del('preg', R().id); S.preg = null; renderProj('pregledi');
+    await DB.del('preg', R().id); S.preg = null; pregBack();
   }
 }
 function missing(r) {

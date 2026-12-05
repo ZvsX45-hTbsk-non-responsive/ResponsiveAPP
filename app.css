@@ -380,3 +380,33 @@ html.dark a { color:#9db8e8; }
 html.dark { --opn:#e9ad3c; --pnok:#e66a3c; }
 .opin { width:18px; height:18px; margin:-9px 0 0 -9px; border:0; box-shadow:0 1px 3px rgba(0,0,0,.35); }
 .stleg i.dotp { width:12px; height:12px; }
+/* ---------------- seznami: drevo, iskanje, filtri */
+.ic { width:22px; height:22px; flex:none; color:var(--mut); }
+.srch { display:flex; align-items:center; gap:8px; margin:10px 16px 6px; padding:0 12px; background:var(--cf0efec); border-radius:10px; }
+.srch input { border:0; background:transparent; padding:11px 0; font-size:16px; flex:1; outline:none; box-shadow:none; color:var(--txt); }
+.tree { padding:4px 0; }
+.tnode { display:flex; align-items:center; gap:10px; padding:13px 16px; cursor:pointer; font-size:16px; }
+.tnode .tw { width:14px; color:var(--mut); font-size:15px; text-align:center; }
+.tnode.f b { font-weight:600; flex:1; }
+.tnode.l { padding-left:40px; }
+.tnode .tl { flex:1; }
+.tnode .tc { color:var(--mut); font-size:14px; font-variant-numeric:tabular-nums; }
+.tnode.zero { opacity:.45; }
+.tnode:active { background:var(--cf7f7f6); }
+.fchips { display:flex; gap:8px; padding:6px 16px 10px; overflow-x:auto; border-bottom:1px solid var(--line); }
+.fchip { flex:none; border:1px solid var(--line2); background:var(--cffffff); color:var(--txt); border-radius:18px; padding:7px 14px; font:inherit; font-size:14px; cursor:pointer; white-space:nowrap; }
+.fchip.on { background:var(--c111111); border-color:var(--c111111); color:var(--cffffff); }
+.prow2 { display:flex; gap:12px; padding:13px 16px; border-bottom:1px solid var(--line); cursor:pointer; }
+.prow2:last-child { border-bottom:0; }
+.prow2 .sdot { width:12px; height:12px; border-radius:50%; background:var(--cc9c8c4); flex:none; margin-top:6px; }
+.prow2 .sdot.v { background:var(--opn); } .prow2 .sdot.z { background:var(--ok); }
+.prow2 .pb { flex:1; min-width:0; }
+.prow2 .p1 { display:flex; align-items:baseline; gap:8px; }
+.prow2 .p1 b { font-size:18px; font-weight:600; letter-spacing:-.01em; }
+.prow2 .p1 .vr { font-size:11.5px; color:var(--mut); border:1px solid var(--line2); border-radius:4px; padding:0 5px; }
+.prow2 .p1 .dt { margin-left:auto; color:var(--mut); font-size:13px; white-space:nowrap; }
+.prow2 .p2 { color:var(--c333333); font-size:14px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.prow2 .p3 { color:var(--mut); font-size:13px; margin-top:2px; }
+.prow2 .p3 .on { color:var(--pnok); font-weight:600; }
+.prow2.dim .p1 b { color:var(--mut); font-weight:500; }
+header button.plus { font-size:28px; font-weight:300; line-height:1; min-width:44px; text-align:right; opacity:.85; }

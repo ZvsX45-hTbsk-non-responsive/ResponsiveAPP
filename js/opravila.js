@@ -50,7 +50,7 @@ async function renderOpravilaVse() {
     const cnt = s => L.filter(x => x.status === s).length;
     rows.push({ c, n: L.length, open: cnt('Odprto'), nok: cnt('Ni odpravljeno'), ok: cnt('Odpravljeno') });
   }
-  render(head(`<button onclick="renderProj('pregledi')">Nazaj</button>`, 'Opravila po conah', '') + `
+  render(head(`<button onclick="pregBack()">Nazaj</button>`, 'Opravila po conah', '') + `
   <main>
     <div class="pad" style="display:flex;gap:8px;padding-top:10px"><button class="btn" style="flex:1" onclick="exportOpravila(true)">Odprta → Excel</button><button class="btn" style="flex:1" onclick="exportOpravila(false)">Vsa → Excel</button></div>
     <div class="sec">${rows.length ? rows.map(x => `

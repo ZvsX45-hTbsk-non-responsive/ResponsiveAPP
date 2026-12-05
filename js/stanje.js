@@ -60,7 +60,7 @@ async function renderStanje(etazaId) {
     pins.sort((a, b) => OPR_ORDER[b.st] - OPR_ORDER[a.st]);   /* rdeče na vrhu */
   }
   const PIN = { 'Ni odpravljeno': 'var(--pnok)', 'Odprto': 'var(--opn)', 'Odpravljeno': 'var(--ok)' };
-  render(head(`<button onclick="renderProj('pregledi')">Nazaj</button>`, 'Stanje · ' + e.ime, '') + `
+  render(head(`<button onclick="pregBack()">Nazaj</button>`, 'Stanje · ' + e.ime, '') + `
   <div class="tabs" style="border-top:0">${P.etaze.map(x => `<button class="${x.id === e.id ? 'on' : ''}" onclick="renderStanje('${esc(x.id)}')">${esc(x.ime)}</button>`).join('')}</div>
   <div class="tabs" style="border-top:0">${P.tipi.filter(t => P.cone.some(c => c.etaza === e.id && c.tip === t.tip)).map(t => `<button class="${t.tip === S.stTip ? 'on' : ''}" onclick="S.stTip='${esc(t.tip)}';renderStanje()">${esc(t.naziv)}</button>`).join('')}</div>
   <main>
