@@ -45,22 +45,47 @@ async function renderStanje(etazaId) {
   const cnt = k => zs.filter(c => st[c.ime].s === k).length;
   const poly = c => c.pts.map(p => (p[0] * 1000).toFixed(1) + ',' + (p[1] * 1000 * e.h / e.w).toFixed(1)).join(' ');
   const cen = c => [c.pts.reduce((a, p) => a + p[0], 0) / c.pts.length, c.pts.reduce((a, p) => a + p[1], 0) / c.pts.length];
+  const opr = S.stMode === 'opr';
+  /* opravila etaže kot pike: lokacija je shranjena glede na izrez cone (c.box) → preračun na tloris etaže */
+  let pins = [], brez = 0;
+  if (opr) {
+    const all = await pregledi(P.id);
+    for (const c of zs) {
+      const b = c.box || coneBox(c);
+      for (const x of await opravilaCone(P, c.ime, all)) {
+        if (x.status === 'Odpravljeno' && !S.stDone) continue;
+        if (x.n.x === '' || x.n.x == null) { brez++; continue; }
+        pins.push({ x: b[0] + x.n.x * (b[2] - b[0]), y: b[1] + x.n.y * (b[3] - b[1]), st: x.status, rid: x.r.id, nid: x.n.id });
+      }
+    }
+    pins.sort((a, b) => OPR_ORDER[b.st] - OPR_ORDER[a.st]);   /* rdeče na vrhu */
+  }
+  const PIN = { 'Ni odpravljeno': 'var(--red)', 'Odprto': 'var(--acc)', 'Odpravljeno': 'var(--ok)' };
   render(head(`<button onclick="renderProj('pregledi')">Nazaj</button>`, 'Stanje · ' + e.ime, '') + `
   <div class="tabs" style="border-top:0">${P.etaze.map(x => `<button class="${x.id === e.id ? 'on' : ''}" onclick="renderStanje('${esc(x.id)}')">${esc(x.ime)}</button>`).join('')}</div>
   <div class="tabs" style="border-top:0">${P.tipi.filter(t => P.cone.some(c => c.etaza === e.id && c.tip === t.tip)).map(t => `<button class="${t.tip === S.stTip ? 'on' : ''}" onclick="S.stTip='${esc(t.tip)}';renderStanje()">${esc(t.naziv)}</button>`).join('')}</div>
   <main>
-    <div class="stleg">${Object.keys(ST_COL).map(k => `<span><i style="background:${ST_COL[k]}"></i>${ST_TXT[k]} <b>${cnt(k)}</b></span>`).join('')}</div>
+    <div class="seg" style="padding-top:10px"><button class="${opr ? '' : 'on'}" onclick="S.stMode='cone';renderStanje()">Stanje con</button><button class="${opr ? 'on' : ''}" onclick="S.stMode='opr';renderStanje()">Opravila na tlorisu</button></div>
+    ${opr ? `<div class="stleg"><span><i class="dotp" style="background:var(--acc)"></i>odprto</span><span><i class="dotp" style="background:var(--red)"></i>ni odpravljeno</span><label style="margin-left:auto"><input type="checkbox" ${S.stDone ? 'checked' : ''} onchange="S.stDone=this.checked;renderStanje()"> odpravljena</label></div>`
+      : `<div class="stleg">${Object.keys(ST_COL).map(k => `<span><i style="background:${ST_COL[k]}"></i>${ST_TXT[k]} <b>${cnt(k)}</b></span>`).join('')}</div>`}
     <div class="zone" id="zone" style="max-height:none"><div class="in" style="width:100%">
       <img src="${src}">
       <svg viewBox="0 0 1000 ${(1000 * e.h / e.w).toFixed(1)}" preserveAspectRatio="none">
-        ${zs.map(c => `<polygon points="${poly(c)}" fill="${ST_COL[st[c.ime].s]}" fill-opacity=".38" stroke="${ST_COL[st[c.ime].s]}" stroke-width="3" onclick="stanjeCona('${esc(c.ime)}')" style="cursor:pointer"></polygon>`).join('')}
+        ${opr ? zs.map(c => `<polygon points="${poly(c)}" fill="none" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="6 4"></polygon>`).join('')
+          : zs.map(c => `<polygon points="${poly(c)}" fill="${ST_COL[st[c.ime].s]}" fill-opacity=".38" stroke="${ST_COL[st[c.ime].s]}" stroke-width="3" onclick="stanjeCona('${esc(c.ime)}')" style="cursor:pointer"></polygon>`).join('')}
       </svg>
-      ${zs.map(c => { const [x, y] = cen(c), s = st[c.ime]; return `<div class="stlab" style="left:${x * 100}%;top:${y * 100}%;border-color:${ST_COL[s.s]}" onclick="stanjeCona('${esc(c.ime)}')">${esc(c.ime)}${s.open ? `<em>${s.open}</em>` : ''}</div>`; }).join('')}
+      ${opr ? pins.map(p => `<i class="opin" style="left:${p.x * 100}%;top:${p.y * 100}%;background:${PIN[p.st]}" onclick="openOpravilo('${esc(p.rid)}','${esc(p.nid)}')"></i>`).join('')
+        : zs.map(c => { const [x, y] = cen(c), s = st[c.ime]; return `<div class="stlab" style="left:${x * 100}%;top:${y * 100}%;border-color:${ST_COL[s.s]}" onclick="stanjeCona('${esc(c.ime)}')">${esc(c.ime)}${s.open ? `<em>${s.open}</em>` : ''}</div>`; }).join('')}
     </div></div>
     ${zs.length ? '' : '<div class="empty">Na tej etaži ni con tega tipa.</div>'}
-    <div class="hint">Tapni cono za njene preglede in opravila. Povečava: ${isTouchDevice() ? 'razmakni dva prsta' : 'Ctrl + kolešček'}.</div>
+    <div class="hint">${opr ? (pins.length ? 'Tapni piko, da odpreš opravilo.' : 'Na tej etaži ni odprtih opravil.') + (brez ? ` ${brez} opravil nima lokacije (glej seznam Opravila).` : '') : 'Tapni cono za njene preglede in opravila.'} Povečava: ${isTouchDevice() ? 'razmakni dva prsta' : 'Ctrl + kolešček'}.</div>
   </main>`);
   const img = $('#zone img'); const fit = () => stanjeFit(zs, e); if (img.complete) fit(); else img.onload = fit;
+}
+/* okvir izreza cone (kot v makeCrop), za stare cone brez shranjenega okvirja */
+function coneBox(c) {
+  const xs = c.pts.map(p => p[0]), ys = c.pts.map(p => p[1]), pad = 0.03;
+  return [Math.max(0, Math.min(...xs) - pad), Math.max(0, Math.min(...ys) - pad), Math.min(1, Math.max(...xs) + pad), Math.min(1, Math.max(...ys) + pad)];
 }
 /* povečaj na območje con */
 function stanjeFit(zs, e) {
