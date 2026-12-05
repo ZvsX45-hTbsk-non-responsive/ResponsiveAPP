@@ -441,8 +441,9 @@ function camShot() {
     const ov = $('#ov');
     ov.innerHTML = `<div class="top"><button id="camX">✕ Končaj</button><span>${S.nap ? S.nap.foto.length + ' foto' : ''}</span><span style="min-width:60px"></span></div>
       <div class="cv"><video id="camV" playsinline autoplay muted style="max-width:100%;max-height:100%"></video></div>
-      <div class="shut"><button id="camS" aria-label="Fotografiraj"></button></div>`;
+      <div class="shut"><div class="camth" id="camTh"></div><button id="camS" aria-label="Fotografiraj"></button><span class="camn">${S.nap && S.nap.foto.length ? S.nap.foto.length : ''}</span></div>`;
     ov.style.display = 'flex';
+    if (S.nap && S.nap.foto.length) { const last = S.nap.foto[S.nap.foto.length - 1]; imgGet(last.a).then(src => { const t = $('#camTh'); if (t && src) t.innerHTML = `<img src="${src}">`; }); }
     const v = $('#camV'); v.srcObject = stream; try { await v.play(); } catch (e) {}
     $('#camX').onclick = () => { closeOv(); resolve(null); };
     $('#camS').onclick = () => {
@@ -512,7 +513,7 @@ function annotate(baseCanvas, shapes, more) {
       <div class="cols">${COLS.map(c => `<button style="background:${c}" class="${AN.col === c ? 'on' : ''}" onclick="anCol('${c}',this)"></button>`).join('')}</div>
       <div class="tools">${tb('arrow', ANI.arrow, 'Puščica')}${tb('circle', ANI.circle, 'Krog')}${tb('rect', ANI.rect, 'Okvir')}${tb('pen', ANI.pen, 'Prostoročno')}${tb('text', ANI.text, 'Besedilo')}
         <button onclick="AN.shapes.pop();anDraw()" title="Razveljavi">${ANI.undo}</button></div>
-      <div class="bot">${AN.more === 'cam' ? `<button class="btn" onclick="AN.nextCam=true;anSave()">+ Naslednja</button>` : AN.more ? `<label class="btn fileb">+ Naslednja<input type="file" accept="image/*" capture="environment" onchange="anSaveNext(this)"></label>` : `<button class="btn" onclick="anSave(true)">Brez oznak</button>`}<button class="btn pri" onclick="anSave()">Shrani</button></div>`;
+      <div class="bot">${AN.more === 'cam' ? `<button class="btn" onclick="AN.nextCam=false;anSave()">Končaj</button><button class="btn pri" onclick="AN.nextCam=true;anSave()">✓ V redu</button>` : AN.more ? `<label class="btn fileb">+ Naslednja<input type="file" accept="image/*" capture="environment" onchange="anSaveNext(this)"></label>` : `<button class="btn" onclick="anSave(true)">Brez oznak</button>`}${AN.more === 'cam' ? '' : `<button class="btn pri" onclick="anSave()">Shrani</button>`}</div>`;
     ov.style.display = 'flex';
     const c = AN.c = $('#anc');
     c.width = baseCanvas.width; c.height = baseCanvas.height;
