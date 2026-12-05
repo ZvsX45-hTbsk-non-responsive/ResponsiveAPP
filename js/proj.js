@@ -22,7 +22,7 @@ async function renderProj(tab) {
         <small>${esc(r.stanje)}${r.datum ? ' · ' + esc(fmtDate(r.datum)) : ''}${r.opombe.length ? ' · <span style="color:var(--red)">' + r.opombe.length + (r.vrsta === 'KONČNI' ? ' opravil · ' + r.opombe.filter(n => n.stanje !== 'Odpravljeno').length + ' odprtih' : (r.opombe.length === 1 ? ' opravilo' : ' opravil')) + '</span>' : ''}
 </small></div><span class="chev">›</span></div>`).join('')
         : `<div class="empty">Za ${esc(tipNaziv(S.tip).toLowerCase())} še ni ${S.faza === 'KONČNI' ? 'primopredaj (PRIM)' : 'kvalitativnih pregledov (QAC)'}.${P.cone.length ? '' : '<br>Najprej naloži tloris in določi cone.'}</div>`}</div>`;
-    bar = `<button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn pri" onclick="S.novVrsta=S.faza;renderNovi()">+ Novi ${S.faza === 'KONČNI' ? 'PRIM' : 'QAC'}</button>`;
+    bar = `<button class="btn" onclick="renderStanje()">Tloris stanja</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn pri" onclick="S.novVrsta=S.faza;renderNovi()">+ Novi ${S.faza === 'KONČNI' ? 'PRIM' : 'QAC'}</button>`;
   } else if (S.tab === 'tlorisi') {
     body = `<div class="hint">Naloži tloris vsake etaže (PDF ali sliko), nato na njem obkroži cone – stanovanja, skupne dele … Vsaka cona dobi svoj izrez tlorisa.</div>
       <div class="sec">${P.etaze.length ? P.etaze.map(e => {
@@ -59,13 +59,14 @@ async function renderProj(tab) {
         <div class="pad"><textarea style="min-height:90px" onchange="setTipi(this.value)">${esc(P.tipi.map(t => t.tip + ' = ' + t.naziv).join('\n'))}</textarea></div>
       </div>
       <div class="sec">
-        <div class="li" onclick="exportZip()"><div class="m"><b>Izvozi projekt (zip)</b><small>vse: tlorisi, cone, predloge, pregledi, fotografije in PDF zapisniki</small></div><span class="chev">›</span></div>
+        <div class="li" onclick="exportZip()"><div class="m"><b>Izvozi projekt (zip)</b><small>zadnji izvoz: ${esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity))} · vse: tlorisi, cone, predloge, pregledi, fotografije in PDF zapisniki</small></div><span class="chev">›</span></div>
         <label class="li fileb"><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this, S.proj.id)"><div class="m"><b>Združi z zipom</b><small>zip kolega ali starejši izvoz – obvelja zadnja sprememba</small></div><span class="chev">›</span></label>
         <label class="li fileb"><input type="file" webkitdirectory multiple onchange="openFolderInput(this, S.proj.id)"><div class="m"><b>Združi z mapo</b><small>mapa projekta (Tlorisi, Predloge, Cone, Pregledi)</small></div><span class="chev">›</span></label>
         <div class="li" onclick="renderSettings()"><div class="m"><b>Nastavitve naprave</b><small>tvoje ime, prostor</small></div><span class="chev">›</span></div>
         <div class="li" onclick="deleteProject()"><div class="m"><b style="color:var(--red)">Izbriši projekt s telefona</b><small>najprej ga izvozi, če ga želiš obdržati</small></div></div>
       </div>`;
   }
+  if (S.tab === 'pregledi' || S.tab === 'projekt') body = (await backupBanner(P)) + body;
   render(head(`<button onclick="renderHome()">Projekti</button>`, P.ime, `<button class="r" onclick="renderSettings()">⚙︎</button>`) + tabs + `<main>${body}</main>` + (bar ? `<div class="bar">${bar}</div>` : ''));
 }
 

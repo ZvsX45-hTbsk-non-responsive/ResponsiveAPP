@@ -275,7 +275,8 @@ async function finishPreg() {
   if (!await sure('Zaključim pregled? Nato lahko ustvariš PDF zapisnik.', 'Zaključi')) return;
   R().stanje = 'Zaključeno'; R().zakljucil = (CFG.user || '') + ', ' + nowStr();
   await savePreg(true);
-  toast('Zaključeno. PDF dobiš z gumbom »📄 PDF zapisnik«.', 4000); renderPreg();
+  toast('Zaključeno. PDF dobiš z gumbom »PDF zapisnik«.', 4000); renderPreg();
+  setTimeout(askBackupAfterFinish, 600);
 }
 async function reopenPreg() {
   if (!await sure('Ponovno odprem pregled za urejanje?', 'Odpri')) return;

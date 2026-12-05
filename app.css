@@ -297,3 +297,12 @@ header { padding-top:calc(env(safe-area-inset-top) + 28px) !important; }
 .skom .ksk { color:var(--mut); }
 .psum .btn.mini.pri { order:2; }
 .hchips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; } .hchips .chip { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.bkp { display:flex; gap:12px; align-items:center; margin:10px 16px; padding:10px 12px; border:1px solid #f0c98f; border-left:4px solid var(--acc); background:var(--accbg); border-radius:6px; font-size:14px; }
+.bkp > div { flex:1; } .bkp small { color:#6b5a3e; }
+.stleg { display:flex; flex-wrap:wrap; gap:6px 16px; padding:10px 16px; font-size:13px; color:#444; }
+.stleg i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+.stleg b { margin-left:3px; }
+.stlab { position:absolute; transform:translate(-50%,-50%); background:rgba(255,255,255,.92); border:2px solid; border-radius:4px; padding:1px 5px; font-size:11px; font-weight:700; white-space:nowrap; cursor:pointer; }
+.stlab em { font-style:normal; background:var(--acc); color:#fff; border-radius:8px; padding:0 5px; margin-left:4px; }
+.bar .btn { font-size:13.5px; }

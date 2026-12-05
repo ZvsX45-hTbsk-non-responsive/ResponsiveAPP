@@ -66,7 +66,7 @@ async function renderOpravila(cona, back) {
   const c = P.cone.find(x => x.ime === cona) || {};
   S.oprBack = back || S.oprBack || 'vse';
   const cnt = s => L.filter(x => x.status === s).length;
-  const backJs = S.oprBack === 'preg' ? `openPreg('${esc(S.preg && S.preg.id || '')}')` : S.oprBack === 'cone' ? `renderProj('tlorisi')` : 'renderOpravilaVse()';
+  const backJs = S.oprBack === 'preg' ? `openPreg('${esc(S.preg && S.preg.id || '')}')` : S.oprBack === 'stanje' ? 'renderStanje()' : S.oprBack === 'cone' ? `renderProj('tlorisi')` : 'renderOpravilaVse()';
   render(head(`<button onclick="${backJs}">Nazaj</button>`, 'Opravila · ' + cona, '') + `
   <main>
     <div class="sec">
