@@ -266,3 +266,8 @@ header { background:#fff; }
 .faze button { flex:1; border:1px solid var(--line2); background:#fff; border-radius:6px; padding:9px 6px; font:inherit; font-size:14px; color:#555; cursor:pointer; }
 .faze button.on { background:#111; border-color:#111; color:#fff; font-weight:600; }
 .faze button span { font-size:12px; opacity:.7; margin-left:4px; }
+
+#ov .shut { display:flex; justify-content:center; padding:14px 0 max(22px, env(safe-area-inset-bottom)); }
+#ov .shut button { width:74px; height:74px; border-radius:50%; background:#fff; border:5px solid rgba(255,255,255,.35); background-clip:padding-box; cursor:pointer; }
+#ov .shut button:active { transform:scale(.92); }
+#ov video { background:#000; }

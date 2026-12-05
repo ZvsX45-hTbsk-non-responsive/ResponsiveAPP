@@ -188,7 +188,10 @@ function setAns(i, o) {
   savePreg();
   $('#it-' + i).outerHTML = itemHtml(it, i);
   refreshGrp(it.sklop);
-  if (a.o && isNok(a.o) && !R().opombe.some(n => n.st === it.st)) { quickCam(); newNap(it.st); }
+  if (a.o && isNok(a.o) && !R().opombe.some(n => n.st === it.st)) {
+    if (canCam()) { newNap(it.st); (async () => { for (let k = 0; k < 40 && !S.nap; k++) await new Promise(r => setTimeout(r, 50)); camFlow(); })(); }
+    else { quickCam(); newNap(it.st); }
+  }
 }
 /* kamera takoj ob dotiku (iOS dovoli odpiranje le v istem dotiku) */
 function quickCam() {
@@ -334,7 +337,7 @@ function renderNap() {
       <div class="lbl ${N.izvor ? "" : "req"}">Fotografije</div>
       <div class="thumbs" id="thumbs"></div>
       ${closed() ? '' : `<div class="pbtns">
-        <label class="btn pri">Slikaj<input type="file" accept="image/*" capture="environment" onchange="onPhoto(this)"></label>
+        ${photoBtn()}
         <label class="btn">Iz galerije<input type="file" accept="image/*" multiple onchange="onPhoto(this)"></label>
       </div>`}
     </div>
@@ -421,6 +424,60 @@ async function onPhoto(input) {
   }
   if (S.nap) toast('Fotografij: ' + S.nap.foto.length, 1800);
 }
+/* ================================================================ kamera v aplikaciji (brez »Use Photo«)
+   deluje na https (GitHub); iz datoteke se uporabi sistemska kamera */
+const canCam = () => (location.protocol === 'https:' || location.hostname === 'localhost') && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+let CAM = null;
+async function camStart() {
+  if (CAM && CAM.stream && CAM.stream.active) return CAM.stream;
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } } });
+  CAM = { stream }; return stream;
+}
+function camStop() { if (CAM && CAM.stream) CAM.stream.getTracks().forEach(t => t.stop()); CAM = null; }
+function camShot() {
+  return new Promise(async resolve => {
+    let stream;
+    try { stream = await camStart(); } catch (e) { toast('Kamera ni dostopna: ' + errMsg(e), 5000); return resolve(undefined); }
+    const ov = $('#ov');
+    ov.innerHTML = `<div class="top"><button id="camX">✕ Končaj</button><span>${S.nap ? S.nap.foto.length + ' foto' : ''}</span><span style="min-width:60px"></span></div>
+      <div class="cv"><video id="camV" playsinline autoplay muted style="max-width:100%;max-height:100%"></video></div>
+      <div class="shut"><button id="camS" aria-label="Fotografiraj"></button></div>`;
+    ov.style.display = 'flex';
+    const v = $('#camV'); v.srcObject = stream; try { await v.play(); } catch (e) {}
+    $('#camX').onclick = () => { closeOv(); resolve(null); };
+    $('#camS').onclick = () => {
+      const w = v.videoWidth, h = v.videoHeight; if (!w) return;
+      const sc = Math.min(1, 1800 / Math.max(w, h)), c = document.createElement('canvas');
+      c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      resolve(c);
+    };
+  });
+}
+async function camFlow() {
+  if (!S.nap) return;
+  try {
+    for (;;) {
+      const shot = await camShot();
+      if (!shot) break;
+      AN.nextCam = false;
+      const res = await annotate(shot, [], 'cam');
+      if (res !== false) {
+        const origId = await imgPut(shot.toDataURL('image/jpeg', 0.85));
+        const aId = res ? await imgPut(res.url) : origId;
+        S.nap.foto.push({ a: aId, o: origId, s: res ? res.shapes : [] });
+        refreshThumbs();
+      }
+      if (!AN.nextCam) break;
+    }
+  } finally { camStop(); }
+  if (S.nap) toast('Fotografij: ' + S.nap.foto.length, 1800);
+}
+function photoBtn() {
+  return canCam() ? `<button class="btn pri" onclick="camFlow()">Slikaj</button>`
+    : `<label class="btn pri">Slikaj<input type="file" accept="image/*" capture="environment" onchange="onPhoto(this)"></label>`;
+}
+
 async function viewPhoto(i) {
   const f = S.nap.foto[i], src = await imgGet(f.a);
   const ov = $('#ov');
@@ -447,7 +504,7 @@ const ANI = {"arrow": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fil
 const COLS = ['#e53935', '#fdd835', '#ffffff', '#1e88e5', '#212121'];
 function annotate(baseCanvas, shapes, more) {
   return new Promise(resolve => {
-    Object.assign(AN, { shapes: shapes || [], cur: null, base: baseCanvas, res: resolve, more: !!more });
+    Object.assign(AN, { shapes: shapes || [], cur: null, base: baseCanvas, res: resolve, more: more === 'cam' ? 'cam' : !!more });
     const ov = $('#ov');
     const tb = (t, l, title) => `<button data-t="${t}" class="${AN.tool === t ? 'on' : ''}" onclick="anTool('${t}')" title="${title}">${l}</button>`;
     ov.innerHTML = `<div class="top"><button onclick="anCancel()">✕ Prekliči</button><span style="opacity:.8">Označi pomanjkljivost</span><button onclick="anSave()"><b>Shrani</b></button></div>
@@ -455,7 +512,7 @@ function annotate(baseCanvas, shapes, more) {
       <div class="cols">${COLS.map(c => `<button style="background:${c}" class="${AN.col === c ? 'on' : ''}" onclick="anCol('${c}',this)"></button>`).join('')}</div>
       <div class="tools">${tb('arrow', ANI.arrow, 'Puščica')}${tb('circle', ANI.circle, 'Krog')}${tb('rect', ANI.rect, 'Okvir')}${tb('pen', ANI.pen, 'Prostoročno')}${tb('text', ANI.text, 'Besedilo')}
         <button onclick="AN.shapes.pop();anDraw()" title="Razveljavi">${ANI.undo}</button></div>
-      <div class="bot">${AN.more ? `<label class="btn fileb">+ Naslednja<input type="file" accept="image/*" capture="environment" onchange="anSaveNext(this)"></label>` : `<button class="btn" onclick="anSave(true)">Brez oznak</button>`}<button class="btn pri" onclick="anSave()">Shrani</button></div>`;
+      <div class="bot">${AN.more === 'cam' ? `<button class="btn" onclick="AN.nextCam=true;anSave()">+ Naslednja</button>` : AN.more ? `<label class="btn fileb">+ Naslednja<input type="file" accept="image/*" capture="environment" onchange="anSaveNext(this)"></label>` : `<button class="btn" onclick="anSave(true)">Brez oznak</button>`}<button class="btn pri" onclick="anSave()">Shrani</button></div>`;
     ov.style.display = 'flex';
     const c = AN.c = $('#anc');
     c.width = baseCanvas.width; c.height = baseCanvas.height;
