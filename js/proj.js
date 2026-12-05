@@ -26,15 +26,15 @@ async function renderProj(tab) {
   } else if (S.tab === 'tlorisi') {
     S.fold = S.fold || {}; S.rerender = () => renderProj();
     const q = (S.cq || '').trim().toLowerCase();
-    const crow = (c, e) => swipe(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip), q ? e.ime : ''].filter(Boolean).join(' · ')), on: `openEtaza('${esc(e.id)}')` }), [['Izbriši', `delCona('${esc(c.id)}')`, 'del']]);
+    const crow = (c, e) => lp(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip), q ? e.ime : ''].filter(Boolean).join(' · ')), on: `openEtaza('${esc(e.id)}')` }), `lpCona('${esc(c.id)}')`);
     body = (P.etaze.length ? srchBox(S.cq, 'S.cq', 'Iskanje con') : '') + `
       <div class="sec tree${q ? " flat" : ""}">${!P.etaze.length ? '<div class="empty">Ni še tlorisov.<br>Naloži tloris vsake etaže (PDF ali slika), nato na njem obkroži cone.</div>'
         : q ? (P.etaze.flatMap(e => P.cone.filter(c => c.etaza === e.id && [c.ime, c.naziv, tipNaziv(c.tip)].join(' ').toLowerCase().includes(q)).map(c => crow(c, e))).join('') || '<div class="empty">Ni zadetkov.</div>')
         : P.etaze.map(e => {
           const n = P.cone.filter(c => c.etaza === e.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true })), open = S.fold['e' + e.id];
-          return swipe(fnode('e' + e.id, esc(e.ime), n.length || '', open), [['Preimenuj', `renameEtaza('${esc(e.id)}')`], ['Izbriši', `delEtaza('${esc(e.id)}')`, 'del']]) + (open ? `<div class="tsub">${nrow({ ico: 'plan', title: 'Tloris in cone', sub: n.length ? 'uredi, nariši ali premakni cone' : 'še brez con – tapni in jih označi', on: `openEtaza('${esc(e.id)}')`, cls: 'act' })}${n.map(c => crow(c, e)).join('')}</div>` : '');
+          return lp(fnode('e' + e.id, esc(e.ime), n.length || '', open), `lpEtaza('${esc(e.id)}')`) + (open ? `<div class="tsub">${nrow({ ico: 'plan', title: 'Tloris in cone', sub: n.length ? 'uredi, nariši ali premakni cone' : 'še brez con – tapni in jih označi', on: `openEtaza('${esc(e.id)}')`, cls: 'act' })}${n.map(c => crow(c, e)).join('')}</div>` : '');
         }).join('')}</div>
-      ${P.etaze.length ? `<div class="hint" style="text-align:center">Potegni tloris v levo za preimenovanje ali izbris.</div>` : ''}
+      ${P.etaze.length ? `<div class="hint" style="text-align:center">Pridrži tloris ali cono za preimenovanje ali izbris.</div>` : ''}
       ${P.etaze.length ? `<div class="sec">
         ${nrow({ ico: 'xls', title: 'Cone → Excel', sub: 'seznam con za urejanje oznak', on: 'exportZones()' })}
         <label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi cone iz Excela</b></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importZonesFile(this)"></label>
@@ -86,8 +86,8 @@ function setTipi(v) {
   S.proj.tipi = t; saveProj();
 }
 
-async function deleteProject() {
-  if (!await sure(`Izbrišem projekt »${S.proj.ime}« z vsemi pregledi in fotografijami s tega telefona? `, 'Izbriši', true)) return;
+async function deleteProject(potrjeno) {
+  if (!potrjeno && !await sureHard(`Izbrišem projekt »${S.proj.ime}« z vsemi pregledi in fotografijami s tega telefona?\n\nČe projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
   const list = await pregledi(S.proj.id);
   for (const r of list) { for (const n of r.opombe) for (const f of n.foto) { await imgDel(f.a); await imgDel(f.o); } await DB.del('preg', r.id); }
   for (const e of S.proj.etaze) await imgDel(e.img);
@@ -309,7 +309,7 @@ async function renameEtaza(id) {
 async function delEtaza(id) {
   const P = S.proj, e = P.etaze.find(x => x.id === id); if (!e) return;
   const cone = P.cone.filter(c => c.etaza === id);
-  if (!await sure(`Izbrišem tloris »${e.ime}«${cone.length ? ` in njegovih ${cone.length} con` : ''}?\n\nPregledi in opravila ostanejo, cone pa izginejo s tlorisa. Tega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
+  if (!await sureHard(`Izbrišem tloris »${e.ime}«${cone.length ? ` in njegovih ${cone.length} con` : ''}?\n\nPregledi in opravila ostanejo, cone pa izginejo s tlorisa. Tega ni mogoče razveljaviti.`)) return;
   for (const c of cone) if (c.crop) await imgDel(c.crop);
   if (e.img) await imgDel(e.img);
   P.cone = P.cone.filter(c => c.etaza !== id); P.etaze = P.etaze.filter(x => x.id !== id);
@@ -318,7 +318,7 @@ async function delEtaza(id) {
 async function delCona(id) {
   const P = S.proj, c = P.cone.find(x => x.id === id); if (!c) return;
   const n = (await pregledi(P.id)).filter(r => r.cona === c.ime).length;
-  if (!await sure(`Izbrišem cono ${c.ime}?${n ? `\n\nIma ${n} pregledov – ti ostanejo, a brez izreza tlorisa.` : ''}`, 'Izbriši', true)) return;
+  if (!await sureHard(`Izbrišem cono ${c.ime}?${n ? `\n\nIma ${n} pregledov – ti ostanejo, a brez izreza tlorisa.` : ''}`)) return;
   if (c.crop) await imgDel(c.crop);
   P.cone = P.cone.filter(x => x.id !== id);
   await saveProj(); S.view === 'proj' ? renderProj() : renderEtaza();
@@ -335,10 +335,60 @@ async function delTplId(id) {
 }
 async function delPreg(id) {
   const all = await pregledi(S.proj.id), r = all.find(x => x.id === id); if (!r) return;
-  if (!await sure(`Izbrišem pregled ${r.cona} (${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'})${r.opombe.length ? ` z ${r.opombe.length} opravili in fotografijami` : ''}?\n\nTega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
+  if (!await sure(`Izbrišem kontrolni seznam ${r.cona} (${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'})${r.opombe.length ? ` z ${r.opombe.length} opravili in fotografijami` : ''}?\n\nTega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
   const used = new Set(); all.filter(x => x.id !== id).forEach(x => x.opombe.forEach(n => n.foto.forEach(f => { used.add(f.a); used.add(f.o); })));
   for (const n of r.opombe) for (const f of n.foto) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
   await DB.del('preg', id); toast('Pregled izbrisan.');
   if (S.preg && S.preg.id === id) S.preg = null;
   pregBack();
+}
+
+/* ================================================================ dolg pritisk: meni za pomembne elemente (projekt, tloris, cona, predloga, pregled, sklop) */
+function lp(row, js) { return row.replace(/^(\s*<[a-z0-9]+)/i, `$1 data-lp="${js}"`); }
+(function () {
+  let t = null, st = null;
+  const cancel = () => { clearTimeout(t); t = null; if (st) st.el.classList.remove('lpress'); st = null; };
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest('[data-lp]'); if (!el || e.button > 0) return;
+    cancel(); st = { el, x: e.clientX, y: e.clientY };
+    el.classList.add('lpress');
+    t = setTimeout(() => {
+      const js = el.getAttribute('data-lp'); cancel();
+      S.lpAt = Date.now(); S.lpEl = el; if (navigator.vibrate) navigator.vibrate(15);
+      (new Function(js))();
+    }, 550);
+  }, true);
+  document.addEventListener('pointermove', e => { if (st && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 10) cancel(); }, true);
+  document.addEventListener('pointerup', () => { if (t) cancel(); }, true);
+  document.addEventListener('pointercancel', cancel, true);
+  document.addEventListener('scroll', cancel, true);
+  /* klik, ki sledi dolgemu pritisku na isti vrstici, ne odpre vrstice */
+  document.addEventListener('click', e => { if (S.lpAt && Date.now() - S.lpAt < 1500 && S.lpEl && S.lpEl.contains(e.target)) { S.lpAt = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('contextmenu', e => {
+    const el = e.target.closest && e.target.closest('[data-lp]'); if (!el) return;
+    e.preventDefault(); cancel(); (new Function(el.getAttribute('data-lp')))();
+  });
+})();
+/* izbris pomembnega: označi kljukico in potrdi */
+const sureHard = (q, chk) => dialog(q, { ok: 'Izbriši', danger: true, check: chk || 'Da, trajno izbriši' });
+
+async function lpProjekt(id) {
+  const p = await DB.get('proj', id); if (!p) return;
+  const a = await choose(p.ime, ['Izbriši projekt s telefona …']); if (a !== 0) return;
+  const n = (await pregledi(id)).length;
+  if (!await sureHard(`Izbrišem projekt »${p.ime}« s telefona?\n\n${p.etaze.length} tlorisov, ${p.cone.length} con, ${n} pregledov z vsemi fotografijami. Če projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
+  S.proj = p; await deleteProject(true); S.proj = null;
+}
+async function lpEtaza(id) {
+  const e = S.proj.etaze.find(x => x.id === id); if (!e) return;
+  const a = await choose(e.ime, ['Odpri tloris in cone', 'Preimenuj', 'Izbriši tloris …']);
+  if (a === 0) return openEtaza(id);
+  if (a === 1) return renameEtaza(id);
+  if (a === 2) return delEtaza(id);
+}
+async function lpCona(id) {
+  const c = S.proj.cone.find(x => x.id === id); if (!c) return;
+  const a = await choose('Cona ' + c.ime, ['Opravila cone', 'Izbriši cono …']);
+  if (a === 0) return renderOpravila(c.ime, 'cone');
+  if (a === 1) return delCona(id);
 }

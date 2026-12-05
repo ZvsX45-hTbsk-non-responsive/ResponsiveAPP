@@ -267,13 +267,7 @@ async function pregMenu() {
   const a = await choose(R().cona + ' – ' + VRSTA(R().vrsta), ['PDF zapisnik (shrani / pošlji)', 'Vsa opravila cone ' + R().cona, 'Izbriši pregled']);
   if (a === 0) pdfOnPhone();
   else if (a === 1) { await savePreg(true); renderOpravila(R().cona, 'preg'); }
-  else if (a === 2) {
-    if (!await sure('Izbrišem ta pregled s telefona? ', 'Izbriši', true)) return;
-    const all = await pregledi(S.proj.id);
-    const used = new Set(); all.filter(x => x.id !== R().id).forEach(x => x.opombe.forEach(n => n.foto.forEach(f => { used.add(f.a); used.add(f.o); })));
-    for (const n of R().opombe) for (const f of n.foto) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
-    await DB.del('preg', R().id); S.preg = null; pregBack();
-  }
+  else if (a === 2) { await savePreg(true); return delPreg(R().id); }
 }
 function missing(r) {
   const m = [];

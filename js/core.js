@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '5.4.0';
+const APP_VERSION = '5.5.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -30,11 +30,13 @@ function dialog(q, opt) {
       f.choices ? `<select data-f="${i}">${f.choices.map(c => `<option value="${esc(c.v)}" ${c.v === f.value ? 'selected' : ''}>${esc(c.t)}</option>`).join('')}</select>`
       : f.multi ? `<textarea data-f="${i}">${esc(f.value || '')}</textarea>`
       : `<input type="${f.type || 'text'}" data-f="${i}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" autocomplete="off">`}</div>`).join('');
+    else if (opt.check) body = `<label class="dchk"><input type="checkbox" id="dlgChk"> ${esc(opt.check)}</label>`;
     else if (opt.input) body = opt.multi ? `<textarea id="dlgIn">${esc(opt.value || '')}</textarea>` : `<input type="text" id="dlgIn" value="${esc(opt.value || '')}" autocomplete="off">`;
     d.innerHTML = `<div class="box"><div class="q">${esc(q)}</div>${body}<div class="b">
       <button class="btn" id="dlgNo">${esc(opt.cancel || 'Prekliči')}</button>
       ${opt.choices ? '' : `<button class="btn ${opt.danger ? 'dan' : 'pri'}" id="dlgOk">${esc(opt.ok || 'V redu')}</button>`}</div></div>`;
     d.style.display = 'flex';
+    if (opt.check) { const b = $('#dlgOk'), c = $('#dlgChk'); b.disabled = true; c.onchange = () => { b.disabled = !c.checked; }; }
     const done = v => { d.style.display = 'none'; d.innerHTML = ''; res(v); };
     $('#dlgNo').onclick = () => done(null);
     if (opt.choices) d.querySelectorAll('[data-i]').forEach(b => b.onclick = () => done(Number(b.dataset.i)));
@@ -136,7 +138,7 @@ function renderHome() {
   S.proj = null;
   render(head(`<span style="min-width:44px"></span>`, 'Projekti', `<button class="r gear" onclick="renderSettings()" aria-label="Nastavitve">${GEAR}</button>`) + `
   <main>
-    <div class="sec" style="margin-top:6px">${S.projects.length ? S.projects.map(p => swipe(nrow({ ico: 'proj', title: esc(p.ime), sub: `${p.etaze.length} tlorisov · ${p.cone.length} con · ${p.predloge.length} predlog`, on: `openProject('${esc(p.id)}')` }), [['Izbriši', `delProjekt('${esc(p.id)}')`, 'del']])).join('')
+    <div class="sec" style="margin-top:6px">${S.projects.length ? S.projects.map(p => lp(nrow({ ico: 'proj', title: esc(p.ime), sub: `${p.etaze.length} tlorisov · ${p.cone.length} con · ${p.predloge.length} predlog`, on: `openProject('${esc(p.id)}')` }), `lpProjekt('${esc(p.id)}')`)).join('')
       : '<div class="empty">Ni še projektov.<br>Odpri projekt (zip ali mapo) ali ustvari novega.</div>'}</div>
     <div class="sec">
       <label class="nrow fileb">${ICO.zip}<div class="nb"><b>Odpri projekt (zip)</b><small>če projekt že obstaja, ga lahko združiš</small></div><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this)"></label>

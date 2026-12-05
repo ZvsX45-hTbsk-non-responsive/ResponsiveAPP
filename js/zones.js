@@ -116,7 +116,7 @@ function renderEtaza() {
       <svg id="zsvg" viewBox="0 0 ${e.w} ${e.h}" preserveAspectRatio="none"></svg>
     </div></div></div>
     <div class="sec">${S.proj.cone.filter(c => c.etaza === e.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true })).map(c => `
-      ${swipe(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip)].filter(Boolean).join(' · ')), on: `zoneMenu('${esc(c.id)}')` }), [['Izbriši', `delCona('${esc(c.id)}')`, 'del']])}`).join('') || '<div class="empty">Na tej etaži še ni con.</div>'}</div>
+      ${lp(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip)].filter(Boolean).join(' · ')), on: `zoneMenu('${esc(c.id)}')` }), `lpCona('${esc(c.id)}')`)}`).join('') || '<div class="empty">Na tej etaži še ni con.</div>'}</div>
   </main>
   ${Z.mode === 'move' ? `<div class="bar"><button class="btn" onclick="zMoveDone(false)">Prekliči</button><button class="btn pri" onclick="zMoveDone(true)">✓ Končaj premik</button></div>` : ''}
   ${Z.mode === 'poly' ? `<div class="bar"><button class="btn" onclick="Z.pts.pop();zDraw()">↶ Točka</button><button class="btn pri" onclick="zPolyDone()">✓ Zaključi lik</button></div>` : ''}`);
@@ -244,12 +244,7 @@ async function zoneMenu(id) {
     const ov = $('#ov');
     ov.innerHTML = `<div class="top"><button onclick="closeOv()">✕ Zapri</button><span>${esc(c.ime)}</span><span></span></div><div class="cv"><img src="${src}" style="max-width:100%;max-height:100%;background:#fff"></div>`;
     ov.style.display = 'flex';
-  } else if (a === 3) {
-    const n = (await pregledi(S.proj.id)).filter(r => r.cona === c.ime).length;
-    if (!await sure(`Izbrišem cono ${c.ime}?${n ? ` Ima ${n} pregledov – ti ostanejo, a brez izreza tlorisa.` : ''}`, 'Izbriši', true)) return;
-    S.proj.cone = S.proj.cone.filter(x => x.id !== id);
-    await saveProj(); renderEtaza();
-  }
+  } else if (a === 3) return delCona(id);
 }
 
 async function etazaMenu() {
