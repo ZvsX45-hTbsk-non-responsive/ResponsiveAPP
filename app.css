@@ -296,3 +296,4 @@ header { padding-top:calc(env(safe-area-inset-top) + 28px) !important; }
 .skom { padding:9px 16px; border-top:1px solid var(--line); border-left:4px solid #8a8a8a; background:#f7f7f6; cursor:pointer; font-size:14px; }
 .skom .ksk { color:var(--mut); }
 .psum .btn.mini.pri { order:2; }
+.hchips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; } .hchips .chip { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

@@ -8,7 +8,7 @@ async function openPreg(id) {
   S.preg = await DB.get('preg', id);
   if (!S.preg) return renderProj('pregledi');
   snapPreg(S.preg);
-  if (!S.histSeeded) { S.histSeeded = true; const h = histGet(); for (const x of (await pregledi(S.preg.proj)).reverse()) { for (const k in (x.prisotni || {})) if (!(h['pris:' + k] || []).length) histAdd('pris:' + k, x.prisotni[k]); for (const n of x.opombe) if (!(h.oseba || []).length) histAdd('oseba', n.oseba); } }
+  if (!S.histSeeded) { S.histSeeded = true; for (const x of (await pregledi(S.preg.proj)).reverse()) { const t = x.predloga.id; for (const k in (x.prisotni || {})) if (!histGet()[hk(t, 'pris', k)]) histAdd(hk(t, 'pris', k), x.prisotni[k]); for (const n of x.opombe) if (n.opis && n.st) histAdd(hk(t, 'opis', n.st), n.opis); } }
   if (!S.preg.datum && S.preg.stanje !== 'Zaključeno') { S.preg.datum = today(); await savePreg(true); }
   S.prviOdg = null;
   if (S.preg.vrsta === 'KONČNI') {
@@ -64,7 +64,7 @@ function renderPreg() {
     <div class="sec">
       <div class="hint" id="uvod">${esc(fillVars(r))}</div>
       <div class="lbl req">Prisotni</div>
-      ${P.podpisniki.map((p, i) => `<div class="prow"><span>${esc(p)}</span><input type="text" ${ro} placeholder="Ime in priimek" autocomplete="off" list="dl-p${i}" value="${esc(r.prisotni[p] || '')}" onchange="R().prisotni[S.proj.podpisniki[${i}]]=this.value.trim();histAdd('pris:'+S.proj.podpisniki[${i}],this.value);savePreg()">${histList('dl-p' + i, 'pris:' + p)}</div>`).join('')}
+      ${P.podpisniki.map((p, i) => `<div class="prow"><span>${esc(p)}</span><input type="text" ${ro} placeholder="Ime in priimek" autocomplete="off" list="dl-p${i}" value="${esc(r.prisotni[p] || '')}" onchange="R().prisotni[S.proj.podpisniki[${i}]]=this.value.trim();histAdd(hk(R().predloga.id,'pris',S.proj.podpisniki[${i}]),this.value);savePreg()">${histList('dl-p' + i, hk(r.predloga.id, 'pris', p))}</div>`).join('')}
       <div>
         <div><div class="lbl req">Datum pregleda</div>
         <div class="pad"><input type="date" ${ro} value="${esc(r.datum)}" onchange="R().datum=this.value;savePreg();$('#uvod').textContent=fillVars(R())"></div></div>
@@ -384,7 +384,7 @@ function renderNap() {
       <div class="lbl">Datum ugotovitve</div>
       <div class="pad"><input type="date" ${ro} value="${esc(N.datum || '')}" oninput="S.nap.datum=this.value"></div>
       <div class="lbl">Opis pomanjkljivosti</div>
-      <div class="pad"><textarea ${ro} oninput="S.nap.opis=this.value" placeholder="Kaj je narobe?">${esc(N.opis)}</textarea></div>
+      <div class="pad"><textarea id="napOpis" ${ro} oninput="S.nap.opis=this.value" placeholder="Kaj je narobe?">${esc(N.opis)}</textarea></div>${ro ? '' : histChips(hk(r.predloga.id, 'opis', N.st), "S.nap.opis=v;$('#napOpis').value=v")}
     </div>
     ${S.cropSrc ? `<div class="sec"><div class="lbl ${N.izvor ? "" : "req"}">Lokacija na tlorisu</div><div class="pad">${zoneHtml(N, !closed())}</div></div>` : ''}
     ${!S.napNew && !closed() ? `<div class="pad"><button class="btn dan full" onclick="delNap()">Izbriši opombo</button></div>` : ''}
@@ -405,6 +405,7 @@ async function cancelNap() {
 }
 async function saveNap() {
   const N = S.nap, r = R();
+  if (N.opis && N.st) histAdd(hk(r.predloga.id, 'opis', N.st), N.opis);
   if (!N.izvor) {
     const m = [];
     if (!N.foto.length) m.push('fotografijo');

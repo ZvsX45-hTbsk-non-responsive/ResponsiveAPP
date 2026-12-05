@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '4.4.0';
+const APP_VERSION = '4.4.1';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -284,4 +284,9 @@ function histAdd(key, val) {
   L.unshift(val); h[key] = L.slice(0, 30);
   try { localStorage.setItem('qi_hist', JSON.stringify(h)); } catch (e) {}
 }
-function histList(id, key) { return `<datalist id="${id}">${(histGet()[key] || []).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`; }
+const hk = (tpl, f, sub) => tpl + '|' + f + '|' + sub;
+function histList(id, key) { return `<datalist id="${id}">${(histGet()[key] || []).slice(0, 4).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`; }
+function histChips(key, js) {
+  const L = (histGet()[key] || []).slice(0, 4); if (!L.length) return '';
+  return `<div class="hchips">${L.map(v => `<span class="chip" onclick="const v=this.dataset.v;${esc(js)}" data-v="${esc(v)}">${esc(v.length > 46 ? v.slice(0, 44) + '…' : v)}</span>`).join('')}</div>`;
+}
