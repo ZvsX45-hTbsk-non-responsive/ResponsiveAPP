@@ -284,7 +284,7 @@ async function pdfZbirni() {
   if (!list.length) return toast('Na tem seznamu ni pregledov.');
   const et = P.etaze.filter(e => list.some(r => coneEt[r.cona] === e.id));
   if (et.length > 1) {
-    const i = await choose(`Zbirni PDF – ${tipNaziv(S.tip)}, ${fazaTxt}.\nKatere etaže?`, ['Vse etaže (' + list.length + ')', ...et.map(e => `${e.ime} (${list.filter(r => coneEt[r.cona] === e.id).length})`)]);
+    const i = await choose(`Izvozi – ${tipNaziv(S.tip)}, ${fazaTxt}.\nKatere etaže?`, ['Vse etaže (' + list.length + ')', ...et.map(e => `${e.ime} (${list.filter(r => coneEt[r.cona] === e.id).length})`)]);
     if (i == null) return;
     if (i > 0) list = list.filter(r => coneEt[r.cona] === et[i - 1].id);
   }
@@ -296,8 +296,20 @@ async function pdfZbirni() {
   }
   if (!list.length) return toast('Ni zaključenih pregledov.');
   list.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
+  const fmt = await choose(`Izvozi ${list.length} ${list.length === 1 ? 'seznam' : list.length === 2 ? 'seznama' : list.length < 5 ? 'sezname' : 'seznamov'}`, ['PDF', 'Word']); if (fmt == null) return;
   const etIme = list.every(r => coneEt[r.cona] === coneEt[list[0].cona]) && list.length < all.length ? etazaIme(coneEt[list[0].cona]) : '';
   const keep = S.preg, parts = [];
+  if (fmt === 1) {
+    try {
+      const naslov = 'ZBIRNI ZAPISNIK – ' + fazaTxt.toUpperCase();
+      const info = [['Projekt', P.nast.PROJEKT || P.ime], ['Kontrolni seznam', tipNaziv(S.tip)]].concat(etIme ? [['Etaža', etIme]] : []).concat([['Število zapisnikov', String(list.length)], ['Izdelano', fmtDate(today())]]);
+      const blob = await buildDocxZbirni(list, naslov, info);
+      loading(false);
+      await shareFile(blob, `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${faza === 'KONČNI' ? 'PRIM' : 'QAC'}_zbirni.docx`.replace(/[\\\/:*?"<>|]/g, '_'));
+    } catch (e) { console.error(e); toast(errMsg(e), 6000); }
+    finally { loading(false); S.preg = keep; }
+    return;
+  }
   try {
     for (let k = 0; k < list.length; k++) {
       S.preg = list[k]; loading(true, `Zbirni PDF ${k + 1}/${list.length}: ${list[k].cona} …`);

@@ -96,7 +96,7 @@ function renderPreg() {
     </div>
   </main>
   <div class="bar">${closed()
-    ? `<button class="btn" onclick="reopenPreg()">Odpri</button><button class="btn pri" onclick="pdfOnPhone()">PDF zapisnik</button>`
+    ? `<button class="btn" onclick="reopenPreg()">Odpri</button><button class="btn pri" onclick="izvoziSeznam()">Izvozi seznam</button>`
     : `<button class="btn pri" onclick="finishPreg()">✓ Zaključi</button>`}</div>`);
 }
 /* ================================================================ splošni komentarji
@@ -264,8 +264,8 @@ async function editKom(i) {
   savePreg();
 }
 async function pregMenu() {
-  const a = await choose(R().cona + ' – ' + VRSTA(R().vrsta), ['PDF zapisnik (shrani / pošlji)', 'Vsa opravila cone ' + R().cona, 'Izbriši pregled']);
-  if (a === 0) pdfOnPhone();
+  const a = await choose(R().cona + ' – ' + VRSTA(R().vrsta), ['Izvozi seznam', 'Vsa opravila cone ' + R().cona, 'Izbriši pregled']);
+  if (a === 0) izvoziSeznam();
   else if (a === 1) { await savePreg(true); renderOpravila(R().cona, 'preg'); }
   else if (a === 2) { await savePreg(true); return delPreg(R().id); }
 }

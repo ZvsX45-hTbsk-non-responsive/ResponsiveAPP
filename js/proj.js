@@ -233,7 +233,7 @@ async function renderSeznam() {
     <div class="sec">${L.length ? pregRows(L) : `<div class="empty">${tot ? 'Ni zadetkov.' : 'Še ni pregledov.'}</div>`}</div>
     ${tot ? `<div class="hint" style="text-align:center">${L.length}${L.length !== tot ? ' od ' + tot : ''} ${tot === 1 ? 'pregled' : tot === 2 ? 'pregleda' : tot < 5 ? 'pregledi' : 'pregledov'}</div>` : ''}
   </main>
-  <div class="bar"><button class="btn" onclick="renderStanje()">Stanje</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn" onclick="pdfZbirni()" style="flex:0 0 auto;padding-left:16px;padding-right:16px">PDF</button><button class="btn pri" onclick="S.novVrsta='${v}';renderNovi()">+ Nov ${v === 'KONČNI' ? 'PRIM' : 'QAC'}</button></div>`);
+  <div class="bar"><button class="btn" onclick="renderStanje()">Stanje</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn" onclick="pdfZbirni()">Izvozi</button><button class="btn pri" onclick="S.novVrsta='${v}';renderNovi()">+ Nov ${v === 'KONČNI' ? 'PRIM' : 'QAC'}</button></div>`);
 }
 async function sezFilter(key) {
   const f = S.sezF, P = S.proj;
