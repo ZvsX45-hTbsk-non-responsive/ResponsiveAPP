@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '4.8.0';
+const APP_VERSION = '4.8.1';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -198,31 +198,31 @@ function renderSettings() {
   <main>
     <div class="sec">
       <div class="lbl">Tvoje ime</div>
-      <div class="pad"><input type="text" id="cUser" value="${esc(CFG.user)}" placeholder="Ime Priimek"></div>
+      <div class="pad"><input type="text" id="cUser" value="${esc(CFG.user)}" placeholder="Ime Priimek" oninput="CFG.user=this.value.trim();saveCfg()"></div>
     </div>
     <div class="sec">
       <div class="lbl">Videz</div>
       <div class="seg">${[['auto', 'Samodejno'], ['light', 'Svetlo'], ['dark', 'Temno']].map(([t, n]) => `<button data-t="${t}" class="${(CFG.theme || 'auto') === t ? 'on' : ''}" onclick="setTheme('${t}')">${n}</button>`).join('')}</div>
     </div>
     <div class="sec">
-      <div class="li" onclick="storageInfo()"><div class="m"><b>Poraba prostora na telefonu</b><small>fotografije, tlorisi, pregledi</small></div><span class="chev">›</span></div>
+      <div class="lbl">Prostor na telefonu</div>
+      <div class="pad hint" id="stInfo" style="padding-top:0">…</div>
     </div>
-  </main>
-  <div class="bar"><button class="btn pri" onclick="saveSettings()">Shrani</button></div>`);
+    <div class="pad hint" style="text-align:center">Spremembe se shranijo same.</div>
+  </main>`);
+  storageText().then(t => { const el = $('#stInfo'); if (el) el.textContent = t; });
 }
-function readSettingsForm() {
-  CFG.user = $('#cUser').value.trim();
-  saveCfg();
-}
-function saveSettings() { readSettingsForm(); toast('Shranjeno.'); S.proj ? renderProj() : renderHome(); }
-async function storageInfo() {
-  let t = '';
-  if (navigator.storage && navigator.storage.estimate) {
-    const e = await navigator.storage.estimate();
-    t = `Uporabljeno ${(e.usage / 1048576).toFixed(1)} MB od ${(e.quota / 1048576).toFixed(0)} MB.`;
-  }
-  const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
-  await dialog(t + '\n' + (persisted ? 'Podatki so zaščiteni pred samodejnim brisanjem.' : 'Za varnost redno izvozi projekt (zip).'), { ok: 'Zapri' });
+async function storageText() {
+  let t = 'Podatka o porabi ta brskalnik ne pove.';
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const e = await navigator.storage.estimate();
+      t = `Uporabljeno ${(e.usage / 1048576).toFixed(1)} MB od ${(e.quota / 1048576).toFixed(0)} MB (fotografije, tlorisi, pregledi).`;
+    }
+    const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
+    t += ' ' + (persisted ? 'Podatki so zaščiteni pred samodejnim brisanjem.' : 'Za varnost redno izvozi projekt (zip).');
+  } catch (e) {}
+  return t;
 }
 
 window.addEventListener('load', boot);
