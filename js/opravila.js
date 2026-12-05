@@ -74,15 +74,30 @@ async function renderOpravila(cona, back) {
       <div class="row"><span class="k">Opravila</span><span class="v">${L.length} skupaj · ${cnt('Odprto')} odprtih · ${cnt('Ni odpravljeno')} ni odpravljenih · ${cnt('Odpravljeno')} odpravljenih</span></div>
     </div>
     <div class="sec">${L.length ? L.map(x => {
-      const it = { besedilo: stText(x.r, x.n.st) };
-      return `<div class="opr ${x.status === 'Odpravljeno' ? 'done' : ''}" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
-        <div class="ksk">${esc(stSklop(x.r, x.n.st))}</div>
-        <div class="oh"><b>${esc(stLabel(x.n.st))}</b><span class="ot">${esc(it.besedilo || '')}</span><span class="ost ${OPR_CLS[x.status]}">${x.status}</span></div>
-        ${x.n.opis ? `<div class="oo">${esc(x.n.opis)}</div>` : ''}
-        <div class="om">${[x.datum ? 'Ugotovljeno ' + fmtDate(x.datum) : '', x.n.foto.length ? x.n.foto.length + ' foto' : '', x.r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'].filter(Boolean).join(' · ')}</div>
+      const f = (x.n.foto || [])[0];
+      return `<div class="orow" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
+        <i class="odot ${OPR_CLS[x.status]}"></i>
+        <div class="ob"><b>${esc(x.n.oznaka || stLabel(x.n.st))}</b>
+          <div class="ot">${esc(x.n.st === SPL ? (x.n.opis || 'Splošno') : x.n.st + ' ' + stText(x.r, x.n.st) + ' – ' + stSklop(x.r, x.n.st))}</div>
+          <small>${esc([relDate(x.datum), x.status === 'Odprto' ? '' : x.status.toLowerCase()].filter(Boolean).join(' · '))}</small></div>
+        ${f ? `<span class="oth" data-img="${esc(f.a)}"></span>` : '<span class="oth none"></span>'}
       </div>`;
     }).join('') : '<div class="empty">Ta cona nima pomanjkljivosti.</div>'}</div>
   </main>`);
+  fillThumbs();
+}
+/* »danes«, »včeraj«, »pred 3 dnevi«, sicer datum */
+function relDate(iso) {
+  if (!iso) return '';
+  const d = Math.round((new Date(today() + 'T12:00:00') - new Date(String(iso).slice(0, 10) + 'T12:00:00')) / 864e5);
+  return d === 0 ? 'danes' : d === 1 ? 'včeraj' : d === 2 ? 'predvčerajšnjim' : d > 2 && d < 7 ? `pred ${d} dnevi` : fmtDate(iso);
+}
+/* sličice fotografij po izrisu (iz IndexedDB) */
+async function fillThumbs() {
+  for (const el of document.querySelectorAll('.oth[data-img]')) {
+    const src = await imgGet(el.dataset.img); if (!src || !el.isConnected) continue;
+    el.style.backgroundImage = `url("${src}")`; el.removeAttribute('data-img');
+  }
 }
 async function openOpravilo(rid, nid) {
   await openPreg(rid);

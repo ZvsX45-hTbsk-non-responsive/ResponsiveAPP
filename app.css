@@ -364,3 +364,19 @@ html.dark a { color:#9db8e8; }
 .tabs button .tc { font-weight:400; color:var(--mut); margin-left:2px; }
 .li.dim .m b { font-weight:500; color:var(--mut); }
 .li .m small:empty { display:none; }
+/* seznam opravil: pika · oznaka · točka · datum · sličica */
+.orow { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); cursor:pointer; }
+.orow:last-child { border-bottom:0; }
+.orow .odot { width:12px; height:12px; border-radius:50%; flex:none; align-self:flex-start; margin-top:5px; background:var(--opn); }
+.orow .odot.nok { background:var(--pnok); } .orow .odot.ok { background:var(--ok); }
+.orow .ob { flex:1; min-width:0; }
+.orow .ob b { font-size:17px; font-weight:600; letter-spacing:-.01em; }
+.orow .ot { color:var(--mut); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.orow small { color:var(--mut); font-size:12.5px; }
+.orow .oth { width:64px; height:64px; border-radius:10px; flex:none; background:var(--cf0efec) center/cover no-repeat; }
+.orow .oth.none { background:transparent; }
+/* pike na tlorisu: velike, polne */
+:root { --opn:#f5b014; --pnok:#ec5a24; }
+html.dark { --opn:#e9ad3c; --pnok:#e66a3c; }
+.opin { width:18px; height:18px; margin:-9px 0 0 -9px; border:0; box-shadow:0 1px 3px rgba(0,0,0,.35); }
+.stleg i.dotp { width:12px; height:12px; }

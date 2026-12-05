@@ -59,13 +59,13 @@ async function renderStanje(etazaId) {
     }
     pins.sort((a, b) => OPR_ORDER[b.st] - OPR_ORDER[a.st]);   /* rdeče na vrhu */
   }
-  const PIN = { 'Ni odpravljeno': 'var(--red)', 'Odprto': 'var(--acc)', 'Odpravljeno': 'var(--ok)' };
+  const PIN = { 'Ni odpravljeno': 'var(--pnok)', 'Odprto': 'var(--opn)', 'Odpravljeno': 'var(--ok)' };
   render(head(`<button onclick="renderProj('pregledi')">Nazaj</button>`, 'Stanje · ' + e.ime, '') + `
   <div class="tabs" style="border-top:0">${P.etaze.map(x => `<button class="${x.id === e.id ? 'on' : ''}" onclick="renderStanje('${esc(x.id)}')">${esc(x.ime)}</button>`).join('')}</div>
   <div class="tabs" style="border-top:0">${P.tipi.filter(t => P.cone.some(c => c.etaza === e.id && c.tip === t.tip)).map(t => `<button class="${t.tip === S.stTip ? 'on' : ''}" onclick="S.stTip='${esc(t.tip)}';renderStanje()">${esc(t.naziv)}</button>`).join('')}</div>
   <main>
     <div class="seg" style="padding-top:10px"><button class="${opr ? '' : 'on'}" onclick="S.stMode='cone';renderStanje()">Stanje con</button><button class="${opr ? 'on' : ''}" onclick="S.stMode='opr';renderStanje()">Opravila na tlorisu</button></div>
-    ${opr ? `<div class="stleg"><span><i class="dotp" style="background:var(--acc)"></i>odprto</span><span><i class="dotp" style="background:var(--red)"></i>ni odpravljeno</span><label style="margin-left:auto"><input type="checkbox" ${S.stDone ? 'checked' : ''} onchange="S.stDone=this.checked;renderStanje()"> odpravljena</label></div>`
+    ${opr ? `<div class="stleg"><span><i class="dotp" style="background:var(--opn)"></i>odprto</span><span><i class="dotp" style="background:var(--pnok)"></i>ni odpravljeno</span><label style="margin-left:auto"><input type="checkbox" ${S.stDone ? 'checked' : ''} onchange="S.stDone=this.checked;renderStanje()"> odpravljena</label></div>`
       : `<div class="stleg">${Object.keys(ST_COL).filter(k => cnt(k)).map(k => `<span><i style="background:${ST_COL[k]}"></i>${ST_TXT[k]} <b>${cnt(k)}</b></span>`).join('')}</div>`}
     <div class="zone" id="zone" style="max-height:none"><div class="in" style="width:100%">
       <img src="${src}">
