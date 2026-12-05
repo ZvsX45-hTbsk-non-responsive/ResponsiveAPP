@@ -443,7 +443,9 @@ function camShot() {
       <div class="cv"><video id="camV" playsinline autoplay muted style="max-width:100%;max-height:100%"></video></div>
       <div class="shut"><div class="camth" id="camTh"></div><button id="camS" aria-label="Fotografiraj"></button><span class="camn">${S.nap && S.nap.foto.length ? S.nap.foto.length : ''}</span></div>`;
     ov.style.display = 'flex';
-    if (S.nap && S.nap.foto.length) { const last = S.nap.foto[S.nap.foto.length - 1]; imgGet(last.a).then(src => { const t = $('#camTh'); if (t && src) t.innerHTML = `<img src="${src}">`; }); }
+    const fly = CAM && CAM.fly; if (CAM) CAM.fly = null;
+    if (fly) camFly(fly);
+    else if (S.nap && S.nap.foto.length) { const last = S.nap.foto[S.nap.foto.length - 1]; imgGet(last.a).then(src => { const t = $('#camTh'); if (t && src) t.innerHTML = `<img src="${src}">`; }); }
     const v = $('#camV'); v.srcObject = stream; try { await v.play(); } catch (e) {}
     $('#camX').onclick = () => { closeOv(); resolve(null); };
     $('#camS').onclick = () => {
@@ -454,6 +456,25 @@ function camShot() {
       resolve(c);
     };
   });
+}
+/* animacija: posnetek se iz celega zaslona pomanjša v sličico */
+function camFly(src) {
+  const cv = $('#ov .cv'), th = $('#camTh'); if (!cv || !th) return;
+  const a = cv.getBoundingClientRect();
+  const im = document.createElement('img');
+  im.src = src; im.className = 'camfly';
+  Object.assign(im.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+  document.body.appendChild(im);
+  const t = th.getBoundingClientRect();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const sx = t.width / a.width, sy = t.height / a.height;
+    im.style.transform = `translate(${t.left - a.left}px, ${t.top - a.top}px) scale(${sx}, ${sy})`;
+    im.style.borderRadius = (6 / Math.min(sx, sy)) + 'px';
+    im.style.opacity = '0.9';
+  }));
+  const done = () => { th.innerHTML = `<img src="${src}">`; th.classList.remove('pop'); void th.offsetWidth; th.classList.add('pop'); im.remove(); };
+  im.addEventListener('transitionend', done, { once: true });
+  setTimeout(() => { if (im.isConnected) done(); }, 800);
 }
 async function camFlow() {
   if (!S.nap) return;
@@ -468,6 +489,7 @@ async function camFlow() {
         const aId = res ? await imgPut(res.url) : origId;
         S.nap.foto.push({ a: aId, o: origId, s: res ? res.shapes : [] });
         refreshThumbs();
+        if (CAM) CAM.fly = res ? res.url : shot.toDataURL('image/jpeg', 0.8);
       }
       if (!AN.nextCam) break;
     }
