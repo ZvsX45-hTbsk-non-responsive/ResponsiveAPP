@@ -552,23 +552,29 @@ function signPerson(i) {
   document.body.appendChild(el); document.body.style.overflow = 'hidden';
   const c = $('#sigC'), g = c.getContext('2d'), K = S.sigK = 3;   /* 3 slikovne točke na točko zaslona */
   const pen = () => { g.lineWidth = 2.4 * K; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#111'; };
+  /* zasuk ureja CSS (@media orientation) v istem trenutku, ko telefon zasuka zaslon; tu le prilagodimo platno */
+  const mq = matchMedia('(orientation: portrait)');
   const layout = () => {
-    const W = window.innerWidth, H = window.innerHeight, rot = H > W;
-    el.classList.toggle('rot', rot);
-    el.style.width = (rot ? H : W) + 'px'; el.style.height = (rot ? W : H) + 'px'; el.style.left = rot ? W + 'px' : '0';
     const box = c.parentElement, w = box.clientWidth, h = box.clientHeight;
-    if (c.width === w * K && c.height === h * K) return;
+    if (!w || !h || (c.width === w * K && c.height === h * K)) return;
     let old = null;
     if (S.sigInk && c.width) { old = document.createElement('canvas'); old.width = c.width; old.height = c.height; old.getContext('2d').drawImage(c, 0, 0); }
     c.width = w * K; c.height = h * K; c.style.width = w + 'px'; c.style.height = h + 'px'; pen();
-    if (old) { const sc = Math.min(c.width / old.width, c.height / old.height); g.drawImage(old, 0, 0, old.width * sc, old.height * sc); }
+    /* risba ostane v isti velikosti, poravnana na črto podpisa (brez raztegovanja) */
+    if (old) g.drawImage(old, Math.round((c.width - old.width) / 2), Math.round(c.height * 0.74 - old.height * 0.74));
   };
-  S.sigLayout = () => setTimeout(layout, 120);
-  window.addEventListener('resize', S.sigLayout);
+  const turn = () => {
+    el.classList.add('fade');                       /* med zasukom zaslona miren bel zaslon */
+    clearTimeout(S.sigT);
+    requestAnimationFrame(() => { layout(); S.sigT = setTimeout(() => { layout(); el.classList.remove('fade'); }, 350); });
+  };
+  S.sigLayout = turn; S.sigMq = mq;
+  mq.addEventListener ? mq.addEventListener('change', turn) : mq.addListener(turn);
+  window.addEventListener('resize', turn);
   S.sigInk = false; layout();
   let last = null;
   const pt = ev => {
-    const rot = el.classList.contains('rot');
+    const rot = mq.matches;
     /* zasukano za 90° v smeri urinega kazalca: lokalno (u, v) → zaslon (W − v, u) */
     const u = rot ? ev.clientY : ev.clientX - el.getBoundingClientRect().left;
     const v = rot ? window.innerWidth - ev.clientX : ev.clientY;
@@ -592,7 +598,11 @@ function signPerson(i) {
 }
 function sigClose() {
   const el = $('#sigFs'); if (el) el.remove();
-  if (S.sigLayout) window.removeEventListener('resize', S.sigLayout), S.sigLayout = null;
+  if (S.sigLayout) {
+    window.removeEventListener('resize', S.sigLayout);
+    if (S.sigMq) S.sigMq.removeEventListener ? S.sigMq.removeEventListener('change', S.sigLayout) : S.sigMq.removeListener(S.sigLayout);
+    S.sigLayout = S.sigMq = null; clearTimeout(S.sigT);
+  }
   document.body.style.overflow = '';
 }
 function sigClear() { const c = $('#sigC'); if (!c) return; c.getContext('2d').clearRect(0, 0, c.width, c.height); S.sigInk = false; }

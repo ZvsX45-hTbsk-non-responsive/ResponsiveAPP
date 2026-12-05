@@ -312,9 +312,13 @@ header { padding-top:calc(env(safe-area-inset-top) + 28px) !important; }
 @media (min-width:700px) { .prow { grid-template-columns:200px 1fr auto; } }
 .bar .btn { white-space:nowrap; }
 /* podpis čez cel zaslon, vedno ležeče */
-#sigFs { position:fixed; top:0; left:0; z-index:80; background:#fff; display:flex; flex-direction:column; touch-action:none; -webkit-user-select:none; user-select:none;
-  padding:0 max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
-#sigFs.rot { transform-origin:0 0; transform:rotate(90deg); padding:0 24px 8px 50px; }
+#sigFs { position:fixed; top:0; left:0; width:100vw; height:100vh; height:100dvh; z-index:80; background:#fff; display:flex; flex-direction:column; touch-action:none; -webkit-user-select:none; user-select:none;
+  padding:0 max(44px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(44px, env(safe-area-inset-left)); transition:opacity .2s; }
+@media (orientation: portrait) {
+  #sigFs { width:100vh; width:100dvh; height:100vw; left:100vw; transform-origin:0 0; transform:rotate(90deg);
+    padding:0 max(44px, env(safe-area-inset-bottom)) 10px max(44px, env(safe-area-inset-top)); }
+}
+#sigFs.fade { opacity:0; transition:none; }
 #sigFs .sgt { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); flex:none; }
 #sigFs .sgt span { flex:1; text-align:center; font-size:14px; color:#555; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #sigFs .sgt .btn { padding:8px 12px; font-size:14px; white-space:nowrap; }
