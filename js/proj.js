@@ -57,8 +57,7 @@ async function renderProj(tab) {
       <div class="sec tree">
         <div class="tnode f nofold">${ICO.zip}<b>Uvoz in izvoz</b></div>
         ${nrow({ title: 'Izvozi projekt', sub: 'zadnji izvoz: ' + esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity)), on: 'exportZip()' })}
-        <label class="nrow fileb"><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this, S.proj.id)"><div class="nb"><b>Uvozi projekt</b><small>združi – obvelja zadnja sprememba</small></div></label>
-        <label class="nrow fileb"><input type="file" webkitdirectory multiple onchange="openFolderInput(this, S.proj.id)"><div class="nb"><b>Uvozi iz mape</b><small>združi – obvelja zadnja sprememba</small></div></label>
+        <label class="nrow fileb"><div class="nb"><b>Uvozi projekt</b><small>obvelja zadnja sprememba</small></div><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this, S.proj.id)"></label>
       </div>
       <div class="sec">
         <!--prostor-->
@@ -391,4 +390,14 @@ async function lpCona(id) {
   const a = await choose('Cona ' + c.ime, ['Opravila cone', 'Izbriši cono …']);
   if (a === 0) return renderOpravila(c.ime, 'cone');
   if (a === 1) return delCona(id);
+}
+
+/* uvozi projekt: izbira zip ali mapa (vnos datoteke mora biti v istem dotiku, zato sta izbiri oznaki z vnosom) */
+function uvoziProjekt(id) {
+  const d = $('#dlg'), a = id ? `, '${id}'` : '';
+  d.innerHTML = `<div class="box"><div class="q">Uvozi projekt</div>
+    <label class="btn full fileb" style="margin-top:6px">Zip datoteka<input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="$('#dlg').style.display='none';openZipInput(this${a})"></label>
+    <label class="btn full fileb" style="margin-top:6px">Mapa<input type="file" webkitdirectory multiple onchange="$('#dlg').style.display='none';openFolderInput(this${a})"></label>
+    <div class="b"><button class="btn" onclick="$('#dlg').style.display='none'">Prekliči</button></div></div>`;
+  d.style.display = 'flex';
 }

@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '5.8.0';
+const APP_VERSION = '5.8.1';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -142,7 +142,6 @@ function renderHome() {
       : '<div class="empty">Ni še projektov.</div>'}</div>
     <div class="sec">
       <label class="nrow fileb">${ICO.zip}<div class="nb"><b>Uvozi projekt</b></div><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this)"></label>
-      <label class="nrow fileb">${ICO.folder}<div class="nb"><b>Uvozi iz mape</b></div><input type="file" webkitdirectory multiple onchange="openFolderInput(this)"></label>
     </div>
     <div class="status">Podatki so samo na tej napravi · verzija ${APP_VERSION}</div>
   </main>
