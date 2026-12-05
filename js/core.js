@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '5.6.2';
+const APP_VERSION = '5.7.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -139,10 +139,10 @@ function renderHome() {
   render(head(`<span style="min-width:44px"></span>`, 'Projekti', `<button class="r gear" onclick="renderSettings()" aria-label="Nastavitve">${GEAR}</button>`) + `
   <main>
     <div class="sec" style="margin-top:6px">${S.projects.length ? S.projects.map(p => lp(nrow({ ico: 'proj', title: esc(p.ime), sub: `${p.etaze.length} tlorisov · ${p.cone.length} con · ${p.predloge.length} predlog`, on: `openProject('${esc(p.id)}')` }), `lpProjekt('${esc(p.id)}')`)).join('')
-      : '<div class="empty">Ni še projektov.<br>Odpri projekt (zip ali mapo) ali ustvari novega.</div>'}</div>
+      : '<div class="empty">Ni še projektov.</div>'}</div>
     <div class="sec">
-      <label class="nrow fileb">${ICO.zip}<div class="nb"><b>Odpri projekt (zip)</b><small>če projekt že obstaja, ga lahko združiš</small></div><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this)"></label>
-      <label class="nrow fileb">${ICO.folder}<div class="nb"><b>Odpri iz mape</b><small>Projekt.xlsx, Tlorisi, Predloge, Cone, Pregledi</small></div><input type="file" webkitdirectory multiple onchange="openFolderInput(this)"></label>
+      <label class="nrow fileb">${ICO.zip}<div class="nb"><b>Uvozi projekt</b></div><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this)"></label>
+      <label class="nrow fileb">${ICO.folder}<div class="nb"><b>Uvozi iz mape</b></div><input type="file" webkitdirectory multiple onchange="openFolderInput(this)"></label>
     </div>
     <div class="status">Podatki so samo na tej napravi · verzija ${APP_VERSION}</div>
   </main>

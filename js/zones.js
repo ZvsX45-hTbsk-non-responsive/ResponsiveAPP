@@ -40,7 +40,7 @@ async function importPlan(buf, fileName, mime, quiet, replaceId) {
       } catch (e) {}
       let pages = [1];
       if (replaceId && doc.numPages > 1) {
-        const n = parseInt(await ask(`PDF ima ${doc.numPages} strani. Katera stran je nov načrt (1–${doc.numPages})?`, '1'), 10);
+        const n = parseInt(await ask(`PDF ima ${doc.numPages} strani. Katera stran je nov tloris (1–${doc.numPages})?`, '1'), 10);
         if (!(n >= 1 && n <= doc.numPages)) return 0; pages = [n];
       } else if (doc.numPages > 1 && quiet) pages = Array.from({ length: doc.numPages }, (_, i) => i + 1);
       else if (doc.numPages > 1) {
@@ -96,13 +96,13 @@ async function replacePlan(id, dataUrl) {
   const cone = P.cone.filter(c => c.etaza === id);
   await run(async () => { for (const c of cone) { loading(true, 'Izrezujem ' + c.ime + ' …'); c.crop = await makeCrop(c); } }, 'Izrezujem cone …');
   await saveProj();
-  toast(Math.abs(r0 - r1) / r0 > 0.03 ? 'Načrt posodobljen. Razmerje strani je drugačno – preveri, ali se cone še ujemajo.' : 'Načrt posodobljen' + (cone.length ? ` – ${cone.length} con ostalo na mestu.` : '.'), 5000);
+  toast(Math.abs(r0 - r1) / r0 > 0.03 ? 'Tloris posodobljen. Razmerje strani je drugačno – preveri cone.' : 'Tloris posodobljen.', 5000);
 }
 async function onPlanReplace(input, id) {
   const f = input.files && input.files[0]; input.value = '';
   if (!f) return;
   const e = S.proj.etaze.find(x => x.id === id), n = S.proj.cone.filter(c => c.etaza === id).length;
-  if (n && !await sure(`Zamenjam načrt »${e.ime}« z datoteko ${f.name}?\n\n${n} con ostane na istih mestih. Če se je načrt premaknil ali spremenil obseg, jih po potrebi popravi.`, 'Posodobi')) return;
+  if (n && !await sure(`Zamenjam tloris »${e.ime}« z ${f.name}?\n\nCone (${n}) ostanejo na istih mestih.`, 'Posodobi')) return;
   if (await importPlan(await f.arrayBuffer(), f.name, f.type, true, id)) openEtaza(id);
 }
 
@@ -143,11 +143,11 @@ function renderEtaza() {
     </div></div></div>
     <div class="sec">
       ${nrow({ ico: 'edit', title: 'Preimenuj tloris', sub: esc(e.ime), on: `renameEtaza('${esc(e.id)}')` })}
-      <label class="nrow fileb">${ICO.plan}<div class="nb"><b>Posodobi načrt</b><small>nov PDF ali slika – cone ostanejo${e.posodobljen ? ' · posodobljen ' + esc(fmtDate(e.posodobljen)) : ''}</small></div><input type="file" accept="application/pdf,image/*" onchange="onPlanReplace(this,'${esc(e.id)}')"></label>
-      ${nrow({ ico: 'folder', title: 'Kopiraj cone na druge etaže', on: 'renderCopyZones()' })}
+      <label class="nrow fileb">${ICO.plan}<div class="nb"><b>Posodobi tloris</b><small>PDF ali slika · cone ostanejo${e.posodobljen ? ' · posodobljen ' + esc(fmtDate(e.posodobljen)) : ''}</small></div><input type="file" accept="application/pdf,image/*" onchange="onPlanReplace(this,'${esc(e.id)}')"></label>
+      ${nrow({ ico: 'folder', title: 'Kopiraj cone na druge tlorise', on: 'renderCopyZones()' })}
     </div>
     <div class="sec">${S.proj.cone.filter(c => c.etaza === e.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true })).map(c => `
-      ${lp(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip)].filter(Boolean).join(' · ')), on: `zoneMenu('${esc(c.id)}')` }), `lpCona('${esc(c.id)}')`)}`).join('') || '<div class="empty">Na tej etaži še ni con.</div>'}</div>
+      ${lp(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip)].filter(Boolean).join(' · ')), on: `zoneMenu('${esc(c.id)}')` }), `lpCona('${esc(c.id)}')`)}`).join('') || '<div class="empty">Še ni con.</div>'}</div>
   </main>
   ${Z.mode === 'move' ? `<div class="bar"><button class="btn" onclick="zMoveDone(false)">Prekliči</button><button class="btn pri" onclick="zMoveDone(true)">✓ Končaj premik</button></div>` : ''}
   ${Z.mode === 'poly' ? `<div class="bar"><button class="btn" onclick="Z.pts.pop();zDraw()">↶ Točka</button><button class="btn pri" onclick="zPolyDone()">✓ Zaključi lik</button></div>` : ''}`);
@@ -155,10 +155,10 @@ function renderEtaza() {
   zBind();
 }
 function zHint() {
-  return Z.mode === 'pan' ? 'Tapni na cono za urejanje. Za novo cono izberi Pravokotnik ali Večkotnik.'
+  return Z.mode === 'pan' ? 'Tapni cono za urejanje ali izberi Pravokotnik / Večkotnik.'
     : Z.mode === 'move' ? 'Povleci s prstom kjerkoli po tlorisu, da premakneš cono ' + ((S.proj.cone.find(c => c.id === Z.moveId) || {}).ime || '') + '.'
-    : Z.mode === 'rect' ? 'Povleci s prstom čez cono (od kota do kota).'
-    : 'Tapaj oglišča cone, nato pritisni »Zaključi lik«.';
+    : Z.mode === 'rect' ? 'Povleci od kota do kota.'
+    : 'Tapaj oglišča, nato »Zaključi lik«.';
 }
 function zMode(m) { Z.mode = m; Z.pts = []; Z.cur = null; if (m === 'pan') Z.redraw = null; renderEtaza(); }
 function zZoom(d) { const el = $('#zone'); if (el) zoomZone(el, (S.zoom || 1) * (d > 0 ? 1.5 : 1 / 1.5)); }
@@ -279,7 +279,7 @@ async function zoneMenu(id) {
 }
 
 async function etazaMenu() {
-  const a = await choose(Z.e.ime, ['Kopiraj cone na druge etaže', 'Preimenuj tloris', 'Izbriši tloris in njegove cone …']);
+  const a = await choose(Z.e.ime, ['Kopiraj cone na druge tlorise', 'Preimenuj tloris', 'Izbriši tloris …']);
   if (a === 0) return renderCopyZones();
   if (a === 1) return renameEtaza(Z.e.id);
   if (a === 2) return delEtaza(Z.e.id);
@@ -355,7 +355,7 @@ function applyRepl(name, pairs) {
 function renderCopyZones() {
   const src = Z.e, P = S.proj;
   const zs = P.cone.filter(c => c.etaza === src.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true }));
-  if (!zs.length) return toast('Na tej etaži še ni con.');
+  if (!zs.length) return toast('Še ni con.');
   const others = P.etaze.filter(e => e.id !== src.id);
   if (!others.length) return toast('Najprej naloži tlorise ostalih etaž.');
   render(head(`<button onclick="renderEtaza()">Prekliči</button>`, 'Kopiraj cone') + `

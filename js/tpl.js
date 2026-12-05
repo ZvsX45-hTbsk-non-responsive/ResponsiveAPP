@@ -34,11 +34,31 @@ function renderTpl() {
     </div>`).join('')}
     <div class="sec">
       ${nrow({ ico: 'folder', title: '+ Nov sklop', on: 'addSklop()' })}
-      ${nrow({ ico: 'xls', title: 'Izvozi v Excel', sub: 'predlogo lahko urejaš v Excelu in jo uvoziš nazaj', on: "exportTpl('phone')" })}
+      ${nrow({ ico: 'xls', title: 'Izvozi predlogo', on: "exportTpl('phone')" })}
+      <label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi predlogo</b><small>zamenja točke te predloge</small></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importIntoTpl(this)"></label>
+      ${''}
       ${T.isNew ? '' : nrow({ ico: 'list', title: 'Kopiraj predlogo', on: 'copyTpl()' }) + nrow({ title: '<span style="color:var(--red)">Izbriši predlogo</span>', on: 'delTpl()' })}
     </div>
   </main>
   <div class="bar"><button class="btn pri" onclick="saveTpl()">Shrani predlogo</button></div>`);
+}
+/* izvozi vse predloge (vsaka svoj Excel) */
+async function exportAllTpl() {
+  const P = S.proj; if (!P.predloge.length) return toast('Ni predlog.');
+  const L = await run(async () => { const o = []; for (const t of P.predloge) o.push({ name: xlsxName(t), blob: b64ToBlob(await tplToXlsx(t), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') }); return o; }, 'Pripravljam …');
+  await shareFiles(L, `Predloge (${L.length}) so pripravljene.`);
+}
+/* uvozi Excel v predlogo, ki jo urejaš (do »Shrani« lahko prekličeš) */
+async function importIntoTpl(input) {
+  const f = input.files && input.files[0]; input.value = '';
+  if (!f) return;
+  try {
+    const t = rowsToTpl(await xlsxRows(await f.arrayBuffer()));
+    if (!t.postavke.length) return toast('V Excelu ni nobene točke.');
+    if (!await sure(`Zamenjam točke predloge s ${t.postavke.length} točkami iz ${f.name}?\n\nDokler ne shraniš, lahko prekličeš.`, 'Zamenjaj')) return;
+    T.postavke = t.postavke; if (t.uvod) T.uvod = t.uvod; if (t.tip && S.proj.tipi.some(x => x.tip === t.tip)) T.tip = t.tip;
+    renderTpl(); toast('Točke uvožene – shrani predlogo.', 3000);
+  } catch (e) { toast('Uvoz ni uspel: ' + errMsg(e), 6000); }
 }
 async function tplField(k) {
   if (k === 'naziv') { const v = await ask('Naziv predloge', T.naziv); if (v != null) T.naziv = v.trim(); }

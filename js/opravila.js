@@ -65,9 +65,9 @@ async function renderOpravilaVse() {
     <div class="fchips"><button class="fchip${S.oprOdpr ? ' on' : ''}" onclick="S.oprOdpr=!S.oprOdpr;renderOpravilaVse()">Samo z odprtimi${S.oprOdpr ? ' ✕' : ''}</button><span class="fsum">${tot} odprtih skupaj</span></div>
     <div class="sec tree${q ? " flat" : ""}">${sorted.length ? (q ? sorted.map(crow).join('') : et.map(x => { const k = 'o' + x.e.id, open = S.fold[k] !== false;
       return `<div class="tnode f" onclick="S.fold['${k}']=${open ? 'false' : 'true'};renderOpravilaVse()"><span class="tw">${open ? '⌄' : '›'}</span>${ICO.folder}<b>${esc(x.e.ime)}</b><span class="tc">${x.L.reduce((a, c) => a + rows[c].open + rows[c].nok, 0) || ''}</span></div>` + (open ? x.L.map(crow).join('') : ''); }).join('') + brez.map(crow).join(''))
-      : `<div class="empty">${Object.keys(rows).length ? 'Ni odprtih opravil.' : 'Ni še nobenih pomanjkljivosti.'}</div>`}</div>
+      : `<div class="empty">${Object.keys(rows).length ? 'Ni odprtih opravil.' : 'Ni opravil.'}</div>`}</div>
   </main>
-  <div class="bar"><button class="btn" onclick="exportOpravila(true)">Excel – odprta</button><button class="btn" onclick="exportOpravila(false)">Excel – vsa</button></div>`);
+  <div class="bar"><button class="btn" onclick="exportOpravila(true)">Izvozi odprta</button><button class="btn" onclick="exportOpravila(false)">Izvozi vsa</button></div>`);
 }
 
 /* opravila ene cone */
@@ -95,7 +95,7 @@ async function renderOpravila(cona, back) {
         ${f ? `<span class="oth" data-img="${esc(f.a)}"></span>` : '<span class="oth none"></span>'}
       </div>`;
       return odg || x.r.stanje === 'Zaključeno' ? html : swipe(html, [['Izbriši', `delOpr('${esc(x.r.id)}','${esc(x.n.id)}')`, 'del']]);
-    }).join('') : '<div class="empty">Ta cona nima pomanjkljivosti.</div>'}</div>
+    }).join('') : '<div class="empty">Ni opravil.</div>'}</div>
   </main>`);
   fillThumbs();
 }

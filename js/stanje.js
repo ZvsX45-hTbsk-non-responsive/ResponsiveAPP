@@ -10,12 +10,12 @@ const agoTxt = ms => ms === Infinity ? 'še nikoli' : ms < 3600e3 ? 'pred manj k
 async function backupBanner(P) {
   const b = await backupInfo(P);
   if (!b.need) return '';
-  return `<div class="bkp2" onclick="exportZip()"><span>Varnostna kopija: zadnji izvoz ${agoTxt(b.age)}${b.dirty ? ' · ' + b.dirty + ' sprememb' : ''}</span><b>Izvozi zip</b></div>`;
+  return `<div class="bkp2" onclick="exportZip()"><span>Varnostna kopija: zadnji izvoz ${agoTxt(b.age)}${b.dirty ? ' · ' + b.dirty + ' sprememb' : ''}</span><b>Izvozi</b></div>`;
 }
 async function askBackupAfterFinish() {
   const P = S.proj, b = await backupInfo(P);
   if (b.age < 2 * 3600e3) return;
-  if (await sure(`Pregled je zaključen.\n\nShranim varnostno kopijo projekta (zip)? Zadnji izvoz: ${agoTxt(b.age)}.\nShrani jo npr. v iCloud ali na Drive.`, 'Izvozi zip')) exportZip();
+  if (await sure(`Pregled je zaključen.\n\nShranim varnostno kopijo projekta (zip)? Zadnji izvoz: ${agoTxt(b.age)}.\nShrani jo npr. v iCloud ali na Drive.`, 'Izvozi')) exportZip();
 }
 
 /* ================================================================ 3) tloris stanja
@@ -76,8 +76,8 @@ async function renderStanje(etazaId) {
       ${opr ? pins.map(p => `<i class="opin" style="left:${p.x * 100}%;top:${p.y * 100}%;background:${PIN[p.st]}" onclick="openOpravilo('${esc(p.rid)}','${esc(p.nid)}')"></i>`).join('')
         : zs.map(c => { const [x, y] = cen(c), s = st[c.ime]; return `<div class="stlab" style="left:${x * 100}%;top:${y * 100}%;border-color:${ST_COL[s.s]}" onclick="stanjeCona('${esc(c.ime)}')">${esc(c.ime)}${s.open ? `<em>${s.open}</em>` : ''}</div>`; }).join('')}
     </div></div>
-    ${zs.length ? '' : '<div class="empty">Na tej etaži ni con tega tipa.</div>'}
-    <div class="hint">${opr ? (pins.length ? 'Tapni piko, da odpreš opravilo.' : 'Na tej etaži ni odprtih opravil.') + (brez ? ` ${brez} opravil nima lokacije (glej seznam Opravila).` : '') : 'Tapni cono za njene preglede in opravila.'}</div>
+    ${zs.length ? '' : '<div class="empty">Ni con tega tipa.</div>'}
+    <div class="hint">${opr ? (pins.length ? 'Tapni piko, da odpreš opravilo.' : 'Ni odprtih opravil.') + (brez ? ` ${brez} brez lokacije.` : '') : 'Tapni cono za njene preglede in opravila.'}</div>
   </main>`);
   const img = $('#zone img'); const fit = () => stanjeFit(zs, e); if (img.complete) fit(); else img.onload = fit;
 }

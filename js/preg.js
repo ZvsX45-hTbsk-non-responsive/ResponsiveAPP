@@ -304,7 +304,7 @@ function zoneHtml(cur, editable) {
       <button class="btn mini" onclick="pZoom(-1)">−</button><button class="btn mini" onclick="pZoom(1)">+</button></div>
     <div class="zone" id="pzone"><div class="in" style="width:${S.zoom * 100}%">
       <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)"' : ''} draggable="false">${pins}${mine}</div></div>
-    ${editable ? '<div class="hint" style="padding:6px 0">Tapni na tloris, kjer je pomanjkljivost.</div>' : ''}`;
+    ${editable ? '<div class="hint" style="padding:6px 0">Tapni mesto pomanjkljivosti.</div>' : ''}`;
 }
 function pZoom(d) { const el = $('#pzone'); if (el) zoomZone(el, (S.zoom || 1) * (d > 0 ? 1.5 : 1 / 1.5)); }
 function placePin(e) {
