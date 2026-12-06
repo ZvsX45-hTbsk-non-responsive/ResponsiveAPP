@@ -2,7 +2,7 @@
 /* ================================================================ PDF zapisnik neposredno na telefonu
    Strani rišemo na platno (A4, 180 dpi) in jih kot JPEG zložimo v PDF – brez knjižnic in brez interneta. */
 const PG = { W: 1488, H: 2105, M: 99, PX: 2.5 };          /* 1 pt = 2.5 px pri 180 dpi */
-const FONT = '-apple-system, "Helvetica Neue", Arial, sans-serif';
+const FONT = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';   /* ozka, formalna pisava; kjer Arial Narrow ni, ožimo z fontStretch */
 
 function pdfDoc() {
   const D = { pages: [], ov: [], c: null, g: null, y: 0 };
@@ -15,7 +15,7 @@ function pdfDoc() {
   /* slika v polni ločljivosti kot samostojen objekt v PDF (ne vrisana v stran) */
   D.overlay = (src, x, y, w, h) => { D.ov[D.ov.length - 1].push({ src, x, y, w, h }); };
   D.need = h => { if (D.y + h > PG.H - PG.M - 30) { D.newPage(); return true; } return false; };
-  D.font = (pt, bold) => { D.g.font = `${bold ? 'bold ' : ''}${Math.round(pt * PG.PX)}px ${FONT}`; return pt * PG.PX; };
+  D.font = (pt, bold) => { D.g.font = `${bold ? 'bold ' : ''}${Math.round(pt * PG.PX)}px ${FONT}`; try { D.g.fontStretch = 'condensed'; } catch (e) {} return pt * PG.PX; };
   D.wrap = (text, w) => {
     const out = [];
     String(text == null ? '' : text).split('\n').forEach(par => {
@@ -48,12 +48,12 @@ function pdfH(D, text, pt) {
   const fs = D.font(pt || 10.5, true);
   D.need(fs * 3);
   D.y += fs * 0.6;
-  D.g.fillStyle = '#222'; D.g.fillText(text, PG.M, D.y); D.y += fs * 1.3;
-  D.g.fillStyle = '#555'; D.g.fillRect(PG.M, D.y, PG.W - 2 * PG.M, 1.5); D.y += fs * 0.5;
+  D.g.fillStyle = '#111'; D.g.fillText(text, PG.M, D.y); D.y += fs * 1.35;
+  D.g.fillStyle = '#111'; D.g.fillRect(PG.M, D.y, PG.W - 2 * PG.M, 2); D.y += fs * 0.6;
 }
 function pdfCheck(D, x, y, s, on, col) {
-  const g = D.g; g.lineWidth = 2.5; g.strokeStyle = on ? col : '#888'; g.strokeRect(x, y, s, s);
-  if (on) { g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.moveTo(x + s * 0.2, y + s * 0.55); g.lineTo(x + s * 0.42, y + s * 0.78); g.lineTo(x + s * 0.82, y + s * 0.25); g.stroke(); }
+  const g = D.g; g.lineWidth = 1.5; g.strokeStyle = on ? col : '#9a9a9a'; g.strokeRect(x, y, s, s);
+  if (on) { g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(x + s * 0.2, y + s * 0.55); g.lineTo(x + s * 0.42, y + s * 0.78); g.lineTo(x + s * 0.82, y + s * 0.25); g.stroke(); }
 }
 /* tabela: cols = [{w (delež), label, align, check}], rows = [{cells:[], fill, bold, span}] */
 function pdfTable(D, cols, rows, opt) {
@@ -66,14 +66,16 @@ function pdfTable(D, cols, rows, opt) {
     if (o.span) { lines = [D.wrap(cells[0], W - 2 * pad)]; h = Math.max(lines[0].length * lh, lh) + 2 * pad; }
     else { lines = cells.map((t, i) => cols[i].check && !o.isHead ? [''] : D.wrap(t, ws[i] - 2 * pad)); h = Math.max(...lines.map(l => l.length), 1) * lh + 2 * pad; }
     if (o.minH) h = Math.max(h, o.minH);
-    if (D.need(h) && !o.isHead && opt.head) { drawRow(cols.map(c => c.label), { fill: '#f0f0f0', bold: true, isHead: true }); D.font(fsPt, o.bold); }
+    if (D.need(h) && !o.isHead && opt.head) { drawRow(cols.map(c => c.label), { bold: true, isHead: true }); D.font(fsPt, o.bold); }
     const y = D.y;
-    if (o.fill) { g().fillStyle = o.fill; g().fillRect(PG.M, y, W, h); }
-    g().strokeStyle = '#b5b5b5'; g().lineWidth = 2;
+    /* minimalistično: brez barvnih polj in navpičnih črt – le vodoravne ločnice */
+    const rule = (yy, w, c) => { g().fillStyle = c; g().fillRect(PG.M, yy, W, w); };
+    if (o.isHead) rule(y + h - 2, 2, '#111');
+    else if (o.span) rule(y + h - 1.5, 1.5, '#555');
+    else rule(y + h - 1, 1, '#cfcfcf');
     let x = PG.M;
-    if (o.span) { g().strokeRect(PG.M, y, W, h); g().fillStyle = '#222'; D.font(fsPt, true); lines[0].forEach((l, k) => g().fillText(l, PG.M + pad, y + pad + k * lh)); }
+    if (o.span) { g().fillStyle = '#111'; D.font(fsPt, true); lines[0].forEach((l, k) => g().fillText(l, PG.M, y + pad + k * lh)); }
     else cells.forEach((t, i) => {
-      g().strokeStyle = '#b5b5b5'; g().lineWidth = 2; g().strokeRect(x, y, ws[i], h);
       if (o.imgs && o.imgs[i]) {
         const im = o.imgs[i], sc = Math.min((ws[i] - 2 * pad) / im.naturalWidth, (h - 2 * pad) / im.naturalHeight);
         const iw = im.naturalWidth * sc, ih = im.naturalHeight * sc, ix = x + pad, iy = y + (h - ih) / 2;
@@ -82,10 +84,10 @@ function pdfTable(D, cols, rows, opt) {
       } else if (cols[i].check && !o.isHead) {
         const s = fs * 1.05; pdfCheck(D, x + ws[i] / 2 - s / 2, y + pad, s, !!t, '#222');
       } else {
-        D.font(fsPt, o.bold || (o.isHead)); g().fillStyle = '#222';
+        D.font(fsPt, o.bold || (o.isHead)); g().fillStyle = o.isHead ? '#555' : '#222';
         lines[i].forEach((l, k) => {
           const tw = g().measureText(l).width;
-          const tx = (cols[i].align === 'center' || (o.isHead && cols[i].check)) ? x + (ws[i] - tw) / 2 : x + pad;
+          const tx = (cols[i].align === 'center' || (o.isHead && cols[i].check)) ? x + (ws[i] - tw) / 2 : x + (i ? pad : 0);
           g().fillText(l, tx, y + pad + k * lh);
         });
       }
@@ -93,7 +95,7 @@ function pdfTable(D, cols, rows, opt) {
     });
     D.y += h;
   };
-  if (opt.head) drawRow(cols.map(c => c.label), { fill: '#f0f0f0', bold: true, isHead: true });
+  if (opt.head) drawRow(cols.map(c => c.label), { bold: true, isHead: true });
   rows.forEach(r => drawRow(r.cells, r));
   D.y += 14;
 }
@@ -103,7 +105,6 @@ async function pdfImage(D, src, maxW, maxH, x) {
   const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
   D.need(h);
   D.overlay(src, x == null ? PG.M : x, D.y, w, h);
-  D.g.strokeStyle = '#ccc'; D.g.lineWidth = 2; D.g.strokeRect(x == null ? PG.M : x, D.y, w, h);
   return { w, h };
 }
 
@@ -173,7 +174,7 @@ async function pdfPages(r) {
   pdfH(D, 'Točke pregleda');
   const rows = []; let sk = null;
   r.predloga.postavke.forEach(it => {
-    if (it.sklop !== sk) { sk = it.sklop; rows.push({ cells: [sk], span: true, fill: '#f3f3f3' }); }
+    if (it.sklop !== sk) { sk = it.sklop; rows.push({ cells: [sk], span: true }); }
     const a = r.odg[it.st] || {};
     const op = r.opombe.filter(n => n.st === it.st).map(n => n.oznaka).join(', ');
     rows.push({ cells: [it.st, it.besedilo, a.o && !isNok(a.o) ? 1 : '', isNok(a.o) ? 1 : '', [op, a.k || ''].filter(Boolean).join(' – ')] });
@@ -210,12 +211,11 @@ async function pdfPages(r) {
     const tl = D.wrap(title, W - badgeW - 60), hh = Math.max(tl.length * fsT * 1.3, fsT * 1.3) + 28;
     D.need(hh + 220);
     const y0 = D.y;
-    D.g.fillStyle = bg; D.g.fillRect(PG.M, y0, W, hh);
-    D.g.strokeStyle = '#bbb'; D.g.lineWidth = 1.5; D.g.strokeRect(PG.M, y0, W, hh);
+    D.g.fillStyle = '#9a9a9a'; D.g.fillRect(PG.M, y0, W, 1);
     /* oznaka */
-    D.font(12, true); D.g.fillStyle = col; D.g.fillText(n.oznaka, PG.M + 24, y0 + 14);
+    D.font(12, true); D.g.fillStyle = col; D.g.fillText(n.oznaka, PG.M, y0 + 14);
     D.font(10.5, true); D.g.fillStyle = '#222';
-    tl.forEach((l, k) => D.g.fillText(l, PG.M + 24 + badgeW, y0 + 15 + k * fsT * 1.3));
+    tl.forEach((l, k) => D.g.fillText(l, PG.M + badgeW, y0 + 15 + k * fsT * 1.3));
     D.y = y0 + hh + 12;
     /* podatki */
     const meta = [['Ugotovljeno', n.datum ? fmtDate(n.datum) : ''], ]
@@ -245,13 +245,12 @@ async function pdfPages(r) {
         const sc = Math.min(c3 / im.naturalWidth, h3 / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc;
         const x = PG.M + i * (c3 + g3);
         D.overlay(row[i].src, x, D.y, w, h);
-        D.g.strokeStyle = '#ddd'; D.g.lineWidth = 2; D.g.strokeRect(x, D.y, w, h);
         D.font(8); D.g.fillStyle = '#777'; D.g.fillText(row[i].cap, x, D.y + h + 7);
       });
       D.y += rh;
     }
     /* ločnica */
-    D.y += 8; D.g.fillStyle = '#e0e0e0'; D.g.fillRect(PG.M, D.y, W, 2); D.y += 30;
+    D.y += 36;
   }
   pdfText(D, `Pregled izvedel: ${r.avtor || CFG.user || ''}${r.zakljucil ? ' · zaključil: ' + r.zakljucil : ''} · izdelano z aplikacijo QI pregledi`, { pt: 8, color: '#666' });
 
