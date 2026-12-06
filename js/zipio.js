@@ -165,12 +165,14 @@ async function importDef(def, ents, target) {
     const P = await run(() => buildProjectFromDef(def, getPlan, { ts: def.ts || {}, dirty: false }), 'Uvažam projekt …');
     await DB.put('proj', P.id, P);
     const res = await run(() => applyRemotePregs(P, pregs), 'Uvažam preglede …');
+    await skomApplyProject(P);
     await loadProjects();
     await dialog(`Projekt »${P.ime}« je na tej napravi.\n\n• etaž: ${P.etaze.length}\n• con: ${P.cone.length}\n• predlog: ${P.predloge.length}\n• pregledov: ${res.nNew}`, { ok: 'V redu' });
     return openProject(P.id, P.cone.length ? 'pregledi' : 'tlorisi');
   }
   const st = await run(() => mergeProjDef(L, def, getPlan), 'Združujem projekt …');
   const res = await run(() => applyRemotePregs(L, pregs), 'Združujem preglede …');
+  await skomApplyProject(await DB.get('proj', L.id) || L);
   await loadProjects();
   const ch = st.n + res.nNew + res.nUpd;
   await dialog(ch ? `Projekt »${L.ime}« združen. Obveljale so zadnje spremembe.\n\n• spremembe projekta (etaže, cone, predloge): ${st.n}\n• pregledov novih: ${res.nNew}\n• pregledov posodobljenih: ${res.nUpd}`
