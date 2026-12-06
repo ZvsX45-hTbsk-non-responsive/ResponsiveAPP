@@ -745,7 +745,7 @@ function annotate(baseCanvas, shapes, more) {
     Object.assign(AN, { shapes: shapes || [], cur: null, base: baseCanvas, res: resolve, more: more === 'cam' ? 'cam' : !!more });
     const ov = $('#ov');
     const tb = (t, l, title) => `<button data-t="${t}" class="${AN.tool === t ? 'on' : ''}" onclick="anTool('${t}')" title="${title}">${l}</button>`;
-    ov.innerHTML = `<div class="top"><button onclick="anCancel()">✕ Prekliči</button><span style="opacity:.8">Označi pomanjkljivost</span><button onclick="anSave()"><b>Shrani</b></button></div>
+    ov.innerHTML = `<div class="top"><button onclick="anCancel()">Zavrzi</button><span style="opacity:.8">Označi pomanjkljivost</span><button onclick="anSave()"><b>Uporabi</b></button></div>
       <div class="cv"><canvas id="anc"></canvas></div>
       <div class="cols">${COLS.map(c => `<button style="background:${c}" class="${AN.col === c ? 'on' : ''}" onclick="anCol('${c}',this)"></button>`).join('')}</div>
       <div class="tools">${tb('arrow', ANI.arrow, 'Puščica')}${tb('circle', ANI.circle, 'Krog')}${tb('rect', ANI.rect, 'Okvir')}${tb('pen', ANI.pen, 'Prostoročno')}${tb('text', ANI.text, 'Besedilo')}
@@ -794,9 +794,11 @@ function anDraw() {
     const path = () => {
       g.beginPath();
       if (s.t === 'arrow') {
-        const [x0, y0] = s.p0, [x1, y1] = s.p1, a = Math.atan2(y1 - y0, x1 - x0), L = lw * 5;
-        g.moveTo(x0, y0); g.lineTo(x1, y1);
-        g.moveTo(x1 - L * Math.cos(a - 0.5), y1 - L * Math.sin(a - 0.5)); g.lineTo(x1, y1); g.lineTo(x1 - L * Math.cos(a + 0.5), y1 - L * Math.sin(a + 0.5));
+        const [x0, y0] = s.p0, [x1, y1] = s.p1, a = Math.atan2(y1 - y0, x1 - x0), L = Math.min(lw * 11, Math.hypot(x1 - x0, y1 - y0) * 0.6);
+        const bx = x1 - L * 0.8 * Math.cos(a), by = y1 - L * 0.8 * Math.sin(a);
+        g.moveTo(x0, y0); g.lineTo(bx, by);
+        /* velika polna konica */
+        g.moveTo(x1, y1); g.lineTo(x1 - L * Math.cos(a - 0.42), y1 - L * Math.sin(a - 0.42)); g.lineTo(x1 - L * Math.cos(a + 0.42), y1 - L * Math.sin(a + 0.42)); g.closePath();
       } else if (s.t === 'rect') {
         g.rect(s.p0[0], s.p0[1], s.p1[0] - s.p0[0], s.p1[1] - s.p0[1]);
       } else if (s.t === 'circle') {
@@ -814,6 +816,7 @@ function anDraw() {
     }
     path(); g.strokeStyle = halo; g.lineWidth = lw * 1.8; g.stroke();
     path(); g.strokeStyle = col; g.lineWidth = lw; g.stroke();
+    if (s.t === 'arrow') { g.fillStyle = col; g.fill(); }
   });
 }
 function anSave(plain) {
