@@ -568,7 +568,7 @@ function camShot() {
     let stream;
     try { stream = await camStart(); } catch (e) { toast('Kamera ni dostopna: ' + errMsg(e), 5000); return resolve(undefined); }
     const ov = $('#ov');
-    ov.innerHTML = `<div class="top"><button id="camX">✕ Končaj</button><span>${S.nap ? S.nap.foto.length + ' foto' : ''}</span><span style="min-width:60px"></span></div>
+    ov.innerHTML = `<div class="top"><button id="camX">Zavrzi</button><span>${S.nap ? S.nap.foto.length + ' foto' : ''}</span><button id="camOk"><b>Uporabi</b></button></div>
       <div class="cv"><video id="camV" playsinline autoplay muted style="max-width:100%;max-height:100%"></video></div>
       <div class="camstrip" id="camStrip"></div>
       <div class="shut"><button id="camS" aria-label="Fotografiraj"></button><span class="camn"></span></div>`;
@@ -579,7 +579,8 @@ function camShot() {
     const st = $('#camStrip'); if (st) { st.innerHTML = srcs.filter(Boolean).map(s => `<img src="${s}">`).join(''); st.scrollLeft = 1e6; }
     if (fly) camFly(fly);
     const v = $('#camV'); v.srcObject = stream; try { await v.play(); } catch (e) {}
-    $('#camX').onclick = () => { closeOv(); resolve(null); };
+    $('#camX').onclick = () => { closeOv(); resolve('zavrzi'); };
+    $('#camOk').onclick = () => { closeOv(); resolve(null); };
     $('#camS').onclick = () => {
       const w = v.videoWidth, h = v.videoHeight; if (!w) return;
       const sc = Math.min(1, 1800 / Math.max(w, h)), c = document.createElement('canvas');
@@ -610,9 +611,17 @@ function camFly(src) {
 }
 async function camFlow() {
   if (!S.nap) return;
+  const n0 = S.nap.foto.length;
   try {
     for (;;) {
       const shot = await camShot();
+      if (shot === 'zavrzi') {   /* zavrzi vse fotografije tega slikanja */
+        const nove = S.nap.foto.splice(n0);
+        for (const f of nove) { await imgDel(f.a); if (f.o !== f.a) await imgDel(f.o); }
+        refreshThumbs(); camStop();
+        if (nove.length) toast('Zavrženih fotografij: ' + nove.length, 1800);
+        return;
+      }
       if (!shot) break;
       AN.nextCam = false;
       const res = await annotate(shot, [], 'cam');
