@@ -319,8 +319,7 @@ async function reopenPreg() {
 function ptsOf(n) { return (n.tocke || []).concat(n.x === '' || n.x == null ? [] : [{ x: n.x, y: n.y }]); }
 function zoneHtml(cur, editable) {
   const r = R();
-  const pins = r.opombe.map(n => {
-    if (cur && n.id === cur.id) return '';
+  const pins = cur ? '' : r.opombe.map(n => {   /* pri opravilu samo njegove točke */
     return ptsOf(n).map(p => `<div class="pin ${editable ? 'grey' : (n.stanje === 'Odpravljeno' ? 'ok' : '')}" style="left:${p.x * 100}%;top:${p.y * 100}%" ${editable ? '' : `onclick="openNap('${esc(n.id)}')"`}>${editable ? '' : esc(n.oznaka)}</div>`).join('');
   }).join('');
   const mine = cur ? (cur.tocke || []).map(p => `<div class="pin dot lock" style="left:${p.x * 100}%;top:${p.y * 100}%"></div>`).join('')
