@@ -288,17 +288,11 @@ async function pdfZbirni() {
     if (i == null) return;
     if (i > 0) list = list.filter(r => coneEt[r.cona] === et[i - 1].id);
   }
-  /* nezačeti (siva pika) se lahko izpustijo */
-  const prazen = r => !r.stanje || r.stanje === 'Ni začeto';   // siva pika
-  const zak = list.filter(r => r.stanje === 'Zaključeno'), zac = list.filter(r => !prazen(r));
-  const opt = [];
-  if (zak.length && zak.length < list.length) opt.push([`Samo zaključene (${zak.length})`, zak]);
-  if (zac.length && zac.length < list.length && zac.length !== zak.length) opt.push([`Vsi začeti in zaključeni (${zac.length})`, zac]);
-  if (opt.length) {
-    opt.push([`Vse (${list.length})`, list]);
-    const i = await choose(`${zak.length} zaključenih, ${zac.length - zak.length} začetih, ${list.length - zac.length} nezačetih. Kaj vključim?`, opt.map(o => o[0]));
+  const zak = list.filter(r => r.stanje === 'Zaključeno'), odp = list.length - zak.length;
+  if (odp && zak.length) {
+    const i = await choose(`${zak.length} zaključenih, ${odp} ${odp === 1 ? 'odprt' : 'odprtih'}. Kaj vključim?`, [`Samo zaključene (${zak.length})`, `Vse – odprte in zaključene (${list.length})`]);
     if (i == null) return;
-    list = opt[i][1];
+    if (i === 0) list = zak;
   }
   if (!list.length) return toast('Ni pregledov za izvoz.');
   list.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));

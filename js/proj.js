@@ -121,6 +121,8 @@ async function renderNovi() {
   </main>
   <div class="bar"><button class="btn pri" onclick="ustvari()">Ustvari in odpri</button></div>`);
 }
+/* samo dve stanji: Odprto (dokler ni zaključen) in Zaključeno; stari »Ni začeto«/»Začeto« = Odprto */
+const stanjeTxt = r => r.stanje === 'Zaključeno' ? 'Zaključeno' : 'Odprto';
 const etazaIme = id => ((S.proj.etaze.find(e => e.id === id) || {}).ime || '');
 
 async function ustvari() {
@@ -133,7 +135,7 @@ async function ustvari() {
     const c = P.cone.find(x => x.ime === cona);
     if (all.some(x => x.cona === cona && x.vrsta === S.novVrsta && (x.tip || c.tip) === c.tip)) return toast('Ta cona že ima ta seznam.');
     const r = {
-      id: 'r_' + uid(), proj: P.id, cona, tip: c.tip, vrsta: S.novVrsta, stanje: 'Ni začeto',
+      id: 'r_' + uid(), proj: P.id, cona, tip: c.tip, vrsta: S.novVrsta, stanje: 'Odprto',
       predloga: { id: tpl.id, naziv: tpl.naziv, verzija: tpl.verzija, uvod: tpl.uvod, postavke: clone(tpl.postavke) },
       datum: today(), rok: '', prisotni: {}, odg: {}, opombe: [], izvor: '', created: nowStr(), avtor: CFG.user, dirty: true, sync: {}, ts: {}
     };
@@ -198,15 +200,15 @@ function pregRows(L, showVrsta) {
     const odpr = r.opombe.filter(x => x.stanje !== 'Odpravljeno').length;
     const pris = P.podpisniki.map(p => r.prisotni[p]).filter(Boolean);
     const meta = [
-      r.vrsta === 'KONČNI' ? (r.opombe.length ? `${r.opombe.length - odpr}/${r.opombe.length} odpravljenih` : '') : (r.stanje === 'Ni začeto' ? '' : `${d}/${n} točk`),
+      r.vrsta === 'KONČNI' ? (r.opombe.length ? `${r.opombe.length - odpr}/${r.opombe.length} odpravljenih` : '') : `${d}/${n} točk`,
       r.vrsta !== 'KONČNI' && r.opombe.length ? `<span class="on">${r.opombe.length} ${r.opombe.length === 1 ? 'opravilo' : r.opombe.length < 5 ? 'opravila' : 'opravil'}</span>` : '',
       r.vrsta === 'KONČNI' && odpr ? `<span class="on">${odpr} odprtih</span>` : ''
     ].filter(Boolean).join(' · ');
-    return swipe(`<div class="prow2${r.stanje === 'Ni začeto' ? ' dim' : ''}" onclick="openPreg('${esc(r.id)}')">
-      <i class="sdot ${r.stanje === 'Zaključeno' ? 'z' : r.stanje === 'Začeto' ? 'v' : ''}"></i>
-      <div class="pb"><div class="p1"><b>${esc(r.cona)}</b>${showVrsta ? `<span class="vr">${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'}</span>` : ''}<span class="dt">${r.datum && r.stanje !== 'Ni začeto' ? esc(fmtDate(r.datum)) : ''}</span></div>
+    return swipe(`<div class="prow2" onclick="openPreg('${esc(r.id)}')">
+      <i class="sdot ${r.stanje === 'Zaključeno' ? 'z' : 'v'}"></i>
+      <div class="pb"><div class="p1"><b>${esc(r.cona)}</b>${showVrsta ? `<span class="vr">${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'}</span>` : ''}<span class="dt">${r.datum ? esc(fmtDate(r.datum)) : ''}</span></div>
         ${c.naziv || pris.length ? `<div class="p2">${esc([c.naziv, pris.join(', ')].filter(Boolean).join(' · '))}</div>` : ''}
-        ${meta || r.stanje !== 'Ni začeto' ? `<div class="p3">${r.stanje === 'Ni začeto' ? '' : esc(r.stanje) + (meta ? ' · ' : '')}${meta}</div>` : ''}</div>
+        <div class="p3">${esc(stanjeTxt(r))}${meta ? ' · ' : ''}${meta}</div></div>
     </div>`, [['Izbriši', `delPreg('${esc(r.id)}')`, 'del']]);
   }).join('');
 }
@@ -217,7 +219,7 @@ async function renderSeznam() {
   const f = S.sezF, v = S.faza || 'PRVI';
   let L = all.filter(r => r.vrsta === v && (r.tip || coneTip[r.cona]) === S.tip);
   const tot = L.length;
-  if (f.st) L = L.filter(r => r.stanje === f.st);
+  if (f.st) L = L.filter(r => stanjeTxt(r) === f.st);
   if (f.et) L = L.filter(r => coneEt[r.cona] === f.et);
   if (f.op) L = L.filter(r => r.opombe.some(n => n.stanje !== 'Odpravljeno'));
   if (S.sq) { const k = new Set(searchPreg(L, S.sq).map(r => r.id)); L = L.filter(r => k.has(r.id)); }
@@ -240,7 +242,7 @@ async function sezFilter(key) {
   const f = S.sezF, P = S.proj;
   if (f[key]) { delete f[key]; return renderSeznam(); }
   if (key === 'op') { f.op = 1; return renderSeznam(); }
-  if (key === 'st') { const o = ['Ni začeto', 'Začeto', 'Zaključeno'], a = await choose('Stanje', o); if (a == null) return; f.st = o[a]; }
+  if (key === 'st') { const o = ['Odprto', 'Zaključeno'], a = await choose('Stanje', o); if (a == null) return; f.st = o[a]; }
   if (key === 'et') { const a = await choose('Etaža', P.etaze.map(e => e.ime)); if (a == null) return; f.et = P.etaze[a].id; }
   renderSeznam();
 }

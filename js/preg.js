@@ -328,7 +328,7 @@ async function finishPreg() {
 }
 async function reopenPreg() {
   if (!await sure('Ponovno odprem pregled za urejanje?', 'Odpri')) return;
-  R().stanje = 'Začeto'; await savePreg(true); renderPreg();
+  R().stanje = 'Odprto'; await savePreg(true); renderPreg();
 }
 
 /* ================================================================ tloris cone s pini */

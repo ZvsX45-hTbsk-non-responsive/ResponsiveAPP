@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '5.12.2';
+const APP_VERSION = '5.13.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -107,7 +107,7 @@ let pregT = null;
 function savePreg(now) {
   const r = S.preg; if (!r) return;
   r.updated = nowStr(); r.dirty = true;
-  if (r.stanje === 'Ni začeto') r.stanje = 'Začeto';
+  if (r.stanje !== 'Zaključeno') r.stanje = 'Odprto';
   stampPreg(r);
   clearTimeout(pregT);
   const doit = () => DB.put('preg', r.id, r).catch(e => toast('Ni shranjeno na telefon: ' + errMsg(e), 6000));
