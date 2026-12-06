@@ -69,7 +69,9 @@ async function dxPregled(D, r, first) {
   const skom = (P.skom || []).filter(k => k.tip === r.tip);
   if (skom.length) {
     D.h('Splošni komentarji');
-    skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st); D.text((it ? it.sklop + ' › ' + k.st + ' ' + it.besedilo + ': ' : '') + k.opis, { sz: 9.5 }); });
+    skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();
+      if (it) D.text(it.sklop + ' › ' + k.st + ' ' + it.besedilo, { sz: 9.5, b: !op, after: op ? 0 : 120 });
+      if (op) D.text(op, { sz: 10, b: true }); });
   }
   if (!koncni) {
     D.h('Točke pregleda');

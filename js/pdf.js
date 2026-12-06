@@ -164,7 +164,10 @@ async function pdfPages(r) {
   const skom = (P.skom || []).filter(k => k.tip === r.tip);
   if (skom.length) {
     pdfH(D, 'Splošni komentarji');
-    skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st); pdfText(D, (it ? it.sklop + ' › ' + k.st + ' ' + it.besedilo + ': ' : '') + k.opis, { pt: 9.5, after: 6 }); });
+    skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();
+      /* komentar odebeljen; postavka navadno (odebeljena le, če komentarja ni) */
+      if (it) pdfText(D, it.sklop + ' › ' + k.st + ' ' + it.besedilo, { pt: 9.5, bold: !op, after: op ? 2 : 8 });
+      if (op) pdfText(D, op, { pt: 10, bold: true, x: PG.M + (it ? 24 : 0), w: PG.W - 2 * PG.M - (it ? 24 : 0), after: 8 }); });
   }
   if (!koncni) {
   pdfH(D, 'Točke pregleda');

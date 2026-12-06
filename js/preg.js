@@ -144,7 +144,7 @@ function skomHtml() {
   const r = R(), L = skomList(r);
   if (!L.length) return `<div class="kline" onclick="addSkom()">+ splošni komentar <span>velja za vse »${esc(tipNaziv(r.tip))}«</span></div>`;
   return `${shead('note', 'Splošni komentarji', '', `<button class="btn mini" style="margin-left:auto" onclick="addSkom()">+ dodaj</button>`)}<div class="hint" style="padding:0 16px 6px 50px">veljajo za vse preglede »${esc(tipNaziv(r.tip))}«</div>
-    ${L.map(k => swipe(`<div class="skom" onclick="editSkom('${esc(k.id)}')"><div class="ksk">${esc(stSklop(r, k.st))}</div><div><b>${esc(stLabel(k.st))}</b> ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo">${esc(k.opis)}</div></div>`, [['Uredi', `addSkom('${esc(k.id)}')`], ['Izbriši', `delSkom('${esc(k.id)}')`, 'del']])).join('')}`;
+    ${L.map(k => swipe(`<div class="skom" onclick="editSkom('${esc(k.id)}')"><div class="ksk">${esc(stSklop(r, k.st))}</div><div>${esc(stLabel(k.st))} ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo"><b>${esc(k.opis)}</b></div></div>`, [['Uredi', `addSkom('${esc(k.id)}')`], ['Izbriši', `delSkom('${esc(k.id)}')`, 'del']])).join('')}`;
 }
 async function addSkom(id) {
   const r = R(), P = S.proj, k = id ? (P.skom || []).find(x => x.id === id) : null;
