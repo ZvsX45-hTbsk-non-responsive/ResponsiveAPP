@@ -288,8 +288,8 @@ async function pdfZbirni() {
     if (i == null) return;
     if (i > 0) list = list.filter(r => coneEt[r.cona] === et[i - 1].id);
   }
-  /* prazni (nezačeti, brez ocen in opravil) se lahko izpustijo */
-  const prazen = r => r.stanje !== 'Zaključeno' && !Object.values(r.odg || {}).some(a => a && (a.o || a.k)) && !(r.opombe || []).length;
+  /* nezačeti (siva pika) se lahko izpustijo */
+  const prazen = r => !r.stanje || r.stanje === 'Ni začeto';   // siva pika
   const zak = list.filter(r => r.stanje === 'Zaključeno'), zac = list.filter(r => !prazen(r));
   const opt = [];
   if (zak.length && zak.length < list.length) opt.push([`Samo zaključene (${zak.length})`, zak]);
