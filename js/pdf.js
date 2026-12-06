@@ -288,13 +288,19 @@ async function pdfZbirni() {
     if (i == null) return;
     if (i > 0) list = list.filter(r => coneEt[r.cona] === et[i - 1].id);
   }
-  const zak = list.filter(r => r.stanje === 'Zaključeno'), odp = list.length - zak.length;
-  if (odp && zak.length) {
-    const i = await choose(`${zak.length} zaključenih, ${odp} ${odp === 1 ? 'nezaključen' : 'nezaključenih'}. Kaj vključim?`, [`Samo zaključene (${zak.length})`, `Vse (${list.length})`]);
+  /* prazni (nezačeti, brez ocen in opravil) se lahko izpustijo */
+  const prazen = r => r.stanje !== 'Zaključeno' && !Object.values(r.odg || {}).some(a => a && (a.o || a.k)) && !(r.opombe || []).length;
+  const zak = list.filter(r => r.stanje === 'Zaključeno'), zac = list.filter(r => !prazen(r));
+  const opt = [];
+  if (zak.length && zak.length < list.length) opt.push([`Samo zaključene (${zak.length})`, zak]);
+  if (zac.length && zac.length < list.length && zac.length !== zak.length) opt.push([`Vsi začeti in zaključeni (${zac.length})`, zac]);
+  if (opt.length) {
+    opt.push([`Vse (${list.length})`, list]);
+    const i = await choose(`${zak.length} zaključenih, ${zac.length - zak.length} začetih, ${list.length - zac.length} nezačetih. Kaj vključim?`, opt.map(o => o[0]));
     if (i == null) return;
-    if (i === 0) list = zak;
+    list = opt[i][1];
   }
-  if (!list.length) return toast('Ni zaključenih pregledov.');
+  if (!list.length) return toast('Ni pregledov za izvoz.');
   list.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
   const fmt = await choose(`Izvozi ${list.length} ${list.length === 1 ? 'seznam' : list.length === 2 ? 'seznama' : list.length < 5 ? 'sezname' : 'seznamov'}`, ['PDF', 'Word']); if (fmt == null) return;
   const etIme = list.every(r => coneEt[r.cona] === coneEt[list[0].cona]) && list.length < all.length ? etazaIme(coneEt[list[0].cona]) : '';
