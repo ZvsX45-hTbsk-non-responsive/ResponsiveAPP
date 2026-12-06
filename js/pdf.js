@@ -192,6 +192,34 @@ async function pdfPages(r) {
     D.y += i.h + 14;
   }
 
+  /* skupni tloris cone: vse oznake na enem mestu, spodaj sličice fotografij s številko */
+  const W4 = PG.W - 2 * PG.M;
+  if (ops.length && ops.some(n => ptsOf(n).length)) {
+    const all = await pinImage(r);
+    if (all) {
+      const aim = await loadImage(all), maxH = PG.H * 0.45;
+      D.need(Math.min(W4 / aim.naturalWidth, maxH / aim.naturalHeight) * aim.naturalHeight + 70);
+      pdfH(D, `Tloris cone ${r.cona} – vse pomanjkljivosti (${ops.length})`);
+      const i = await pdfImage(D, all, W4, maxH);
+      D.y += i.h + 16;
+      const th = [];
+      for (const n of ops) for (let j = 0; j < n.foto.length; j++) { const src = await imgGet(n.foto[j].a); if (src) th.push({ src, cap: n.foto.length > 1 ? `${n.oznaka} – ${j + 1}` : n.oznaka }); }
+      const g6 = 14, c6 = (W4 - 5 * g6) / 6;
+      for (let k = 0; k < th.length; k += 6) {
+        const row = th.slice(k, k + 6), imgs = await Promise.all(row.map(t => loadImage(t.src)));
+        const rh = Math.max(...imgs.map(im => Math.min(c6, im.naturalHeight * c6 / im.naturalWidth))) + 28;
+        D.need(rh);
+        imgs.forEach((im, q) => {
+          const sc = Math.min(c6 / im.naturalWidth, c6 / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc, x = PG.M + q * (c6 + g6);
+          D.overlay(row[q].src, x, D.y, w, h);
+          D.font(8.5, true); D.g.fillStyle = '#222'; D.g.fillText(row[q].cap, x, D.y + h + 6);
+        });
+        D.y += rh;
+      }
+      D.y += 14;
+    }
+  }
+
   /* pomanjkljivosti: vsaka kot svoj blok z opisom in fotografijami */
   D.need(200);
   pdfH(D, koncni ? `Opravila – stanje ob primopredaji (${ops.filter(n => n.stanje === 'Odpravljeno').length}/${ops.length} odpravljenih)` : `Pomanjkljivosti (${ops.length})`);
@@ -382,7 +410,7 @@ async function locCrop(r, n) {
   c.width = ci.naturalWidth * k; c.height = ci.naturalHeight * k;
   const g = c.getContext('2d'); g.drawImage(ci, 0, 0, c.width, c.height);
   const rad = Math.max(10, c.width / 35);
-  ptsOf(n).forEach(p => { g.beginPath(); g.arc(p.x * c.width, p.y * c.height, rad, 0, Math.PI * 2); g.fillStyle = '#e8542a'; g.fill(); g.lineWidth = rad / 4; g.strokeStyle = '#fff'; g.stroke(); });
+  ptsOf(n).forEach(p => { g.beginPath(); g.arc(p.x * c.width, p.y * c.height, rad, 0, Math.PI * 2); g.fillStyle = '#e8542a'; g.fill(); });
   return c.toDataURL('image/jpeg', 0.88);
 }
 async function pinImage(r) {
@@ -393,12 +421,21 @@ async function pinImage(r) {
   const c = document.createElement('canvas'); const sc = Math.min(1, 2400 / img.naturalWidth);
   c.width = img.naturalWidth * sc; c.height = img.naturalHeight * sc;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
-  const rad = Math.max(12, c.width / 55);
-  r.opombe.forEach(n => ptsOf(n).forEach(p => {
-    const x = p.x * c.width, y = p.y * c.height;
-    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fillStyle = '#e8542a'; g.fill();
-    g.fillStyle = '#fff'; g.font = `bold ${rad * 0.9}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(n.oznaka, x, y + 1);
-  }));
+  /* vse oznake na enem tlorisu, kot v aplikaciji: brez robov, prekrivajoče se razmaknjene, pravo mesto = pika + črta */
+  const hgt = Math.max(30, c.width / 34), fsz = hgt * 0.55;
+  g.font = `bold ${fsz}px Arial`;
+  const P = spreadLayout(r.opombe.flatMap(n => ptsOf(n).map(p => ({ n, ax: p.x * c.width, ay: p.y * c.height,
+    w: Math.max(hgt, g.measureText(n.oznaka).width + hgt * 0.5) + 4, h: hgt + 4 }))), c.width, c.height);
+  g.lineWidth = Math.max(1.5, hgt / 14); g.strokeStyle = '#222';
+  P.forEach(p => { if (Math.hypot(p.x - p.ax, p.y - p.ay) > 4) {
+    g.beginPath(); g.moveTo(p.ax, p.ay); g.lineTo(p.x, p.y); g.stroke();
+    g.beginPath(); g.arc(p.ax, p.ay, hgt * 0.14, 0, Math.PI * 2); g.fillStyle = '#e8542a'; g.fill(); } });
+  P.forEach(p => {
+    const w = p.w - 4, h = p.h - 4, rr = h / 2;
+    g.beginPath(); g.roundRect ? g.roundRect(p.x - w / 2, p.y - h / 2, w, h, rr) : g.rect(p.x - w / 2, p.y - h / 2, w, h);
+    g.fillStyle = p.n.stanje === 'Odpravljeno' ? '#3a9a5b' : '#222'; g.fill();
+    g.fillStyle = '#fff'; g.font = `bold ${fsz}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(p.n.oznaka, p.x, p.y + 1);
+  });
   return c.toDataURL('image/jpeg', 0.9);
 }

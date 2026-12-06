@@ -337,15 +337,30 @@ function ptsOf(n) { return (n.tocke || []).concat(n.x === '' || n.x == null ? []
 function zoneHtml(cur, editable) {
   const r = R();
   const pins = cur ? '' : r.opombe.map(n => {   /* pri opravilu samo njegove točke */
-    return ptsOf(n).map(p => `<div class="pin ${editable ? 'grey' : (n.stanje === 'Odpravljeno' ? 'ok' : '')}" style="left:${p.x * 100}%;top:${p.y * 100}%" ${editable ? '' : `onclick="openNap('${esc(n.id)}')"`}>${editable ? '' : esc(n.oznaka)}</div>`).join('');
+    return ptsOf(n).map(p => `<div class="pin ${editable ? 'grey' : (n.stanje === 'Odpravljeno' ? 'ok' : '')}" ${editable ? '' : `data-x="${p.x}" data-y="${p.y}"`} style="left:${p.x * 100}%;top:${p.y * 100}%" ${editable ? '' : `onclick="openNap('${esc(n.id)}')"`}>${editable ? '' : esc(n.oznaka)}</div>`).join('');
   }).join('');
   const mine = cur ? (cur.tocke || []).map(p => `<div class="pin dot lock" style="left:${p.x * 100}%;top:${p.y * 100}%"></div>`).join('')
     + (cur.x !== '' && cur.x != null ? `<div class="pin dot" id="mypin" style="left:${cur.x * 100}%;top:${cur.y * 100}%"></div>` : '') : '';
   return `<div style="display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px">
       <button class="btn mini" onclick="pZoom(-1)">−</button><button class="btn mini" onclick="pZoom(1)">+</button></div>
     <div class="zone" id="pzone"><div class="in" style="width:${S.zoom * 100}%">
-      <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)" ondblclick="pinDbl(event)" onpointerdown="pinLp(event)" oncontextmenu="event.preventDefault()"' : ''} draggable="false">${pins}${mine}</div></div>
+      <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)" ondblclick="pinDbl(event)" onpointerdown="pinLp(event)" oncontextmenu="event.preventDefault()"' : ''} draggable="false" onload="spreadPins(this.parentNode)">${pins}${mine}</div></div>
     ${editable ? `<div class="hint" style="padding:6px 0">Tapni mesto pomanjkljivosti. Pridrži ali dvoklikni za več točk${(cur.tocke || []).length ? ` (${ptsOf(cur).length} točk)` : ''}.</div>` : ''}`;
+}
+/* oznake opravil na tlorisu: prekrivajoče se razmakni, da je vsaka številka berljiva;
+   pravo mesto ostane označeno s piko in tanko črto do oznake */
+function spreadPins(inn) {
+  if (!inn) return;
+  inn.querySelectorAll('.pinlines').forEach(e => e.remove());
+  const els = [...inn.querySelectorAll('.pin[data-x]')], W = inn.clientWidth, H = inn.clientHeight;
+  if (!els.length || !W || !H) return;
+  const P = spreadLayout(els.map(el => ({ el, ax: +el.dataset.x * W, ay: +el.dataset.y * H, w: el.offsetWidth + 3, h: el.offsetHeight + 3 })), W, H);
+  let svg = '';
+  for (const p of P) {
+    p.el.style.left = (p.x / W * 100) + '%'; p.el.style.top = (p.y / H * 100) + '%';
+    if (Math.hypot(p.x - p.ax, p.y - p.ay) > 4) svg += `<line x1="${p.ax}" y1="${p.ay}" x2="${p.x}" y2="${p.y}"/><circle cx="${p.ax}" cy="${p.ay}" r="3"/>`;
+  }
+  if (svg) inn.insertAdjacentHTML('afterbegin', `<svg class="pinlines" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svg}</svg>`);
 }
 /* dolg pritisk na tloris: dodaj točko / izbriši točko */
 function pinLp(e) {

@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '5.16.1';
+const APP_VERSION = '5.18.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -245,6 +245,26 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
    računalnik: Ctrl + kolešček (tudi razteg na sledilni ploščici), Ctrl + / Ctrl − / Ctrl 0
    telefon: razteg z dvema prstoma znotraj tlorisa */
 const ZMAX = 8;
+/* razmik prekrivajočih se oznak: P = [{ax, ay, w, h}] v pikslih, vrne P z x, y */
+function spreadLayout(P, W, H) {
+  P.forEach(p => { p.x = p.ax; p.y = p.ay; });
+  for (let it = 0; it < 400; it++) {
+    let moved = false;
+    for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+      const p = P[a], q = P[b], ox = (p.w + q.w) / 2 - Math.abs(p.x - q.x), oy = (p.h + q.h) / 2 - Math.abs(p.y - q.y);
+      if (ox <= 0 || oy <= 0) continue;
+      moved = true;
+      let dx = q.x - p.x, dy = q.y - p.y;
+      if (Math.hypot(dx, dy) < Math.min(p.w, p.h) * .6) { const ang = a * 2.39996 + b * 0.7; dx += Math.cos(ang) * p.w; dy += Math.sin(ang) * p.h; }
+      const d = Math.hypot(dx, dy), push = Math.min(ox, oy) / 2 + .5;
+      p.x -= dx / d * push; p.y -= dy / d * push; q.x += dx / d * push; q.y += dy / d * push;
+    }
+    for (const p of P) { if (it < 300) { p.x += (p.ax - p.x) * .01; p.y += (p.ay - p.y) * .01; }
+      p.x = Math.max(p.w / 2, Math.min(W - p.w / 2, p.x)); p.y = Math.max(p.h / 2, Math.min(H - p.h / 2, p.y)); }
+    if (!moved) break;
+  }
+  return P;
+}
 function zoomZone(el, z, cx, cy) {
   const inn = el.querySelector('.in'); if (!inn) return;
   z = Math.max(1, Math.min(ZMAX, z));
@@ -253,6 +273,7 @@ function zoomZone(el, z, cx, cy) {
   const px = el.scrollLeft + cx, py = el.scrollTop + cy;
   S.zoom = z; inn.style.width = (z * 100) + '%';
   el.scrollLeft = px * z / old - cx; el.scrollTop = py * z / old - cy;
+  if (typeof spreadPins === 'function') spreadPins(inn);
 }
 function zoneOnScreen() { return $('#zone') || $('#pzone'); }
 document.addEventListener('wheel', ev => {
