@@ -100,7 +100,7 @@ function stanjeFit(zs, e) {
 async function stanjeCona(cona) {
   const P = S.proj, st = (await coneStanja(P))[cona];
   const prs = st.prs.slice().sort((a, b) => a.vrsta > b.vrsta ? -1 : 1);
-  const opts = prs.map(r => `${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'} – ${r.stanje}`).concat(['Opravila cone' + (st.open ? ` (${st.open} odprtih)` : '')]);
+  const opts = prs.map(r => `${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'} – ${stanjeTxt(r)}`).concat(['Opravila cone' + (st.open ? ` (${st.open} odprtih)` : '')]);
   const a = await choose(`${cona} · ${ST_TXT[st.s]}`, opts);
   if (a === null) return;
   if (a < prs.length) return openPreg(prs[a].id);

@@ -408,7 +408,6 @@ html.dark { --opn:#e9ad3c; --pnok:#e66a3c; }
 .prow2 .p2 { color:var(--c333333); font-size:14px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .prow2 .p3 { color:var(--mut); font-size:13px; margin-top:2px; }
 .prow2 .p3 .on { color:var(--pnok); font-weight:600; }
-.prow2.dim .p1 b { color:var(--mut); font-weight:500; }
 header button.plus { font-size:28px; font-weight:300; line-height:1; min-width:44px; text-align:right; opacity:.85; }
 /* ---------------- enotne vrstice */
 .nrow { display:flex; align-items:center; gap:12px; padding:13px 16px; border-bottom:1px solid var(--line); cursor:pointer; }

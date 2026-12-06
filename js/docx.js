@@ -136,7 +136,7 @@ async function buildDocxZbirni(list, naslov, info) {
   D.table([28, 72], info.map(([k, v]) => ({ cells: [D.cell(k, { b: 1 }), D.cell(v)] })));
   D.h('Kazalo');
   D.table([14, 36, 18, 16, 16], [{ head: 1, cells: ['Cona', 'Naziv', 'Datum', 'Stanje', 'Opravila'].map(t => D.cell(t, { b: 1 })) }]
-    .concat(list.map(r => ({ cells: [D.cell(r.cona), D.cell(coneOf(r).naziv || ''), D.cell(r.datum ? fmtDate(r.datum) : ''), D.cell(r.stanje), D.cell(String(r.opombe.length))] }))));
+    .concat(list.map(r => ({ cells: [D.cell(r.cona), D.cell(coneOf(r).naziv || ''), D.cell(r.datum ? fmtDate(r.datum) : ''), D.cell(stanjeTxt(r)), D.cell(String(r.opombe.length))] }))));
   for (const r of list) { loading(true, `Word ${list.indexOf(r) + 1}/${list.length}: ${r.cona} …`); S.preg = r; await dxPregled(D, r, false); }
   return dxPack(D, `${S.proj.ime} · zbirni zapisnik`);
 }
