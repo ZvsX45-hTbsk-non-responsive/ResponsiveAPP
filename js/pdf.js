@@ -162,7 +162,7 @@ async function pdfPages(r) {
   pdfTable(D, [{ w: 32, label: 'Podpisnik' }, { w: 38, label: 'Ime in priimek' }, { w: 30, label: 'Podpis' }],
     await Promise.all(P.podpisniki.map(async p => { const id = (r.podpisi || {})[p], src = id && await imgGet(id); return { cells: [p, r.prisotni[p] || '', ''], minH: 90, imgs: src ? [null, null, await loadImage(src)] : null }; })), { head: true });
 
-  const skom = (P.skom || []).filter(k => k.tip === r.tip);
+  const skom = skomSorted(r, (P.skom || []).filter(k => k.tip === r.tip));
   if (skom.length) {
     pdfH(D, 'Splošni komentarji');
     skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();

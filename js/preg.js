@@ -139,7 +139,7 @@ function renderPreg() {
 }
 /* ================================================================ splošni komentarji
    Shranjeni v projektu, veljajo za vse preglede istega tipa (npr. vsa stanovanja), tudi zaključene. Brez lokacije. */
-function skomList(r) { return (S.proj.skom || []).filter(k => k.tip === r.tip); }
+function skomList(r) { return skomSorted(r, (S.proj.skom || []).filter(k => k.tip === r.tip)); }
 function skomHtml() {
   const r = R(), L = skomList(r);
   if (!L.length) return `<div class="kline" onclick="addSkom()">+ splošni komentar <span>velja za vse »${esc(tipNaziv(r.tip))}«</span></div>`;

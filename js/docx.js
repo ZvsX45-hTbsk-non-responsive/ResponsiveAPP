@@ -66,7 +66,7 @@ async function dxPregled(D, r, first) {
   }
   D.table([32, 38, 30], pod);
 
-  const skom = (P.skom || []).filter(k => k.tip === r.tip);
+  const skom = skomSorted(r, (P.skom || []).filter(k => k.tip === r.tip));
   if (skom.length) {
     D.h('Splošni komentarji');
     skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();

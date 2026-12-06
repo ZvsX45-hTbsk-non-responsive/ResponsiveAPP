@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '5.20.0';
+const APP_VERSION = '5.21.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -264,6 +264,11 @@ function spreadLayout(P, W, H) {
     if (!moved) break;
   }
   return P;
+}
+/* splošni komentarji po vrstnem redu točk v predlogi (splošni brez točke na začetku) */
+function skomSorted(r, L) {
+  const ix = st => { const i = r.predloga.postavke.findIndex(p => p.st === st); return i < 0 ? -1 : i; };
+  return L.slice().sort((a, b) => ix(a.st) - ix(b.st));
 }
 function zoomZone(el, z, cx, cy) {
   const inn = el.querySelector('.in'); if (!inn) return;
