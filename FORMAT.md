@@ -1,0 +1,87 @@
+# QI pregledi – zgradba projekta (zip / mapa) in Excel predlog
+
+Ta datoteka opisuje, kako aplikacija izvaža in uvaža projekte, da jih lahko pripraviš ali urejaš tudi brez aplikacije (npr. v Excelu).
+
+## 1. Zip projekta
+
+»Izvozi projekt« naredi en zip. »Uvozi projekt« sprejme enak zip; mapa z enako vsebino deluje enako (če jo stisneš v zip).
+
+```
+<Ime projekta>/
+  Projekt.xlsx                     podatki projekta (glej 2)
+  Tlorisi/
+    01 Pritličje.jpg               en tloris (tehnični prikaz) na etažo; številka določa vrstni red
+    02 1. nadstropje.jpg           (pri uvozu so dovoljeni tudi PDF – vsaka stran postane etaža)
+  Predloge/
+    Predloga <naziv>.xlsx          ena predloga (kontrolni seznam) na datoteko (glej 3)
+  Cone/
+    Cone.xlsx                      vse cone z obliko na tlorisu (glej 4)
+  Pregledi/
+    <cona> <QAC|PRIM>/
+      pregled.json                 vsi podatki pregleda (odgovori, opravila, lokacije, podpisi …)
+      Fotografije/*.jpg            fotografije opravil (z označbami)
+      Podpisi/*.jpg                podpisi
+      <cona>_..._zapisnik.pdf      PDF zapisnik (samo pri zaključenih pregledih)
+  _aplikacija/projekt.json         notranji zapis projekta (časovni žigi za združevanje) – ne urejaj
+  PREBERI.txt
+```
+
+Pri uvozu zipa projekta, ki na napravi že obstaja (isto ime), aplikacija ponudi **Združi**: za vsak podatek obvelja zadnja sprememba (časovni žig), ne glede na to, s katere naprave je prišla.
+
+Najmanjši projekt, ki ga aplikacija sprejme: `Projekt.xlsx` + mapa `Tlorisi` z vsaj eno sliko ali PDF. Predloge in cone lahko dodaš kasneje.
+
+## 2. Projekt.xlsx
+
+En list, stolpca **Polje** | **Vrednost** (naslovna vrstica v 4. vrstici). Prepoznana polja (stolpec A):
+
+| Polje | Primer |
+|---|---|
+| Kratko ime projekta | Blok B2 |
+| Polni naziv projekta | Stanovanjska soseska … |
+| Investitor | … |
+| Izvajalec | … |
+| Kraj | … |
+| Podpisniki na zapisniku | Naročnik; Gradbeni nadzor; Izvajalec |
+| Tipi con | ST = Stanovanja; SK = Skupni deli; FA = Fasada |
+
+Podpisniki in tipi so ločeni s podpičjem. Tip je `koda = naziv`.
+
+## 3. Predloga (kontrolni seznam) – Predloge/*.xlsx
+
+Zgoraj tri vrstice z vrednostjo v stolpcu B, nato prazna vrstica in tabela:
+
+| A | B |
+|---|---|
+| Naziv predloge | Kvalitativni pregled: Stanovanja |
+| Tip | Stanovanja *(naziv ali koda tipa con)* |
+| Uvodno besedilo | Besedilo na začetku zapisnika. Ograde: {PROJEKT} {INVESTITOR} {IZVAJALEC} {KRAJ} {DATUM} {CONA} {NAZIV} {VRSTA} |
+
+Tabela (vrstica z naslovi mora vsebovati vsaj **Točka** in **Besedilo**):
+
+| Sklop | Točka | Besedilo | Obvezno |
+|---|---|---|---|
+| 1. OČIŠČENOST STANOVANJA | T1.1 | Tla, stene, strop | DA |
+|  | T1.2 | Okna in vrata | DA |
+| 2. VHODNA VRATA | T2.1 | Zapiranje | NE |
+
+- Prazen *Sklop* pomeni isti sklop kot vrstica nad njo.
+- Prazna *Točka* dobi samodejno oznako (T1, T2 …).
+- *Obvezno*: DA ali NE (privzeto DA).
+- Vrstice brez besedila se preskočijo.
+
+## 4. Cone.xlsx
+
+Naslovna vrstica v 5. vrstici: **ID | Etaža | Cona | Tip | Opis | Oblika**
+
+- **ID** – notranja oznaka cone (ne spreminjaj; pri novi coni pusti prazno).
+- **Etaža** – ime etaže, kot je v aplikaciji (npr. Pritličje).
+- **Cona** – oznaka cone (npr. B2-0001).
+- **Tip** – naziv ali koda tipa con.
+- **Opis** – naziv cone (npr. Stanovanje B2-0001).
+- **Oblika** – oglišča na tlorisu v deležih širine/višine (0–1), npr. `0.12,0.30 0.25,0.30 0.25,0.48 0.12,0.48`. Ne spreminjaj ročno; obliko nariši v aplikaciji.
+
+Če vrstico podvojiš, vpišeš drugo etažo in pustiš ID prazen, se cona z enako obliko skopira na to etažo.
+
+## 5. pregled.json (za razvijalce)
+
+Glavna polja: `cona`, `tip`, `vrsta` (`PRVI` = QAC, `KONČNI` = PRIM), `stanje` (Ni začeto / Začeto / Zaključeno), `datum`, `prisotni` {podpisnik: ime}, `odg` {točka: {o: Ustrezno|Neustrezno, k: komentar}}, `opombe` (opravila: `oznaka`, `st` točka, `opis`, `datum`, `x`,`y` + `tocke` [dodatne točke], `foto` [datoteke], `stanje` v PRIM), `splosno`, `ts` (časovni žigi polj za združevanje).

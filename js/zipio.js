@@ -55,7 +55,7 @@ async function exportZip() {
     }
     S.preg = keepPreg; S.proj = keep;
     z.file(root + '_aplikacija/projekt.json', JSON.stringify(def));
-    z.file(root + 'PREBERI.txt', 'Projekt aplikacije QI pregledi.\n\nV aplikaciji: »Odpri projekt (zip)« ali »Odpri projekt iz mape«.\nČe projekt na napravi že obstaja, izberi »Združi« – za vsako cono, predlogo, točko in opombo obvelja zadnja sprememba.\n\nExcel datoteke (Projekt, Predloge, Cone) lahko urejaš in jih ponovno uvoziš.\n');
+    z.file(root + 'PREBERI.txt', 'Projekt aplikacije QI pregledi.\n\nV aplikaciji: »Uvozi projekt« in izberi ta zip.\nČe projekt na napravi že obstaja, izberi »Združi« – za vsako cono, predlogo, točko in opombo obvelja zadnja sprememba.\n\nExcel datoteke (Projekt, Predloge, Cone) lahko urejaš in jih ponovno uvoziš.\nOpis zgradbe: https://github.com/ZvsX45-hTbsk-non-responsive/ResponsiveAPP/blob/main/FORMAT.md\n');
     loading(true, 'Pakiram …');
     return z.generateAsync({ type: 'blob', mimeType: 'application/zip' });
   }, 'Pripravljam zip …');
