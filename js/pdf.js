@@ -192,34 +192,6 @@ async function pdfPages(r) {
     D.y += i.h + 14;
   }
 
-  /* skupni tloris cone: vse oznake na enem mestu, spodaj sličice fotografij s številko */
-  const W4 = PG.W - 2 * PG.M;
-  if (ops.length && ops.some(n => ptsOf(n).length)) {
-    const all = await pinImage(r);
-    if (all) {
-      const aim = await loadImage(all), maxH = PG.H * 0.45;
-      D.need(Math.min(W4 / aim.naturalWidth, maxH / aim.naturalHeight) * aim.naturalHeight + 70);
-      pdfH(D, `Tloris cone ${r.cona} – vse pomanjkljivosti (${ops.length})`);
-      const i = await pdfImage(D, all, W4, maxH);
-      D.y += i.h + 16;
-      const th = [];
-      for (const n of ops) for (let j = 0; j < n.foto.length; j++) { const src = await imgGet(n.foto[j].a); if (src) th.push({ src, cap: n.foto.length > 1 ? `${n.oznaka} – ${j + 1}` : n.oznaka }); }
-      const g6 = 14, c6 = (W4 - 5 * g6) / 6;
-      for (let k = 0; k < th.length; k += 6) {
-        const row = th.slice(k, k + 6), imgs = await Promise.all(row.map(t => loadImage(t.src)));
-        const rh = Math.max(...imgs.map(im => Math.min(c6, im.naturalHeight * c6 / im.naturalWidth))) + 28;
-        D.need(rh);
-        imgs.forEach((im, q) => {
-          const sc = Math.min(c6 / im.naturalWidth, c6 / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc, x = PG.M + q * (c6 + g6);
-          D.overlay(row[q].src, x, D.y, w, h);
-          D.font(8.5, true); D.g.fillStyle = '#222'; D.g.fillText(row[q].cap, x, D.y + h + 6);
-        });
-        D.y += rh;
-      }
-      D.y += 14;
-    }
-  }
-
   /* pomanjkljivosti: vsaka kot svoj blok z opisom in fotografijami */
   D.need(200);
   pdfH(D, koncni ? `Opravila – stanje ob primopredaji (${ops.filter(n => n.stanje === 'Odpravljeno').length}/${ops.length} odpravljenih)` : `Pomanjkljivosti (${ops.length})`);
