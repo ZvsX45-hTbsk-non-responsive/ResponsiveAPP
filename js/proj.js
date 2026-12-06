@@ -113,23 +113,25 @@ async function renderNovi() {
     <div class="lbl">Vrsta pregleda</div>
     <div class="pad"><div class="seg" style="margin:0">${['PRVI', 'KONČNI'].map(v => `<button class="${S.novVrsta === v ? 'on' : ''}" onclick="S.novVrsta='${v}';renderNovi()">${VRSTA(v)}</button>`).join('')}</div>
     ${S.novVrsta === 'KONČNI' ? '<div class="hint" style="padding:6px 0 0">PRIM prevzame opravila iz QAC iste cone.</div>' : ''}</div>
-    <div class="lbl" style="display:flex;align-items:baseline">Cone<button class="fchip" style="margin-left:auto;padding:5px 12px;font-size:13px" onclick="$$('.ce').forEach(c=>{if(!c.dataset.ex)c.checked=true})">Izberi vse brez pregleda</button></div>
+    <div class="lbl">Izberi cono</div>
     <div class="sec tree">${P.etaze.filter(e => cone.some(c => c.etaza === e.id)).map(e => `<div class="tnode f nofold">${ICO.folder}<b>${esc(e.ime)}</b><span class="tc">${cone.filter(c => c.etaza === e.id).length}</span></div>` + cone.filter(c => c.etaza === e.id).map(c => {
       const ex = ima(c.ime, S.novVrsta), noQ = S.novVrsta === 'KONČNI' && !ima(c.ime, 'PRVI');
-      return `<label class="nrow chk${ex ? ' dim' : ''}"><input type="checkbox" class="ce" value="${esc(c.ime)}" ${ex ? 'data-ex="1"' : ''}>
+      return `<label class="nrow chk${ex ? ' dim' : ''}"><input type="radio" name="ce" class="ce" value="${esc(c.ime)}" ${ex ? 'disabled' : ''}>
         <div class="nb"><b>${esc(c.ime)}</b><small>${esc(c.naziv || '')}${ex ? ' · že ima ' + (S.novVrsta === 'KONČNI' ? 'PRIM' : 'QAC') : ''}${noQ ? ' · <span style="color:var(--pnok)">ni QAC pregleda</span>' : ''}</small></div></label>`; }).join('')).join('')}</div>
   </main>
-  <div class="bar"><button class="btn pri" onclick="ustvari()">Ustvari preglede</button></div>`);
+  <div class="bar"><button class="btn pri" onclick="ustvari()">Ustvari in odpri</button></div>`);
 }
 const etazaIme = id => ((S.proj.etaze.find(e => e.id === id) || {}).ime || '');
 
 async function ustvari() {
-  const P = S.proj, sel = $$('.ce:checked').map(c => c.value);
-  if (!sel.length) return toast('Izberi vsaj eno cono.');
+  const P = S.proj, sel = $$('.ce:checked').map(c => c.value).slice(0, 1);
+  if (!sel.length) return toast('Izberi cono.');
   const tpl = P.predloge.find(t => t.id === S.novPred);
   const all = await pregledi(P.id);
+  let novi = null;
   for (const cona of sel) {
     const c = P.cone.find(x => x.ime === cona);
+    if (all.some(x => x.cona === cona && x.vrsta === S.novVrsta && (x.tip || c.tip) === c.tip)) return toast('Ta cona že ima ta seznam.');
     const r = {
       id: 'r_' + uid(), proj: P.id, cona, tip: c.tip, vrsta: S.novVrsta, stanje: 'Ni začeto',
       predloga: { id: tpl.id, naziv: tpl.naziv, verzija: tpl.verzija, uvod: tpl.uvod, postavke: clone(tpl.postavke) },
@@ -143,10 +145,10 @@ async function ustvari() {
         if (prvi.prisotni) r.prisotni = clone(prvi.prisotni);
       }
     }
-    await DB.put('preg', r.id, r);
+    await DB.put('preg', r.id, r); novi = r.id;
   }
-  toast('Ustvarjenih pregledov: ' + sel.length);
-  S.faza = S.novVrsta; S.sezF = {}; renderSeznam();
+  S.faza = S.novVrsta; S.sezF = {}; S.seznam = true;
+  openPreg(novi);   /* nov seznam se takoj odpre */
 }
 
 /* ================================================================ seznami pregledov: drevo → seznam (iskanje, filtri) */
