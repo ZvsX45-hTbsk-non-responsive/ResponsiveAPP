@@ -377,8 +377,7 @@ async function pinImage(r) {
   const rad = Math.max(12, c.width / 55);
   r.opombe.forEach(n => ptsOf(n).forEach(p => {
     const x = p.x * c.width, y = p.y * c.height;
-    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fillStyle = '#222'; g.fill();
-    g.lineWidth = rad / 5; g.strokeStyle = '#fff'; g.stroke();
+    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fillStyle = '#e8542a'; g.fill();
     g.fillStyle = '#fff'; g.font = `bold ${rad * 0.9}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(n.oznaka, x, y + 1);
   }));
