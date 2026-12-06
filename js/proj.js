@@ -206,7 +206,7 @@ function pregRows(L, showVrsta) {
     ].filter(Boolean).join(' · ');
     return swipe(`<div class="prow2" onclick="openPreg('${esc(r.id)}')">
       <i class="sdot ${r.stanje === 'Zaključeno' ? 'z' : 'v'}"></i>
-      <div class="pb"><div class="p1"><b>${esc(r.cona)}</b>${showVrsta ? `<span class="vr">${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'}</span>` : ''}<span class="dt">${r.datum ? esc(fmtDate(r.datum)) : ''}</span></div>
+      <div class="pb"><div class="p1"><b>${esc(r.cona)}</b>${showVrsta ? `<span class="vr">${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'}</span>` : ''}<span class="dt" title="Zadnja sprememba">${r.updated || r.datum ? esc(fmtDate(r.updated || r.datum) + (r.updated && r.updated.length > 10 ? r.updated.slice(10) : '')) : ''}</span></div>
         ${c.naziv || pris.length ? `<div class="p2">${esc([c.naziv, pris.join(', ')].filter(Boolean).join(' · '))}</div>` : ''}
         <div class="p3">${esc(stanjeTxt(r))}${meta ? ' · ' : ''}${meta}</div></div>
     </div>`, [['Izbriši', `delPreg('${esc(r.id)}')`, 'del']]);
