@@ -282,17 +282,12 @@ async function pdfZbirni() {
   const faza = S.faza || 'PRVI', fazaTxt = faza === 'KONČNI' ? 'PRIM – primopredaja' : 'QAC – kvalitativni pregled';
   let list = all.filter(r => r.vrsta === faza && (r.tip || coneTip[r.cona]) === S.tip);
   if (!list.length) return toast('Na tem seznamu ni pregledov.');
-  const et = P.etaze.filter(e => list.some(r => coneEt[r.cona] === e.id));
-  if (et.length > 1) {
-    const i = await choose(`Izvozi – ${tipNaziv(S.tip)}, ${fazaTxt}.\nKatere etaže?`, ['Vse etaže (' + list.length + ')', ...et.map(e => `${e.ime} (${list.filter(r => coneEt[r.cona] === e.id).length})`)]);
+  /* izvozi tisto, kar je prikazano na seznamu (filtri Stanje, Etaža, Z odprtimi opravili, iskanje) */
+  const shown = new Set(S.sezShown || []), vidni = list.filter(r => shown.has(r.id));
+  if (S.sezShown && vidni.length < list.length) {
+    const i = await choose(`Izvozi – ${tipNaziv(S.tip)}, ${fazaTxt}.`, [`Vsi prikazani (${vidni.length})`, `Vsi na seznamu (${list.length})`]);
     if (i == null) return;
-    if (i > 0) list = list.filter(r => coneEt[r.cona] === et[i - 1].id);
-  }
-  const zak = list.filter(r => r.stanje === 'Zaključeno'), odp = list.length - zak.length;
-  if (odp && zak.length) {
-    const i = await choose(`${zak.length} zaključenih, ${odp} ${odp === 1 ? 'odprt' : 'odprtih'}. Kaj vključim?`, [`Samo zaključene (${zak.length})`, `Vse – odprte in zaključene (${list.length})`]);
-    if (i == null) return;
-    if (i === 0) list = zak;
+    if (i === 0) list = vidni;
   }
   if (!list.length) return toast('Ni pregledov za izvoz.');
   list.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));

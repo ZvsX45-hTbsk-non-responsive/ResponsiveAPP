@@ -224,6 +224,7 @@ async function renderSeznam() {
   if (f.op) L = L.filter(r => r.opombe.some(n => n.stanje !== 'Odpravljeno'));
   if (S.sq) { const k = new Set(searchPreg(L, S.sq).map(r => r.id)); L = L.filter(r => k.has(r.id)); }
   L.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
+  S.sezShown = L.map(r => r.id);   // za izvoz »vsi prikazani«
   const chip = (key, label, on) => `<button class="fchip${on ? ' on' : ''}" onclick="sezFilter('${key}')">${esc(label)}${on ? ' ✕' : ''}</button>`;
   render(head(`<button onclick="S.seznam=false;renderProj('pregledi')">Nazaj</button>`, tipNaziv(S.tip) + ' · ' + (v === 'KONČNI' ? 'PRIM' : 'QAC'), `<button class="r plus" onclick="S.novVrsta='${v}';renderNovi()" aria-label="Nov pregled">+</button>`) + `
   <main>
