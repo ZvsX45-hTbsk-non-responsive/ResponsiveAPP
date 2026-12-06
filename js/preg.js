@@ -571,7 +571,7 @@ function camShot() {
     ov.innerHTML = `<div class="top"><button id="camX">✕ Končaj</button><span>${S.nap ? S.nap.foto.length + ' foto' : ''}</span><span style="min-width:60px"></span></div>
       <div class="cv"><video id="camV" playsinline autoplay muted style="max-width:100%;max-height:100%"></video></div>
       <div class="camstrip" id="camStrip"></div>
-      <div class="shut"><button id="camS" aria-label="Fotografiraj"></button><span class="camn">${S.nap && S.nap.foto.length ? S.nap.foto.length + ' foto' : ''}</span></div>`;
+      <div class="shut"><button id="camS" aria-label="Fotografiraj"></button><span class="camn"></span></div>`;
     ov.style.display = 'flex';
     const fly = CAM && CAM.fly; if (CAM) CAM.fly = null;
     const fotos = S.nap ? S.nap.foto.slice(0, fly ? -1 : undefined) : [];
