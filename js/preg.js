@@ -328,8 +328,8 @@ function zoneHtml(cur, editable) {
   return `<div style="display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px">
       <button class="btn mini" onclick="pZoom(-1)">−</button><button class="btn mini" onclick="pZoom(1)">+</button></div>
     <div class="zone" id="pzone"><div class="in" style="width:${S.zoom * 100}%">
-      <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)" onpointerdown="pinLp(event)" oncontextmenu="event.preventDefault()"' : ''} draggable="false">${pins}${mine}</div></div>
-    ${editable ? `<div class="hint" style="padding:6px 0">Tapni mesto pomanjkljivosti. Pridrži za več točk${(cur.tocke || []).length ? ` (${ptsOf(cur).length} točk)` : ''}.</div>` : ''}`;
+      <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)" ondblclick="pinDbl(event)" onpointerdown="pinLp(event)" oncontextmenu="event.preventDefault()"' : ''} draggable="false">${pins}${mine}</div></div>
+    ${editable ? `<div class="hint" style="padding:6px 0">Tapni mesto pomanjkljivosti. Pridrži ali dvoklikni za več točk${(cur.tocke || []).length ? ` (${ptsOf(cur).length} točk)` : ''}.</div>` : ''}`;
 }
 /* dolg pritisk na tloris: dodaj točko / izbriši točko */
 function pinLp(e) {
@@ -338,8 +338,16 @@ function pinLp(e) {
   const stop = () => { clearTimeout(S.pinT); img.removeEventListener('pointermove', mv); img.removeEventListener('pointerup', stop); img.removeEventListener('pointercancel', stop); };
   const mv = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) stop(); };
   img.addEventListener('pointermove', mv); img.addEventListener('pointerup', stop); img.addEventListener('pointercancel', stop);
-  S.pinT = setTimeout(async () => {
-    stop(); S.pinLpAt = Date.now(); if (navigator.vibrate) navigator.vibrate(15);
+  S.pinT = setTimeout(() => { stop(); S.pinLpAt = Date.now(); if (navigator.vibrate) navigator.vibrate(15); pinMenu(img, x0, y0); }, 550);
+}
+/* na računalniku: dvoklik odpre isti meni (prej razveljavi premik od obeh klikov) */
+function pinDbl(e) {
+  e.preventDefault();
+  if (S.pinPrev) { S.nap.x = S.pinPrev.x; S.nap.y = S.pinPrev.y; S.pinPrev = null; }
+  pinMenu(e.target, e.clientX, e.clientY);
+}
+async function pinMenu(img, x0, y0) {
+  {
     const rc = img.getBoundingClientRect(), x = +((x0 - rc.left) / rc.width).toFixed(4), y = +((y0 - rc.top) / rc.height).toFixed(4);
     const N = S.nap, all = ptsOf(N);
     const hit = all.findIndex(p => Math.hypot((p.x - x) * rc.width, (p.y - y) * rc.height) < 22);
@@ -355,11 +363,13 @@ function pinLp(e) {
       N.x = x; N.y = y;
     }
     renderNapKeep();
-  }, 550);
+  }
 }
 function pZoom(d) { const el = $('#pzone'); if (el) zoomZone(el, (S.zoom || 1) * (d > 0 ? 1.5 : 1 / 1.5)); }
 function placePin(e) {
   if (S.pinLpAt && Date.now() - S.pinLpAt < 900) return;
+  if (e.detail === 1) S.pinPrev = { x: S.nap.x, y: S.nap.y };
+  else if (e.detail > 1) return;
   const r = e.target.getBoundingClientRect();
   S.nap.x = +((e.clientX - r.left) / r.width).toFixed(4);
   S.nap.y = +((e.clientY - r.top) / r.height).toFixed(4);
