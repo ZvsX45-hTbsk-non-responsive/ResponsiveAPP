@@ -35,6 +35,20 @@ function skomApply(r) {
   }
   return ch;
 }
+/* točka s splošnim komentarjem je zaklenjena na »Neustrezno« (spremeniš jo le z izbrisom komentarja) */
+function skomLocked(r, st) {
+  return r.vrsta === 'PRVI' && r.stanje !== 'Zaključeno' && (S.proj.skom || []).some(k => k.tip === r.tip && k.st === st && k.st !== SPL);
+}
+/* po uvozu projekta: splošne komentarje uveljavi v vseh odprtih QAC pregledih */
+async function skomApplyProject(P) {
+  const keep = S.proj; S.proj = P; let n = 0;
+  try {
+    for (const r of await pregledi(P.id)) if (skomApply(r)) { r.ts = r.ts || {}; const now = Date.now();
+      for (const k of (P.skom || [])) if (k.tip === r.tip && r.odg[k.st]) r.ts['o.' + k.st] = now;
+      r.dirty = true; await DB.put('preg', r.id, r); n++; }
+  } finally { S.proj = keep; }
+  return n;
+}
 async function skomApplyAll() {
   const cur = S.preg && S.preg.id;
   for (const r of await pregledi(S.proj.id)) {
@@ -60,8 +74,9 @@ function itemHtml(it, i) {
     <div class="t ${req ? 'req' : ''}" onclick="itToggle(${i})"><span>${esc(it.st)} ${esc(it.besedilo)}${S.prviOdg && (S.prviOdg[it.st] || {}).o ? `<em class="prv ${isNok(S.prviOdg[it.st].o) ? 'nok' : ''}">QAC: ${esc(S.prviOdg[it.st].o)}</em>` : ''}</span></div>
     <div class="seg">${opts().map(o => {
       const on = a.o === o;
-      return `<button class="${on ? 'on ' + (isNok(o) ? 'nok' : 'ok') : ''}" ${closed() ? 'disabled' : ''} onclick="setAns(${i},'${o}')">${o}</button>`;
-    }).join('')}</div>
+      const lock = skomLocked(r, it.st);
+      return `<button class="${on ? 'on ' + (isNok(o) ? 'nok' : 'ok') : ''}" ${closed() || (lock && !isNok(o)) ? 'disabled' : ''} onclick="setAns(${i},'${o}')">${o}</button>`;
+    }).join('')}</div>${skomLocked(r, it.st) ? '<div class="idate">🔒 splošni komentar – velja za vse preglede</div>' : ''}
     <div class="acts">
       ${nap.map(taskChip).join('')}
       ${more ? `<span class="chip" onclick="newNap('${esc(it.st)}')">+ opomba</span>` : ''}
@@ -260,6 +275,8 @@ function setAns(i, o) {
   if (closed()) return;
   const it = R().predloga.postavke[i];
   const a = R().odg[it.st] || (R().odg[it.st] = {});
+  if (skomLocked(R(), it.st)) { if (!isNok(a.o)) { a.o = 'Neustrezno'; a.skom = true; savePreg(); $('#it-' + i).outerHTML = itemHtml(it, i); }
+    return toast('Točka ima splošni komentar in ostane »Neustrezno«. Za spremembo izbriši splošni komentar.', 4000); }
   a.o = a.o === o ? '' : o;
   savePreg();
   $('#it-' + i).outerHTML = itemHtml(it, i);
