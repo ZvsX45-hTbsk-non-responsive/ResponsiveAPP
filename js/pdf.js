@@ -182,16 +182,6 @@ async function pdfPages(r) {
   const ops = r.opombe.slice().sort((a, b) => oznN(a) - oznN(b));
   if (r.splosno) { pdfH(D, 'Splošne ugotovitve'); pdfText(D, r.splosno, { pt: 10 }); }
 
-  /* pregled lokacij na tlorisu */
-  const pin = await pinImage(r);
-  if (pin && ops.length) {
-    const pim = await loadImage(pin), maxW = (PG.W - 2 * PG.M) * 0.6, maxH = PG.H * 0.25;
-    D.need(Math.min(maxW / pim.naturalWidth, maxH / pim.naturalHeight, 3) * pim.naturalHeight + 80);
-    pdfH(D, `Lokacije pomanjkljivosti – tloris cone ${r.cona}`);
-    const i = await pdfImage(D, pin, maxW, maxH);
-    D.y += i.h + 10;
-  }
-
   /* pomanjkljivosti: vsaka kot svoj blok z opisom in fotografijami */
   D.need(200);
   pdfH(D, koncni ? `Opravila – stanje ob primopredaji (${ops.filter(n => n.stanje === 'Odpravljeno').length}/${ops.length} odpravljenih)` : `Pomanjkljivosti (${ops.length})`);
@@ -229,6 +219,23 @@ async function pdfPages(r) {
     }
     if (n.opis) pdfText(D, n.opis, { pt: 10, x: PG.M + 24, w: W - 24, after: 10 });
     if (n.kom) pdfText(D, 'Komentar ob preverjanju: ' + n.kom, { pt: 9.5, x: PG.M + 24, w: W - 24, after: 10 });
+    /* lokacija: cel tloris etaže z označenim stanovanjem + povečava stanovanja (samo to opravilo) */
+    if (ptsOf(n).length) {
+      const loc = await locImages(r, n);
+      if (loc) {
+        const imgs = await Promise.all(loc.map(loadImage));
+        const hs = imgs.map(im => Math.min(chMax, im.naturalHeight * cw / im.naturalWidth)), rh = Math.max(...hs) + 34;
+        D.need(rh);
+        imgs.forEach((im, i) => {
+          const sc = Math.min(cw / im.naturalWidth, chMax / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc;
+          const x = PG.M + i * (cw + gap);
+          D.overlay(loc[i], x, D.y, w, h);
+          D.g.strokeStyle = '#ddd'; D.g.lineWidth = 2; D.g.strokeRect(x, D.y, w, h);
+          D.font(8); D.g.fillStyle = '#777'; D.g.fillText(i ? `${n.oznaka} – lokacija v coni ${r.cona}` : `${n.oznaka} – tloris: ${etazaIme(coneOf(r).etaza)}`, x, D.y + h + 7);
+        });
+        D.y += rh;
+      }
+    }
     /* fotografije te pomanjkljivosti */
     const ph = [];
     for (let j = 0; j < n.foto.length; j++) { const src = await imgGet(n.foto[j].a); if (src) ph.push(src); }
@@ -360,6 +367,28 @@ function scaleImg(src, maxW, q) {
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     return c.toDataURL('image/jpeg', q || 0.8);
   });
+}
+/* lokacija enega opravila: [cel tloris z obarvano cono in točko, povečava cone s točko] */
+async function locImages(r, n) {
+  const c0 = coneOf(r), e = S.proj.etaze.find(x => x.id === c0.etaza);
+  if (!c0.crop || !e) return null;
+  const cs = await imgGet(c0.crop), ps = await imgGet(e.img); if (!cs || !ps) return null;
+  const pin = (g, x, y, rad) => { g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fillStyle = '#e8542a'; g.fill(); g.lineWidth = rad / 4; g.strokeStyle = '#fff'; g.stroke(); };
+  /* povečava cone */
+  const ci = await loadImage(cs), c1 = document.createElement('canvas'), k1 = Math.min(1, 1400 / ci.naturalWidth);
+  c1.width = ci.naturalWidth * k1; c1.height = ci.naturalHeight * k1;
+  const g1 = c1.getContext('2d'); g1.drawImage(ci, 0, 0, c1.width, c1.height);
+  ptsOf(n).forEach(p => pin(g1, p.x * c1.width, p.y * c1.height, Math.max(10, c1.width / 40)));
+  /* cel tloris */
+  const pi = await loadImage(ps), c2 = document.createElement('canvas'), k2 = Math.min(1, 1800 / pi.naturalWidth);
+  c2.width = pi.naturalWidth * k2; c2.height = pi.naturalHeight * k2;
+  const g2 = c2.getContext('2d'); g2.drawImage(pi, 0, 0, c2.width, c2.height);
+  g2.beginPath(); c0.pts.forEach((q, i) => i ? g2.lineTo(q[0] * c2.width, q[1] * c2.height) : g2.moveTo(q[0] * c2.width, q[1] * c2.height)); g2.closePath();
+  g2.fillStyle = 'rgba(232,84,42,0.18)'; g2.fill(); g2.strokeStyle = '#e8542a'; g2.lineWidth = Math.max(3, c2.width / 400); g2.stroke();
+  const xs = c0.pts.map(q => q[0]), ys = c0.pts.map(q => q[1]), pad = 0.03;
+  const b = c0.box || [Math.max(0, Math.min(...xs) - pad), Math.max(0, Math.min(...ys) - pad), Math.min(1, Math.max(...xs) + pad), Math.min(1, Math.max(...ys) + pad)];
+  ptsOf(n).forEach(p => pin(g2, (b[0] + p.x * (b[2] - b[0])) * c2.width, (b[1] + p.y * (b[3] - b[1])) * c2.height, Math.max(8, c2.width / 110)));
+  return [c2.toDataURL('image/jpeg', 0.85), c1.toDataURL('image/jpeg', 0.88)];
 }
 async function pinImage(r) {
   const c0 = coneOf(r); if (!c0.crop) return null;
