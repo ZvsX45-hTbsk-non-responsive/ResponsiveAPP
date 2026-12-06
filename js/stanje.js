@@ -53,8 +53,8 @@ async function renderStanje(etazaId) {
       const b = c.box || coneBox(c);
       for (const x of await opravilaCone(P, c.ime, all)) {
         if (x.status === 'Odpravljeno' && !S.stDone) continue;
-        if (x.n.x === '' || x.n.x == null) { brez++; continue; }
-        pins.push({ x: b[0] + x.n.x * (b[2] - b[0]), y: b[1] + x.n.y * (b[3] - b[1]), st: x.status, rid: x.r.id, nid: x.n.id });
+        const pp = ptsOf(x.n); if (!pp.length) { brez++; continue; }
+        for (const q of pp) pins.push({ x: b[0] + q.x * (b[2] - b[0]), y: b[1] + q.y * (b[3] - b[1]), st: x.status, rid: x.r.id, nid: x.n.id });
       }
     }
     pins.sort((a, b) => OPR_ORDER[b.st] - OPR_ORDER[a.st]);   /* rdeče na vrhu */

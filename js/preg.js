@@ -16,10 +16,33 @@ async function openPreg(id) {
     if (!S.prviOdg) { const all = await pregledi(S.preg.proj); const pv = all.find(x => x.id === S.preg.izvor); S.prviOdg = pv ? pv.odg : null; }
     if (n) { await savePreg(true); setTimeout(() => toast(`Iz QAC prenesenih opravil: ${n}`, 4000), 300); }
   }
+  if (skomApply(S.preg)) { stampPreg(S.preg); S.preg.dirty = true; await DB.put('preg', S.preg.id, S.preg); }
   const c = coneOf(S.preg);
   S.cropSrc = c.crop ? await imgGet(c.crop) : null;
   S.zoom = 1;
   renderPreg();
+}
+/* splošni komentar s točko: v vseh odprtih QAC pregledih istega tipa je ta točka samodejno »Neustrezno«
+   (opravilo lahko dodaš naknadno). Če komentar izbrišeš, se samodejna ocena odstrani. */
+function skomApply(r) {
+  if (r.vrsta !== 'PRVI' || r.stanje === 'Zaključeno') return false;
+  const sts = new Set((S.proj.skom || []).filter(k => k.tip === r.tip && k.st && k.st !== SPL).map(k => k.st));
+  let ch = false;
+  for (const it of r.predloga.postavke) {
+    const a = r.odg[it.st];
+    if (sts.has(it.st)) { if (!a || !isNok(a.o)) { r.odg[it.st] = Object.assign(a || {}, { o: 'Neustrezno', skom: true }); ch = true; } }
+    else if (a && a.skom) { delete a.o; delete a.skom; ch = true; }
+  }
+  return ch;
+}
+async function skomApplyAll() {
+  const cur = S.preg && S.preg.id;
+  for (const r of await pregledi(S.proj.id)) {
+    if (r.id === cur || r.tip !== R().tip) continue;
+    if (skomApply(r)) { stampPreg(r); r.dirty = true; await DB.put('preg', r.id, r); }
+  }
+  if (skomApply(R())) await savePreg(true);
+  renderPregKeep();
 }
 function fillVars(r) {
   const P = S.proj, c = coneOf(r), v = Object.assign({}, P.nast);
@@ -117,11 +140,11 @@ async function addSkom(id) {
   P.skom = P.skom || [];
   if (k) Object.assign(k, { st: f.st, opis: f.opis.trim() });
   else P.skom.push({ id: 'k_' + uid(), tip: r.tip, st: f.st, opis: f.opis.trim(), datum: today(), avtor: CFG.user });
-  await saveProj(P); $('#skom').innerHTML = skomHtml();
+  await saveProj(P); $('#skom').innerHTML = skomHtml(); skomApplyAll();
 }
 async function delSkom(id) {
   if (!await sure('Izbrišem splošni komentar?\n\nIzgine iz vseh pregledov tega tipa.', 'Izbriši', true)) return;
-  S.proj.skom = S.proj.skom.filter(x => x.id !== id); await saveProj(S.proj); $('#skom').innerHTML = skomHtml();
+  S.proj.skom = S.proj.skom.filter(x => x.id !== id); await saveProj(S.proj); $('#skom').innerHTML = skomHtml(); skomApplyAll();
 }
 async function editSkom(id) {
   const a = await choose('Splošni komentar', ['Uredi', 'Izbriši']);
@@ -292,22 +315,51 @@ async function reopenPreg() {
 }
 
 /* ================================================================ tloris cone s pini */
+/* vse točke opravila: glavna (x, y) + zaklenjene dodatne (tocke) */
+function ptsOf(n) { return (n.tocke || []).concat(n.x === '' || n.x == null ? [] : [{ x: n.x, y: n.y }]); }
 function zoneHtml(cur, editable) {
   const r = R();
   const pins = r.opombe.map(n => {
-    if (n.x === '' || n.x == null) return '';
     if (cur && n.id === cur.id) return '';
-    return `<div class="pin ${editable ? 'grey' : (n.stanje === 'Odpravljeno' ? 'ok' : '')}" style="left:${n.x * 100}%;top:${n.y * 100}%" ${editable ? '' : `onclick="openNap('${esc(n.id)}')"`}>${editable ? '' : esc(n.oznaka)}</div>`;
+    return ptsOf(n).map(p => `<div class="pin ${editable ? 'grey' : (n.stanje === 'Odpravljeno' ? 'ok' : '')}" style="left:${p.x * 100}%;top:${p.y * 100}%" ${editable ? '' : `onclick="openNap('${esc(n.id)}')"`}>${editable ? '' : esc(n.oznaka)}</div>`).join('');
   }).join('');
-  const mine = cur && cur.x !== '' && cur.x != null ? `<div class="pin dot" id="mypin" style="left:${cur.x * 100}%;top:${cur.y * 100}%"></div>` : '';
+  const mine = cur ? (cur.tocke || []).map(p => `<div class="pin dot lock" style="left:${p.x * 100}%;top:${p.y * 100}%"></div>`).join('')
+    + (cur.x !== '' && cur.x != null ? `<div class="pin dot" id="mypin" style="left:${cur.x * 100}%;top:${cur.y * 100}%"></div>` : '') : '';
   return `<div style="display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px">
       <button class="btn mini" onclick="pZoom(-1)">−</button><button class="btn mini" onclick="pZoom(1)">+</button></div>
     <div class="zone" id="pzone"><div class="in" style="width:${S.zoom * 100}%">
-      <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)"' : ''} draggable="false">${pins}${mine}</div></div>
-    ${editable ? '<div class="hint" style="padding:6px 0">Tapni mesto pomanjkljivosti.</div>' : ''}`;
+      <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)" onpointerdown="pinLp(event)" oncontextmenu="event.preventDefault()"' : ''} draggable="false">${pins}${mine}</div></div>
+    ${editable ? `<div class="hint" style="padding:6px 0">Tapni mesto pomanjkljivosti. Pridrži za več točk${(cur.tocke || []).length ? ` (${ptsOf(cur).length} točk)` : ''}.</div>` : ''}`;
+}
+/* dolg pritisk na tloris: dodaj točko / izbriši točko */
+function pinLp(e) {
+  const img = e.target, x0 = e.clientX, y0 = e.clientY;
+  clearTimeout(S.pinT);
+  const stop = () => { clearTimeout(S.pinT); img.removeEventListener('pointermove', mv); img.removeEventListener('pointerup', stop); img.removeEventListener('pointercancel', stop); };
+  const mv = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) stop(); };
+  img.addEventListener('pointermove', mv); img.addEventListener('pointerup', stop); img.addEventListener('pointercancel', stop);
+  S.pinT = setTimeout(async () => {
+    stop(); S.pinLpAt = Date.now(); if (navigator.vibrate) navigator.vibrate(15);
+    const rc = img.getBoundingClientRect(), x = +((x0 - rc.left) / rc.width).toFixed(4), y = +((y0 - rc.top) / rc.height).toFixed(4);
+    const N = S.nap, all = ptsOf(N);
+    const hit = all.findIndex(p => Math.hypot((p.x - x) * rc.width, (p.y - y) * rc.height) < 22);
+    if (hit >= 0) {
+      if (await choose('Točka lokacije', ['Izbriši točko']) !== 0) return;
+      const t = N.tocke || [];
+      if (hit < t.length) t.splice(hit, 1);
+      else if (t.length) { const p = t.pop(); N.x = p.x; N.y = p.y; } else { N.x = ''; N.y = ''; }
+      N.tocke = t;
+    } else {
+      if (await choose('Lokacija', [N.x === '' || N.x == null ? 'Postavi točko' : 'Dodaj točko']) !== 0) return;
+      if (N.x !== '' && N.x != null) (N.tocke = N.tocke || []).push({ x: N.x, y: N.y });
+      N.x = x; N.y = y;
+    }
+    renderNapKeep();
+  }, 550);
 }
 function pZoom(d) { const el = $('#pzone'); if (el) zoomZone(el, (S.zoom || 1) * (d > 0 ? 1.5 : 1 / 1.5)); }
 function placePin(e) {
+  if (S.pinLpAt && Date.now() - S.pinLpAt < 900) return;
   const r = e.target.getBoundingClientRect();
   S.nap.x = +((e.clientX - r.left) / r.width).toFixed(4);
   S.nap.y = +((e.clientY - r.top) / r.height).toFixed(4);

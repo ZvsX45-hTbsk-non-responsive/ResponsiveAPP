@@ -369,19 +369,18 @@ function scaleImg(src, maxW, q) {
 async function pinImage(r) {
   const c0 = coneOf(r); if (!c0.crop) return null;
   const src = await imgGet(c0.crop); if (!src) return null;
-  if (!r.opombe.some(n => n.x !== '' && n.x != null)) return scaleImg(src, 2400, 0.9);
+  if (!r.opombe.some(n => ptsOf(n).length)) return scaleImg(src, 2400, 0.9);
   const img = await loadImage(src);
   const c = document.createElement('canvas'); const sc = Math.min(1, 2400 / img.naturalWidth);
   c.width = img.naturalWidth * sc; c.height = img.naturalHeight * sc;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
   const rad = Math.max(12, c.width / 55);
-  r.opombe.forEach(n => {
-    if (n.x === '' || n.x == null) return;
-    const x = n.x * c.width, y = n.y * c.height;
+  r.opombe.forEach(n => ptsOf(n).forEach(p => {
+    const x = p.x * c.width, y = p.y * c.height;
     g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fillStyle = '#222'; g.fill();
     g.lineWidth = rad / 5; g.strokeStyle = '#fff'; g.stroke();
     g.fillStyle = '#fff'; g.font = `bold ${rad * 0.9}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(n.oznaka, x, y + 1);
-  });
+  }));
   return c.toDataURL('image/jpeg', 0.9);
 }
