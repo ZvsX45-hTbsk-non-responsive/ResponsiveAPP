@@ -339,6 +339,12 @@ async function reopenPreg() {
 /* ================================================================ tloris cone s pini */
 /* vse točke opravila: glavna (x, y) + zaklenjene dodatne (tocke) */
 function ptsOf(n) { return (n.tocke || []).concat(n.x === '' || n.x == null ? [] : [{ x: n.x, y: n.y }]); }
+/* obris cone na izrezu: pikčasta črta */
+function zoneOutline() {
+  const c = coneOf(R()); if (!c || !c.pts || !c.box) return '';
+  const b = c.box, pts = c.pts.map(p => ((p[0] - b[0]) / (b[2] - b[0])).toFixed(4) + ',' + ((p[1] - b[1]) / (b[3] - b[1])).toFixed(4)).join(' ');
+  return `<svg class="zout" viewBox="0 0 1 1" preserveAspectRatio="none"><polygon points="${pts}"/></svg>`;
+}
 function zoneHtml(cur, editable) {
   const r = R();
   const pins = cur ? '' : r.opombe.map(n => {   /* pri opravilu samo njegove točke */
@@ -349,7 +355,7 @@ function zoneHtml(cur, editable) {
   return `<div style="display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px">
       <button class="btn mini" onclick="pZoom(-1)">−</button><button class="btn mini" onclick="pZoom(1)">+</button></div>
     <div class="zone" id="pzone"><div class="in" style="width:${S.zoom * 100}%">
-      <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)" ondblclick="pinDbl(event)" onpointerdown="pinLp(event)" oncontextmenu="event.preventDefault()"' : ''} draggable="false" onload="spreadPins(this.parentNode)">${pins}${mine}</div></div>
+      <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)" ondblclick="pinDbl(event)" onpointerdown="pinLp(event)" oncontextmenu="event.preventDefault()"' : ''} draggable="false" onload="spreadPins(this.parentNode)">${zoneOutline()}${pins}${mine}</div></div>
     ${editable ? `<div class="hint" style="padding:6px 0">Tapni mesto pomanjkljivosti. Pridrži ali dvoklikni za več točk${(cur.tocke || []).length ? ` (${ptsOf(cur).length} točk)` : ''}.</div>` : ''}`;
 }
 /* oznake opravil na tlorisu: prekrivajoče se razmakni, da je vsaka številka berljiva;
@@ -516,7 +522,7 @@ async function napOverview() {
   const c = coneOf(R()), e = S.proj.etaze.find(x => x.id === c.etaza); if (!e || !c.pts) return;
   const src = await imgGet(e.img); if (!src || !el.isConnected) return;
   const b = c.box || coneBox(c), h = 1000 * e.h / e.w;
-  el.innerHTML = `<img src="${src}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" preserveAspectRatio="none"><rect x="${b[0] * 1000}" y="${b[1] * h}" width="${(b[2] - b[0]) * 1000}" height="${(b[3] - b[1]) * h}" fill="rgba(47,111,78,.12)" stroke="#2f9e44" stroke-width="5"/></svg><span>${esc(e.ime)}</span>`;
+  el.innerHTML = `<img src="${src}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" preserveAspectRatio="none"><rect x="${b[0] * 1000}" y="${b[1] * h}" width="${(b[2] - b[0]) * 1000}" height="${(b[3] - b[1]) * h}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><span>${esc(e.ime)}</span>`;
 }
 /* predlog točke po ključnih besedah: opis ↔ besedilo točk (+ pretekli opisi pri tej točki) */
 const sgNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');

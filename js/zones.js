@@ -307,7 +307,7 @@ async function makeCrop(c) {
   g.fillStyle = 'rgba(255,255,255,0.65)'; g.fill('evenodd');
   g.restore();
   g.beginPath(); c.pts.map(tx).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
-  g.strokeStyle = zCol(c.tip); g.lineWidth = Math.max(2, cv.width / 400); g.stroke();
+  /* brez obrobe – ploskovno */
   c.box = [x0, y0, x1, y1];
   return imgPut(canvasToJpeg(cv, 0.9), 'crop_' + c.id);
 }

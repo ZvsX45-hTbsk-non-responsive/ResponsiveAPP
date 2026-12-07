@@ -741,3 +741,23 @@ html.pc .tlside .tlsheet { border:0; border-left:1px solid var(--line); border-r
 /* temni način: tloris temen povsod (opravilo, pregledna sličica, urejanje con) */
 html.dark #pzone img, html.dark .ovw img, html.dark .zone:not(.tlz) img { filter:invert(.92) hue-rotate(180deg) contrast(.85); }
 html.dark #pzone, html.dark .ovw, html.dark .zone { background:#1c1e20; }
+/* tloris povsod ploskovno: brez okvirjev, siv in umirjen */
+#pzone, .ovw, .zone { border:0 !important; border-radius:0 !important; box-shadow:none !important; background:var(--cffffff); }
+#pzone img, .ovw img, .zone:not(.tlz) img { filter:grayscale(1) contrast(.85) brightness(1.06); opacity:.6; }
+html.dark #pzone img, html.dark .ovw img, html.dark .zone:not(.tlz) img { filter:grayscale(1) invert(1) contrast(.8); opacity:.55; }
+html.dark #pzone, html.dark .ovw, html.dark .zone { background:var(--bg); }
+.ovw span { background:none; color:var(--mut); padding:0; left:0; bottom:2px; }
+/* obris cone: pikčasta črta */
+.zout { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+.zout polygon { fill:none; stroke:var(--ink); stroke-width:2.5; stroke-dasharray:2 6; stroke-linecap:round; vector-effect:non-scaling-stroke; opacity:.75; }
+.ovw svg { color:var(--ink); }
+/* poudarki enotno rumeni (kot drugje v aplikaciji) */
+.zout polygon { stroke:var(--opn); opacity:1; stroke-width:3; }
+.ovw svg { color:var(--opn); }
+.pin.dot, #pzone .pin.dot { background:var(--opn); }
+/* brez sive/bele ploskve okoli načrta: načrt se zlije z ozadjem */
+#pzone, .ovw, .zone, .zone.tlz, html.pc .zone.tlz { background:transparent !important; }
+#pzone img, .ovw img, .zone img { mix-blend-mode:multiply; }
+html.dark #pzone img, html.dark .ovw img, html.dark .zone img { mix-blend-mode:screen; }
+#pzone img, .ovw img, .zone img { filter:grayscale(1) brightness(1.15) contrast(1.15); }
+html.dark #pzone img, html.dark .ovw img, html.dark .zone img { filter:grayscale(1) brightness(1.15) contrast(1.15) invert(1); }
