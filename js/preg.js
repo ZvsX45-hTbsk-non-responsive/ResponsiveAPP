@@ -357,7 +357,7 @@ function zoneOutline() {
   const b = c.box || coneBox(c), bw = b[2] - b[0], bh = b[3] - b[1];
   const pts = c.pts.map(p => ((p[0] - b[0]) / bw * 1000).toFixed(1) + ',' + ((p[1] - b[1]) / bh * 1000).toFixed(1)).join(' ');
   const bg = S.etSrc ? `<div class="zbg"><img src="${S.etSrc}" draggable="false" style="width:${100 / bw}%;left:${-b[0] / bw * 100}%;top:${-b[1] / bh * 100}%"></div>` : '';
-  return bg + `<svg class="ztile" viewBox="0 0 1000 1000" preserveAspectRatio="none"><polygon points="${pts}"/></svg>`;
+  return bg + `<svg class="zwo" viewBox="0 0 1000 1000" preserveAspectRatio="none"><path fill-rule="evenodd" d="M-1000 -1000H2000V2000H-1000Z M${pts.split(' ').join(' L')} Z"/></svg>`;   /* whiteout okolice */
 }
 function zoneHtml(cur, editable) {
   const r = R();

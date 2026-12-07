@@ -803,3 +803,6 @@ html.dark .ztile polygon, html.dark polygon.ztile { fill:rgba(233,173,60,.26); }
 #zsvg .zlbl { fill:var(--mut); }
 /* tudi pri opravilu: ista rumena kot na tlorisu */
 .ztile polygon, polygon.ztile, #pzone .ztile polygon { fill:rgba(225,165,20,.30); }
+/* bližnji tloris: samo whiteout okolice cone */
+#pzone .zwo { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+#pzone .zwo path { fill:var(--bg); opacity:.75; }
