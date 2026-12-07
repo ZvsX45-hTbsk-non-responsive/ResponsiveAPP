@@ -784,3 +784,6 @@ html.dark #pzone img, html.dark .ovw img, html.dark .zone img { opacity:1; filte
 #pzone .zdimd { position:absolute; inset:0; pointer-events:none; background:var(--bg); opacity:.78; -webkit-mask-size:100% 100%; mask-size:100% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
 .zone.pinching img { mix-blend-mode:normal !important; }
 #pzone .in, #pzone img { will-change:auto; }
+/* tloris s conami: papir = ozadje (kot pri opravilu) */
+.zone.tlz img { opacity:1; filter:grayscale(1) contrast(.5) brightness(1.35); mix-blend-mode:darken; }
+html.dark .zone.tlz img { opacity:1; filter:grayscale(1) invert(1) contrast(.55) brightness(.7); mix-blend-mode:lighten; }
