@@ -1,21 +1,54 @@
 'use strict';
 /* ================================================================ PDF zapisnik neposredno na telefonu
-   Strani rišemo na platno (A4, 180 dpi) in jih kot JPEG zložimo v PDF – brez knjižnic in brez interneta. */
+   Pravi (vektorski) PDF: besedilo in črte kot PDF ukazi (Helvetica, ožana s Tz), slike kot JPEG – brez knjižnic.
+   Koordinate ostajajo v »px« mreži A4 pri 180 dpi; pri zapisu jih pretvorimo v pt. */
 const PG = { W: 1488, H: 2105, M: 99, PX: 2.5 };          /* 1 pt = 2.5 px pri 180 dpi */
-const FONT = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';   /* ozka, formalna pisava; kjer Arial Narrow ni, ožimo z fontStretch */
 
-function pdfDoc() {
-  const D = { pages: [], ov: [], c: null, g: null, y: 0 };
-  D.newPage = () => {
-    const c = document.createElement('canvas'); c.width = PG.W; c.height = PG.H;
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, PG.W, PG.H);
-    g.textBaseline = 'top';
-    D.pages.push(c); D.ov.push([]); D.c = c; D.g = g; D.y = PG.M;
+const HW_CH=" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178\u00a0\u00a1\u00a2\u00a3\u00a4\u00a5\u00a6\u00a7\u00a8\u00a9\u00aa\u00ab\u00ac\u00ad\u00ae\u00af\u00b0\u00b1\u00b2\u00b3\u00b4\u00b5\u00b6\u00b7\u00b8\u00b9\u00ba\u00bb\u00bc\u00bd\u00be\u00bf\u00c0\u00c1\u00c2\u00c3\u00c4\u00c5\u00c6\u00c7\u00c8\u00c9\u00ca\u00cb\u00cc\u00cd\u00ce\u00cf\u00d0\u00d1\u00d2\u00d3\u00d4\u00d5\u00d6\u00d7\u00d8\u00d9\u00da\u00db\u00dc\u00dd\u00de\u00df\u00e0\u00e1\u00e2\u00e3\u00e4\u00e5\u00e6\u00e7\u00e8\u00e9\u00ea\u00eb\u00ec\u00ed\u00ee\u00ef\u00f0\u00f1\u00f2\u00f3\u00f4\u00f5\u00f6\u00f7\u00f8\u00f9\u00fa\u00fb\u00fc\u00fd\u00fe\u00ff\u010c\u010d\u0106\u0107\u0110\u0111",HW_R=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,556,222,556,333,1000,556,556,333,1000,667,333,1000,611,222,222,333,333,350,556,1000,333,1000,500,333,944,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500,722,500,722,500,722,556],HW_B=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,556,278,556,500,1000,556,556,333,1000,667,333,1000,611,278,278,500,500,350,556,1000,333,1000,556,333,944,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556,722,556,722,556,722,611];
+const PDF_TZ = 0.84;                                         /* vodoravno ožanje pisave (videz Arial Narrow) */
+const HWM = (() => { const r = new Map(), b = new Map(); [...HW_CH].forEach((c, i) => { r.set(c, HW_R[i]); b.set(c, HW_B[i]); }); return { r, b }; })();
+const PDF_X = { 'Č': 129, 'č': 141, 'Ć': 143, 'ć': 144, 'Đ': 157, 'đ': 127 };
+const CP1252 = (() => { const m = new Map(), d = new TextDecoder('windows-1252'); for (let k = 128; k < 256; k++) m.set(d.decode(new Uint8Array([k])), k); return m; })();
+const pdfNorm = s => String(s).replace(/[\t  ]/g, ' ').replace(/[−‐‑]/g, '-').replace(/→/g, '›').replace(/[✓✔]/g, 'x');
+const txtW = (s, px, bold) => { const m = bold ? HWM.b : HWM.r; let w = 0; for (const c of pdfNorm(s)) w += m.get(c) || 556; return w / 1000 * px * PDF_TZ; };
+function pdfEnc(s) {
+  let o = '';
+  for (const c of pdfNorm(s)) {
+    let k = PDF_X[c];
+    if (k == null) { const n = c.charCodeAt(0); k = n >= 32 && n < 127 ? n : CP1252.get(c); }
+    if (k == null) k = 63;
+    o += k === 40 || k === 41 || k === 92 ? '\\' + String.fromCharCode(k) : k < 32 || k > 126 ? '\\' + k.toString(8).padStart(3, '0') : String.fromCharCode(k);
+  }
+  return o;
+}
+/* snemalni »ctx«: isti API kot canvas, a shrani ukaze za PDF */
+function recCtx(page, D) {
+  const g = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, textBaseline: 'top', _px: 20, _b: false, _f: '', _p: null };
+  Object.defineProperty(g, 'font', { get() { return g._f; }, set(v) { g._f = v; g._b = /bold/.test(v); const m = /([\d.]+)px/.exec(v); if (m) g._px = +m[1]; } });
+  g.measureText = t => ({ width: txtW(t, g._px, g._b) });
+  g.fillText = (t, x, y) => { if (String(t).trim()) page.ops.push({ t: 'T', s: String(t), x, y, px: g._px, b: g._b, c: g.fillStyle }); };
+  g.fillRect = (x, y, w, h) => page.ops.push({ t: 'F', x, y, w, h, c: g.fillStyle });
+  g.strokeRect = (x, y, w, h) => page.ops.push({ t: 'S', x, y, w, h, c: g.strokeStyle, lw: g.lineWidth });
+  g.beginPath = () => { g._p = []; };
+  g.moveTo = (x, y) => g._p.push(['m', x, y]);
+  g.lineTo = (x, y) => g._p.push(['l', x, y]);
+  g.stroke = () => { if (g._p && g._p.length) page.ops.push({ t: 'P', p: g._p, c: g.strokeStyle, lw: g.lineWidth }); };
+  g.drawImage = (im, x, y, w, h) => {      /* slika s platna → JPEG objekt */
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * 2)); c.height = Math.max(1, Math.round(h * 2));
+    const cg = c.getContext('2d'); cg.fillStyle = '#fff'; cg.fillRect(0, 0, c.width, c.height); cg.drawImage(im, 0, 0, c.width, c.height);
+    D.overlay(c.toDataURL('image/jpeg', 0.9), x, y, w, h);
   };
-  /* slika v polni ločljivosti kot samostojen objekt v PDF (ne vrisana v stran) */
+  return g;
+}
+function pdfDoc() {
+  const D = { pages: [], ov: [], g: null, y: 0 };
+  D.newPage = () => {
+    const pg = { ops: [] }; pg.g = recCtx(pg, D);
+    D.pages.push(pg); D.ov.push([]); D.g = pg.g; D.y = PG.M;
+  };
   D.overlay = (src, x, y, w, h) => { D.ov[D.ov.length - 1].push({ src, x, y, w, h }); };
   D.need = h => { if (D.y + h > PG.H - PG.M - 30) { D.newPage(); return true; } return false; };
-  D.font = (pt, bold) => { D.g.font = `${bold ? 'bold ' : ''}${Math.round(pt * PG.PX)}px ${FONT}`; try { D.g.fontStretch = 'condensed'; } catch (e) {} return pt * PG.PX; };
+  D.font = (pt, bold) => { D.g.font = `${bold ? 'bold ' : ''}${pt * PG.PX}px Helvetica`; return pt * PG.PX; };
   D.wrap = (text, w) => {
     const out = [];
     String(text == null ? '' : text).split('\n').forEach(par => {
@@ -109,30 +142,42 @@ async function pdfImage(D, src, maxW, maxH, x) {
 }
 
 /* PDF datoteka iz JPEG strani (DCTDecode) */
-function jpegPagesToPdf(jpegs) {
+/* PDF datoteka: vektorsko besedilo + JPEG slike */
+function vecPagesToPdf(pages) {
   const enc = new TextEncoder(), parts = [], offs = [];
-  let len = 0, next = 3;
+  let len = 0, next = 5;
   const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
   const obj = (n, body) => { offs[n] = len; add(`${n} 0 obj\n`); body(); add('\nendobj\n'); };
   const img = (n, w, h, bytes) => obj(n, () => { add(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`); add(bytes); add('\nendstream'); });
   add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
-  const n = jpegs.length, pw = 595.28, ph = 841.89, kx = pw / PG.W, ky = ph / PG.H;
+  const pw = 595.28, ph = 841.89, k = pw / PG.W, ky = ph / PG.H, f = v => String(Math.round(v * 100) / 100);
+  const col = (c, op) => { let h = String(c || '#000').replace('#', ''); if (h.length === 3) h = h.replace(/./g, x => x + x); const n = parseInt(h, 16) || 0;
+    return `${f((n >> 16 & 255) / 255)} ${f((n >> 8 & 255) / 255)} ${f((n & 255) / 255)} ${op}`; };
+  const Y = y => f(ph - y * ky);
   const seen = new Map(), fresh = [];
-  const ids = jpegs.map(j => {
-    const o = { p: next, im: next + 1, ct: next + 2 }; next += 3;
+  const ids = pages.map(j => {
+    const o = { p: next, ct: next + 1 }; next += 2;
     o.ov = j.ov.map(v => { if (!seen.has(v.bytes)) { seen.set(v.bytes, next); fresh.push({ n: next, v }); next++; } return seen.get(v.bytes); });
     return o;
   });
+  const encd = '<< /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [127 /dcroat 129 /Ccaron 141 /ccaron 143 /Cacute /cacute 157 /Dcroat] >>';
   obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
-  obj(2, () => add(`<< /Type /Pages /Kids [${ids.map(x => x.p + ' 0 R').join(' ')}] /Count ${n} >>`));
-  jpegs.forEach((j, i) => {
-    const d = ids[i], f = v => v.toFixed(2);
-    let content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
-    j.ov.forEach((o, k) => { content += `\nq ${f(o.w * kx)} 0 0 ${f(o.h * ky)} ${f(o.x * kx)} ${f(ph - (o.y + o.h) * ky)} cm /Ov${k} Do Q`; });
-    const xo = `/Im0 ${d.im} 0 R` + j.ov.map((_, k) => ` /Ov${k} ${d.ov[k]} 0 R`).join('');
-    obj(d.p, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << ${xo} >> >> /Contents ${d.ct} 0 R >>`));
-    img(d.im, j.w, j.h, j.bytes);
-    obj(d.ct, () => add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+  obj(2, () => add(`<< /Type /Pages /Kids [${ids.map(x => x.p + ' 0 R').join(' ')}] /Count ${pages.length} >>`));
+  obj(3, () => add(`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding ${encd} >>`));
+  obj(4, () => add(`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding ${encd} >>`));
+  pages.forEach((j, i) => {
+    const d = ids[i], c = [];
+    j.ops.forEach(o => {
+      if (o.t === 'T') c.push(`BT ${col(o.c, 'rg')} /${o.b ? 'F2' : 'F1'} ${f(o.px * k)} Tf ${f(PDF_TZ * 100)} Tz 1 0 0 1 ${f(o.x * k)} ${Y(o.y + o.px * 0.8)} Tm (${pdfEnc(o.s)}) Tj ET`);
+      else if (o.t === 'F') c.push(`${col(o.c, 'rg')} ${f(o.x * k)} ${Y(o.y + o.h)} ${f(o.w * k)} ${f(o.h * ky)} re f`);
+      else if (o.t === 'S') c.push(`${col(o.c, 'RG')} ${f(o.lw * k)} w ${f(o.x * k)} ${Y(o.y + o.h)} ${f(o.w * k)} ${f(o.h * ky)} re S`);
+      else if (o.t === 'P') c.push(`${col(o.c, 'RG')} ${f(o.lw * k)} w 1 J 1 j ` + o.p.map(q => `${f(q[1] * k)} ${Y(q[2])} ${q[0]}`).join(' ') + ' S');
+    });
+    j.ov.forEach((o, n) => c.push(`q ${f(o.w * k)} 0 0 ${f(o.h * ky)} ${f(o.x * k)} ${Y(o.y + o.h)} cm /Ov${n} Do Q`));
+    const content = c.join('\n'), cb = enc.encode(content);
+    const xo = j.ov.map((_, n) => `/Ov${n} ${d.ov[n]} 0 R`).join(' ');
+    obj(d.p, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xo ? ` /XObject << ${xo} >>` : ''} >> /Contents ${d.ct} 0 R >>`));
+    obj(d.ct, () => { add(`<< /Length ${cb.length} >>\nstream\n`); add(cb); add('\nendstream'); });
   });
   fresh.forEach(({ n, v }) => img(n, v.iw, v.ih, v.bytes));
   const total = next, xref = len;
@@ -263,12 +308,12 @@ async function pdfPages(r, zb) {
   pdfText(D, `Pregled izvedel: ${r.avtor || CFG.user || ''}${r.zakljucil ? ' · zaključil: ' + r.zakljucil : ''} · izdelano z aplikacijo QI pregledi`, { pt: 8, color: '#666' });
 
   const n = D.pages.length;
-  const jpegs = D.pages.map((cv, i) => {
-    const g = cv.getContext('2d'); D.g = g;
+  const jpegs = D.pages.map((pg, i) => {
+    const g = pg.g; D.g = g;
     D.font(8); g.fillStyle = '#888';
     const t = `${P.ime} · ${r.cona} · ${vrsta.toLowerCase()} · stran ${i + 1}/${n}`;
     g.fillText(t, PG.W - PG.M - g.measureText(t).width, PG.H - PG.M + 30);
-    return { w: cv.width, h: cv.height, bytes: dataUrlBytes(cv.toDataURL('image/jpeg', 0.85)), ov: D.ov[i] };
+    return { ops: pg.ops, ov: D.ov[i] };
   });
   return jpegs;
 }
@@ -283,7 +328,7 @@ async function pdfFinish(jpegs) {
     }
     Object.assign(o, cache.get(o.src));
   }
-  return jpegPagesToPdf(jpegs);
+  return vecPagesToPdf(jpegs);
 }
 const pdfName = r => `${r.cona}_${r.vrsta === 'KONČNI' ? 'koncni' : 'prvi'}_zapisnik.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
 
@@ -351,11 +396,11 @@ async function pdfZbirni() {
       return D;
     };
     const nc = cover(0).pages.length, D = cover(nc), tot = nc + parts.reduce((a, p) => a + p.length, 0);
-    const jc = D.pages.map((cv, i) => {
-      const g = cv.getContext('2d'); D.g = g; D.font(8); g.fillStyle = '#888';
+    const jc = D.pages.map((pg, i) => {
+      const g = pg.g; D.g = g; D.font(8); g.fillStyle = '#888';
       const t = `${P.ime} · zbirni zapisnik · stran ${i + 1}/${tot}`;
       g.fillText(t, PG.W - PG.M - g.measureText(t).width, PG.H - PG.M + 30);
-      return { w: cv.width, h: cv.height, bytes: dataUrlBytes(cv.toDataURL('image/jpeg', 0.85)), ov: D.ov[i] };
+      return { ops: pg.ops, ov: D.ov[i] };
     });
     loading(true, 'Sestavljam PDF …');
     const bytes = await pdfFinish(jc.concat(...parts));

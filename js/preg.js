@@ -215,7 +215,7 @@ function stChoices(r, splLabel) {
 }
 async function newQacTask() {
   const r = R();
-  const f = await dialog('Novo opravilo – izberi točko', { fields: [{ key: 'st', label: 'Sklop in točka', choices: stChoices(r), value: (r.predloga.postavke[0] || {}).st }], ok: 'Naprej' });
+  const f = await dialog('Novo opravilo – izberi točko', { fields: [{ key: 'st', label: 'Sklop in točka', choices: stChoices(r), value: SPL }], ok: 'Naprej' });
   if (!f) return;
   if (f.st !== SPL) { (r.odg[f.st] = r.odg[f.st] || {}).o = 'Neustrezno'; await savePreg(true); }
   await newNap(f.st);
@@ -502,7 +502,7 @@ function renderNap() {
       <div class="lbl">Datum ugotovitve</div>
       <div class="pad"><input type="date" ${ro} value="${esc(N.datum || '')}" oninput="S.nap.datum=this.value"></div>
       <div class="lbl">Opis pomanjkljivosti</div>
-      <div class="pad"><textarea id="napOpis" ${ro} oninput="S.nap.opis=this.value" placeholder="Kaj je narobe?">${esc(N.opis)}</textarea></div>${ro ? '' : histChips(hk(r.predloga.id, 'opis', N.st), "S.nap.opis=v;$('#napOpis').value=v")}
+      <div class="pad"><textarea id="napOpis" ${ro} oninput="S.nap.opis=this.value;napSug()" placeholder="Kaj je narobe?">${esc(N.opis)}</textarea></div><div id="napSug"></div>${ro ? '' : histChips(hk(r.predloga.id, 'opis', N.st), "S.nap.opis=v;$('#napOpis').value=v")}
     </div>
     ${S.cropSrc ? `<div class="sec">${shead('plan', 'Lokacija')}<div class="pad"><div class="ovw" id="napOvw"></div>${zoneHtml(N, !closed())}</div></div>` : ''}
     ${!S.napNew && !closed() ? `<div class="pad"><button class="btn dan full" onclick="delNap()">Izbriši opombo</button></div>` : ''}
@@ -517,6 +517,29 @@ async function napOverview() {
   const src = await imgGet(e.img); if (!src || !el.isConnected) return;
   const b = c.box || coneBox(c), h = 1000 * e.h / e.w;
   el.innerHTML = `<img src="${src}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" preserveAspectRatio="none"><rect x="${b[0] * 1000}" y="${b[1] * h}" width="${(b[2] - b[0]) * 1000}" height="${(b[3] - b[1]) * h}" fill="rgba(47,111,78,.12)" stroke="#2f9e44" stroke-width="5"/></svg><span>${esc(e.ime)}</span>`;
+}
+/* predlog točke po ključnih besedah: opis ↔ besedilo točk (+ pretekli opisi pri tej točki) */
+const sgNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+const sgWords = t => sgNorm(t).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^(drugo|opisi|opombi|ter|ali|pri|kjer|vse|povsod|sanirati|urediti|potrebno|manjka|manjkajo)$/.test(w)).map(w => w.slice(0, 5));
+function stSuggest(r, text) {
+  const q = [...new Set(sgWords(text))]; if (!q.length) return [];
+  const h = histGet();
+  return r.predloga.postavke.map(p => {
+    const own = new Set(sgWords(p.besedilo)), hist = new Set(sgWords((h[hk(r.predloga.id, 'opis', p.st)] || []).join(' ')));
+    const sk = new Set(sgWords(p.sklop));
+    let sc = 0; q.forEach(w => { if (own.has(w)) sc += 3; else if (hist.has(w)) sc += 2; else if (sk.has(w)) sc += 1; });
+    if (/drugo/i.test(p.besedilo)) sc -= 0.5;
+    return { p, sc };
+  }).filter(x => x.sc >= 2).sort((a, b) => b.sc - a.sc).slice(0, 3).map(x => x.p);
+}
+function napSug() {
+  const el = $('#napSug'), N = S.nap, r = R(); if (!el || !S.napNew || closed()) return;
+  const L = stSuggest(r, N.opis).filter(p => p.st !== N.st);
+  el.innerHTML = L.length ? `<div class="sug"><span>Predlog točke</span>${L.map(p => `<button onclick="setNapSt('${esc(p.st)}')"><b>${esc(p.st)}</b> ${esc(p.besedilo)}</button>`).join('')}</div>` : '';
+}
+async function setNapSt(st) {
+  const r = R(), a = (r.odg[st] = r.odg[st] || {}); if (!isNok(a.o)) { a.o = 'Neustrezno'; await savePreg(true); }
+  S.nap.st = st; renderNapKeep();
 }
 function renderNapKeep() { const y = window.scrollY; renderNap(); window.scrollTo(0, y); }
 async function refreshThumbs() {
