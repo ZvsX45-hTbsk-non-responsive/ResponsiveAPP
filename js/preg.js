@@ -20,6 +20,7 @@ async function openPreg(id) {
   if (skomApply(S.preg)) { stampPreg(S.preg); S.preg.dirty = true; await DB.put('preg', S.preg.id, S.preg); }
   const c = coneOf(S.preg);
   S.cropSrc = c.crop ? await imgGet(c.crop) : null;
+  { const e = S.proj.etaze.find(x => x.id === c.etaza); S.etSrc = e && e.img && c.pts ? await imgGet(e.img) : null; }
   S.zoom = 1;
   renderPreg();
 }
@@ -339,11 +340,15 @@ async function reopenPreg() {
 /* ================================================================ tloris cone s pini */
 /* vse točke opravila: glavna (x, y) + zaklenjene dodatne (tocke) */
 function ptsOf(n) { return (n.tocke || []).concat(n.x === '' || n.x == null ? [] : [{ x: n.x, y: n.y }]); }
-/* obris cone na izrezu: pikčasta črta */
+/* bližnji tloris: čist izsek etaže (brez zapečene obrobe), zunaj cone mehko (feather) zatemnjeno */
 function zoneOutline() {
-  const c = coneOf(R()); if (!c || !c.pts || !c.box) return '';
-  const b = c.box, pts = c.pts.map(p => ((p[0] - b[0]) / (b[2] - b[0])).toFixed(4) + ',' + ((p[1] - b[1]) / (b[3] - b[1])).toFixed(4)).join(' ');
-  return `<svg class="zout" viewBox="0 0 1 1" preserveAspectRatio="none"><polygon points="${pts}"/></svg>`;
+  const c = coneOf(R()); if (!c || !c.pts) return '';
+  const b = c.box || coneBox(c), bw = b[2] - b[0], bh = b[3] - b[1];
+  const pts = c.pts.map(p => ((p[0] - b[0]) / bw * 1000).toFixed(1) + ',' + ((p[1] - b[1]) / bh * 1000).toFixed(1)).join(' ');
+  const bg = S.etSrc ? `<div class="zbg"><img src="${S.etSrc}" draggable="false" style="width:${100 / bw}%;left:${-b[0] / bw * 100}%;top:${-b[1] / bh * 100}%"></div>` : '';
+  return bg + `<svg class="zout" viewBox="0 0 1000 1000" preserveAspectRatio="none"><defs><filter id="zf" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+    <mask id="zm" maskUnits="userSpaceOnUse" x="-1000" y="-1000" width="3000" height="3000"><rect x="-1000" y="-1000" width="3000" height="3000" fill="#fff"/><polygon points="${pts}" fill="#000" filter="url(#zf)"/></mask></defs>
+    <rect x="-1000" y="-1000" width="3000" height="3000" class="zdim" mask="url(#zm)"/></svg>`;
 }
 function zoneHtml(cur, editable) {
   const r = R();
@@ -355,7 +360,7 @@ function zoneHtml(cur, editable) {
   return `<div style="display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px">
       <button class="btn mini" onclick="pZoom(-1)">−</button><button class="btn mini" onclick="pZoom(1)">+</button></div>
     <div class="zone" id="pzone"><div class="in" style="width:${S.zoom * 100}%">
-      <img src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)" ondblclick="pinDbl(event)" onpointerdown="pinLp(event)" oncontextmenu="event.preventDefault()"' : ''} draggable="false" onload="spreadPins(this.parentNode)">${zoneOutline()}${pins}${mine}</div></div>
+      <img class="${S.etSrc ? 'zhit' : ''}" src="${S.cropSrc}" ${editable ? 'onclick="placePin(event)" ondblclick="pinDbl(event)" onpointerdown="pinLp(event)" oncontextmenu="event.preventDefault()"' : ''} draggable="false" onload="spreadPins(this.parentNode)">${zoneOutline()}${pins}${mine}</div></div>
     ${editable ? `<div class="hint" style="padding:6px 0">Tapni mesto pomanjkljivosti. Pridrži ali dvoklikni za več točk${(cur.tocke || []).length ? ` (${ptsOf(cur).length} točk)` : ''}.</div>` : ''}`;
 }
 /* oznake opravil na tlorisu: prekrivajoče se razmakni, da je vsaka številka berljiva;

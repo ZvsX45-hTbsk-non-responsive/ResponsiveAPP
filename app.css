@@ -761,3 +761,17 @@ html.dark #pzone, html.dark .ovw, html.dark .zone { background:var(--bg); }
 html.dark #pzone img, html.dark .ovw img, html.dark .zone img { mix-blend-mode:screen; }
 #pzone img, .ovw img, .zone img { filter:grayscale(1) brightness(1.15) contrast(1.15); }
 html.dark #pzone img, html.dark .ovw img, html.dark .zone img { filter:grayscale(1) brightness(1.15) contrast(1.15) invert(1); }
+/* bližnji tloris: izsek etaže + mehko zatemnjena okolica, brez obrobe */
+#pzone .in { overflow:hidden; }
+#pzone img.zhit { position:relative; z-index:3; opacity:0; }
+#pzone .zbg { position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none; }
+#pzone .zbg img { position:absolute; max-width:none; display:block; }
+#pzone .zout { z-index:2; }
+#pzone .zout polygon { stroke:none; }
+#pzone .zdim { fill:var(--bg); opacity:.72; }
+#pzone .pin, #pzone .pinlines { z-index:4; }
+#pzone img, .ovw img, .zone img { filter:grayscale(1) brightness(1.06) contrast(1.05); opacity:.85; }
+html.dark #pzone img, html.dark .ovw img, html.dark .zone img { filter:grayscale(1) invert(1) contrast(.9); opacity:.7; }
+#pzone img.zhit { opacity:0 !important; }
+#pzone .zdim { opacity:.78; }
+#pzone .zout mask polygon { fill:#000 !important; stroke:none !important; opacity:1 !important; }
