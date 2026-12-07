@@ -22,25 +22,30 @@ async function renderProj(tab) {
       const prs = all.filter(r => r.cona === c.ime).sort((a, b) => fazaIx(a) - fazaIx(b) || ((a.created || '') < (b.created || '') ? -1 : 1));
       if (S.tlSel && c.ime !== S.tlSel) continue;
       if (S.tlPred && c.tip !== S.tlPred) continue;
-      if (S.tlSt === 'Brez seznama' ? prs.length : pf && !prs.some(r => pf.has(r.id))) continue;
+      if (S.tlSt === 'Brez seznama' ? prs.length : !prs.length || (pf && !prs.some(r => pf.has(r.id)))) continue;   /* samo cone s seznami; cona je le filter */
       if (q && ![c.ime, c.naziv, tipNaziv(c.tip)].join(' ').toLowerCase().includes(q) && !searchPreg(prs, q).length) continue;
       rows.push({ c, prs });
     }
-    rows.sort((a, b) => a.c.ime.localeCompare(b.c.ime, 'sl', { numeric: true }));
+    const eIx = id => P.etaze.findIndex(e => e.id === id);
+    const tIx = t => P.tipi.findIndex(x => x.tip === t);
+    rows.sort((a, b) => tIx(a.c.tip) - tIx(b.c.tip) || eIx(a.c.etaza) - eIx(b.c.etaza) || a.c.ime.localeCompare(b.c.ime, 'sl', { numeric: true }));   /* po nadstropjih, nato po imenu – skupine se ne ponavljajo */
     S.sezShown = pf || q ? rows.flatMap(x => x.prs.map(r => r.id)) : null;
     const etN = id => { const e = P.etaze.find(x => x.id === id); if (!e) return ''; const n = e.nad || e.ime; return P.etaze.filter(x => (x.nad || x.ime) === n).length > 1 ? n + ' · ' + e.ime : n; };   /* več risb v nadstropju: »Pritličje · Objekt A« */
-    let html = '', last = null;
+    /* skupine: tip seznama (Stanovanja, Skupni deli …), znotraj nadstropja */
+    let html = '', last = null, lastT = null;
+    const multiT = new Set(rows.map(x => x.c.tip)).size > 1;
     for (const { c, prs } of rows) {
       const g = etN(c.etaza);
-      if (g !== last && new Set(rows.map(x => etN(x.c.etaza))).size > 1) { last = g; html += `<div class="ogrp nofold"><b>${esc(g)}</b><span>${rows.filter(x => etN(x.c.etaza) === g).length}</span></div>`; }
+      if (multiT && c.tip !== lastT) { lastT = c.tip; last = null; html += `<div class="tgrp"><b>${esc(tipNaziv(c.tip))}</b><span>${rows.filter(x => x.c.tip === c.tip).length}</span></div>`; }
+      if (g !== last) { last = g; html += `<div class="ogrp nofold"><b>${esc(g)}</b><span>${rows.filter(x => x.c.tip === c.tip && etN(x.c.etaza) === g).length}</span></div>`; }
       const r = prs[prs.length - 1], open = prs.length ? (await opravilaCone(P, c.ime, all)).filter(x => x.status !== 'Odpravljeno' && x.n.oznaka).length : 0;
       const dot = !r ? 'none' : prs.every(p => p.stanje === 'Zaključeno') ? 'z' : 'v';
       const faze = prs.map(p => `<span class="fz${p.stanje === 'Zaključeno' ? ' z' : ''}">${fazaKr(p)}</span>`).join('');
       html += `<div class="crow" onclick="openCona('${esc(c.ime)}')"><i class="sdot ${dot}"></i><div class="nb"><b>${esc(c.ime)}</b><small>${esc(c.naziv || tipNaziv(c.tip))}</small></div>
         <div class="cr"><span class="fzs">${faze || '<span class="fz no">brez seznama</span>'}</span>${open ? `<small>${open} odprtih</small>` : ''}</div></div>`;
     }
-    body = pgTop() + `<div class="srch">${ICO.search}<input type="search" placeholder="Iskanje con" value="${esc(S.pq || '')}" oninput="S.pq=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(()=>{renderProj();const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
-      <div class="sec">${html || '<div class="empty">Ni con.</div>'}</div>`;
+    body = pgTop() + `<div class="srch">${ICO.search}<input type="search" placeholder="Iskanje" value="${esc(S.pq || '')}" oninput="S.pq=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(()=>{renderProj();const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
+      <div class="sec">${html || '<div class="empty">Ni seznamov. + Nov za prvega.</div>'}</div>`;
     bar = pgBar();
   } else if (S.tab === 'tlorisi') {
     S.fold = S.fold || {}; S.rerender = () => renderProj();
@@ -454,7 +459,7 @@ const pgFilterOn = () => [S.tlSel, S.tlPred, S.tlFaza, S.tlSt, S.tlDat, S.tlAvt]
 function pgTop() {
   const k = S.pgKind || 'sez', v = S.pgView || 'list', fN = pgFilterOn();
   const t = [S.tlSel, S.tlPred && tipNaziv(S.tlPred), S.tlFaza && (fazeP().find(f => f.id === S.tlFaza) || {}).kr, S.tlSt, S.tlDat && S.tlDat.t, S.tlAvt].filter(Boolean).join(' · ');
-  return `<div class="pgtop"><div class="seg"><button class="${k === 'sez' ? 'on' : ''}" onclick="pgSet('pgKind','sez')">Cone</button><button class="${k === 'opr' ? 'on' : ''}" onclick="pgSet('pgKind','opr')">Opravila</button></div>
+  return `<div class="pgtop"><div class="seg"><button class="${k === 'sez' ? 'on' : ''}" onclick="pgSet('pgKind','sez')">Seznami</button><button class="${k === 'opr' ? 'on' : ''}" onclick="pgSet('pgKind','opr')">Opravila</button></div>
     <div class="seg ic2"><button class="${v === 'list' ? 'on' : ''}" onclick="pgSet('pgView','list')" aria-label="Vrstice">${ICO_ROWS}</button><button class="${v === 'map' ? 'on' : ''}" onclick="pgSet('pgView','map')" aria-label="Tloris">${ICO_MAP}</button></div>
     <button class="pgf${fN ? ' on' : ''}" onclick="tlFilterMenu()" aria-label="Filter">${ICO_FUN}${fN ? `<b>${fN}</b>` : ''}</button></div>
     ${fN ? `<div class="tlbar"><span>${esc(t)}</span><button class="fchip" onclick="tlClear()">Počisti</button></div>` : ''}`;
