@@ -340,15 +340,24 @@ async function reopenPreg() {
 /* ================================================================ tloris cone s pini */
 /* vse točke opravila: glavna (x, y) + zaklenjene dodatne (tocke) */
 function ptsOf(n) { return (n.tocke || []).concat(n.x === '' || n.x == null ? [] : [{ x: n.x, y: n.y }]); }
+/* maska okolice cone kot slika (zabrisan rob) – enkrat izračunana, pri zoomu se samo raztegne */
+const ZMASK = {};
+function zoneMask(c, pts) {
+  const k = c.id + pts; if (ZMASK[k]) return ZMASK[k];
+  const N = 400, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N);
+  g.globalCompositeOperation = 'destination-out'; g.filter = 'blur(12px)'; g.beginPath();
+  pts.split(' ').forEach((q, i) => { const [x, y] = q.split(',').map(v => v / 1000 * N); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.closePath(); g.fill();
+  return (ZMASK[k] = cv.toDataURL('image/png'));
+}
 /* bližnji tloris: čist izsek etaže (brez zapečene obrobe), zunaj cone mehko (feather) zatemnjeno */
 function zoneOutline() {
   const c = coneOf(R()); if (!c || !c.pts) return '';
   const b = c.box || coneBox(c), bw = b[2] - b[0], bh = b[3] - b[1];
   const pts = c.pts.map(p => ((p[0] - b[0]) / bw * 1000).toFixed(1) + ',' + ((p[1] - b[1]) / bh * 1000).toFixed(1)).join(' ');
   const bg = S.etSrc ? `<div class="zbg"><img src="${S.etSrc}" draggable="false" style="width:${100 / bw}%;left:${-b[0] / bw * 100}%;top:${-b[1] / bh * 100}%"></div>` : '';
-  return bg + `<svg class="zout" viewBox="0 0 1000 1000" preserveAspectRatio="none"><defs><filter id="zf" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
-    <mask id="zm" maskUnits="userSpaceOnUse" x="-1000" y="-1000" width="3000" height="3000"><rect x="-1000" y="-1000" width="3000" height="3000" fill="#fff"/><polygon points="${pts}" fill="#000" filter="url(#zf)"/></mask></defs>
-    <rect x="-1000" y="-1000" width="3000" height="3000" class="zdim" mask="url(#zm)"/></svg>`;
+  return bg + `<div class="zdimd" style="-webkit-mask-image:url(${zoneMask(c, pts)});mask-image:url(${zoneMask(c, pts)})"></div>`;
 }
 function zoneHtml(cur, editable) {
   const r = R();

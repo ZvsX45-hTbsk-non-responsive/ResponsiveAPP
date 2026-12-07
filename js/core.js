@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.4.9';
+const APP_VERSION = '6.4.10';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -326,7 +326,7 @@ document.addEventListener('touchstart', ev => {
   const el = ev.target.closest && ev.target.closest('.zone'); if (!el || ev.touches.length !== 2) return;
   ev.preventDefault();
   if (typeof Z !== 'undefined' && Z) { Z.cur = null; Z.mv = null; }
-  PINCH = { el, d: tDist(ev.touches), z: S.zoom || 1 };
+  PINCH = { el, d: tDist(ev.touches), z: S.zoom || 1 }; el.classList.add('pinching');
 }, { passive: false });
 document.addEventListener('touchmove', ev => {
   if (!PINCH || ev.touches.length !== 2) return;
@@ -334,7 +334,7 @@ document.addEventListener('touchmove', ev => {
   const r = PINCH.el.getBoundingClientRect(), t = ev.touches;
   zoomZone(PINCH.el, PINCH.z * tDist(t) / PINCH.d, (t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top);
 }, { passive: false });
-document.addEventListener('touchend', ev => { if (PINCH && ev.touches.length < 2) { PINCH = null; if (typeof zDraw === 'function' && $('#zsvg')) zDraw(); } });
+document.addEventListener('touchend', ev => { if (PINCH && ev.touches.length < 2) { PINCH.el.classList.remove('pinching'); PINCH = null; if (typeof zDraw === 'function' && $('#zsvg')) zDraw(); } });
 ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, ev => { if (ev.target.closest && ev.target.closest('.zone')) ev.preventDefault(); }, { passive: false }));
 
 /* zgodovina vnosov po poljih (predlogi samo za isto polje) */
