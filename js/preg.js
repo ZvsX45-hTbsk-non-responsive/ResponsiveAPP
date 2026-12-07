@@ -897,7 +897,7 @@ function anDraw() {
     const path = () => {
       g.beginPath();
       if (s.t === 'arrow') {
-        const [x0, y0] = s.p0, [x1, y1] = s.p1, a = Math.atan2(y1 - y0, x1 - x0), L = Math.min(lw * 14, Math.hypot(x1 - x0, y1 - y0) * 0.6);
+        const [x0, y0] = s.p0, [x1, y1] = s.p1, a = Math.atan2(y1 - y0, x1 - x0), L = Math.min(lw * 10.5, Math.hypot(x1 - x0, y1 - y0) * 0.6);
         const bx = x1 - L * 0.8 * Math.cos(a), by = y1 - L * 0.8 * Math.sin(a);
         g.moveTo(x0, y0); g.lineTo(bx, by);
         /* velika polna konica */
@@ -917,7 +917,7 @@ function anDraw() {
       g.fillStyle = col; g.fillText(s.s, s.p[0], s.p[1]);
       return;
     }
-    const w = s.t === 'arrow' ? lw * 1.7 : lw;   /* puščica z debelejšo črto */
+    const w = s.t === 'arrow' ? lw * 1.28 : lw;   /* puščica z debelejšo črto */
     path(); g.strokeStyle = halo; g.lineWidth = w * 1.8; g.stroke();
     path(); g.strokeStyle = col; g.lineWidth = w; g.stroke();
     if (s.t === 'arrow') { g.fillStyle = col; g.fill(); }
