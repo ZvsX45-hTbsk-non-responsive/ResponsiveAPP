@@ -354,7 +354,8 @@ function spreadPins(inn) {
   inn.querySelectorAll('.pinlines').forEach(e => e.remove());
   const els = [...inn.querySelectorAll('.pin[data-x]')], W = inn.clientWidth, H = inn.clientHeight;
   if (!els.length || !W || !H) return;
-  const P = spreadLayout(els.map(el => ({ el, ax: +el.dataset.x * W, ay: +el.dataset.y * H, w: el.offsetWidth + 3, h: el.offsetHeight + 3 })), W, H);
+  const obst = [...inn.querySelectorAll('[data-fix]')].map(el => ({ fixed: true, ax: +el.dataset.x * W, ay: +el.dataset.y * H, w: el.offsetWidth + 4, h: el.offsetHeight + 4 }));
+  const P = spreadLayout(els.map(el => ({ el, ax: +el.dataset.x * W, ay: +el.dataset.y * H, w: el.offsetWidth + 3, h: el.offsetHeight + 3 })).concat(obst), W, H).filter(p => !p.fixed);
   let svg = '';
   for (const p of P) {
     p.el.style.left = (p.x / W * 100) + '%'; p.el.style.top = (p.y / H * 100) + '%';
@@ -511,6 +512,7 @@ async function refreshThumbs() {
 }
 async function cancelNap() {
   if (S.napNew && S.nap.foto.length && !await sure('Opomba ni shranjena. Zavržem jo s fotografijami?', 'Zavrzi', true)) return;
+  if (S.obhod) { const e = S.obhod; S.obhod = null; await savePreg(true); return renderStanje(e); }
   renderPregKeep();
 }
 async function saveNap() {
@@ -526,6 +528,7 @@ async function saveNap() {
   else { const i = r.opombe.findIndex(n => n.id === N.id); r.opombe[i] = N; }
   await savePreg(true);
   toast('Opomba ' + N.oznaka + ' shranjena na telefonu.');
+  if (S.obhod) { const e = S.obhod; S.obhod = null; return renderStanje(e); }   /* obhod: nazaj na tloris */
   renderPreg();
   const i = r.predloga.postavke.findIndex(p => p.st === N.st);
   const el = $('#it-' + i); if (el) el.scrollIntoView({ block: 'center' });

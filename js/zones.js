@@ -233,7 +233,7 @@ function suggestName() {
 async function zoneForm(c) {
   const f = await form(c.id ? 'Uredi cono' : 'Nova cona', [
     { key: 'ime', label: 'Oznaka cone (npr. A-0101)', value: c.ime || '' },
-    { key: 'tip', label: 'Tip', value: c.tip || S.tip || S.proj.tipi[0].tip, choices: S.proj.tipi.map(t => ({ v: t.tip, t: t.naziv })) },
+    { key: 'tip', label: 'Predloga', value: c.tip || S.tip || (S.proj.predloge[0] || S.proj.tipi[0]).tip, choices: predlogaChoices(c.tip) },
     { key: 'naziv', label: 'Opis (neobvezno, npr. Stanovanje 3-sobno)', value: c.naziv || '' }
   ], 'Shrani');
   if (!f) return null;

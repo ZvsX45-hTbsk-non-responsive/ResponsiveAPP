@@ -134,7 +134,7 @@ async function exportOpravila(samoOdprta) {
     }
   }
   if (!rows.length) return toast(samoOdprta ? 'Ni odprtih opravil.' : 'Ni opravil.');
-  const head = ['Cona', 'Etaža', 'Tip', 'Faza', 'Oznaka', 'Sklop', 'Točka', 'Besedilo točke', 'Opis pomanjkljivosti', 'Ugotovljeno', 'Stanje', 'Komentar', 'Fotografij'];
+  const head = ['Cona', 'Etaža', 'Predloga', 'Faza', 'Oznaka', 'Sklop', 'Točka', 'Besedilo točke', 'Opis pomanjkljivosti', 'Ugotovljeno', 'Stanje', 'Komentar', 'Fotografij'];
   const b64 = await makeXlsx([[[P.ime + ' – ' + (samoOdprta ? 'odprta opravila' : 'vsa opravila'), 1]], [['Izvoženo ' + nowStr() + ' · ' + rows.length + ' opravil', 3]], [], head.map(h => [h, 2])].concat(rows.map(r => r.map(c => [c[0]]))), [12, 14, 14, 7, 9, 30, 7, 40, 44, 12, 14, 30, 9], 4, 'Opravila');
   await shareFile(b64ToBlob(b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), safeName(`${P.ime} ${samoOdprta ? 'odprta opravila' : 'opravila'} ${today()}`) + '.xlsx', `Seznam opravil (${rows.length}) je pripravljen.`);
 }

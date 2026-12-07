@@ -8,7 +8,7 @@ function openTpl(id) {
   renderTpl();
 }
 function newTpl() {
-  T = { id: 't_' + uid(), tip: S.tip || S.proj.tipi[0].tip, naziv: '', verzija: 0, isNew: true,
+  T = { id: 't_' + uid(), tip: '', kratko: '', naziv: '', verzija: 0, isNew: true,   /* tip (skupina con) se ustvari ob shranjevanju */
     uvod: '{PROJEKT}\n\nINVESTITOR\n{INVESTITOR}\n\nPredmet pregleda: {NAZIV}\n{VRSTA}\n\n{KRAJ}, {DATUM}',
     postavke: [{ sklop: '1. Sklop', st: 'T1.1', besedilo: '', obvezno: 'DA' }] };
   renderTpl();
@@ -23,7 +23,7 @@ function renderTpl() {
     <div class="sec tree">
       ${shead('list', 'Podatki predloge')}
       ${nrow({ title: val(T.naziv), sub: 'Naziv', on: "tplField('naziv')", cls: 'kv' })}
-      ${nrow({ title: esc(tipNaziv(T.tip)), sub: 'Tip con', on: "tplField('tip')", cls: 'kv' })}
+      ${nrow({ title: val(T.tip ? tipNaziv(T.tip) : T.kratko), sub: 'Kratko ime (npr. Stanovanja) – na tlorisu, seznamih in pri conah', on: "tplField('kratko')", cls: 'kv' })}
       ${nrow({ title: val(String(T.uvod || '').split('\n').filter(Boolean).slice(0, 2).join(' · ')), sub: 'Uvodno besedilo zapisnika', on: "tplField('uvod')", cls: 'kv' })}
     </div>
     ${groups.map(g => `<div class="sec tree">
@@ -62,7 +62,7 @@ async function importIntoTpl(input) {
 }
 async function tplField(k) {
   if (k === 'naziv') { const v = await ask('Naziv predloge', T.naziv); if (v != null) T.naziv = v.trim(); }
-  if (k === 'tip') { const a = await choose('Tip con', S.proj.tipi.map(t => t.naziv)); if (a != null) T.tip = S.proj.tipi[a].tip; }
+  if (k === 'kratko') { const v = await ask('Kratko ime predloge (npr. Stanovanja, Skupni deli)', T.tip ? tipNaziv(T.tip) : (T.kratko || '')); if (v != null && v.trim()) T.kratko = v.trim(); }
   if (k === 'uvod') { const v = await ask('Uvodno besedilo zapisnika\nOgrade: {PROJEKT} {INVESTITOR} {IZVAJALEC} {KRAJ} {DATUM} {CONA} {NAZIV} {VRSTA}', T.uvod, true); if (v != null) T.uvod = v; }
   renderTplKeep();
 }
@@ -130,14 +130,21 @@ function tplValid(t) {
 }
 async function saveTpl() {
   const err = tplValid(T); if (err) return toast(err, 4000);
-  const t = clone(T); delete t.isNew; t.verzija = (t.verzija || 0) + 1;
+  const t = clone(T); delete t.isNew; delete t.kratko; t.verzija = (t.verzija || 0) + 1;
+  /* predloga = skupina con: vsaka predloga ima svoj tip (ustvari se sam), kratko ime je naziv tipa */
+  const P = S.proj, ime = (T.kratko || '').trim() || (T.tip ? tipNaziv(T.tip) : '') || t.naziv.replace(/^.*:\s*/, '').trim() || 'Predloga';
+  if (!t.tip || P.predloge.some(x => x.id !== t.id && x.tip === t.tip)) {
+    let code = ime.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'P', k = 2, base = code;
+    while (P.tipi.some(x => x.tip === code)) code = base + k++;
+    P.tipi.push({ tip: code, naziv: ime }); t.tip = code;
+  } else { const x = P.tipi.find(x => x.tip === t.tip); if (x) x.naziv = ime; else P.tipi.push({ tip: t.tip, naziv: ime }); }
   const i = S.proj.predloge.findIndex(x => x.id === t.id);
   if (i >= 0) S.proj.predloge[i] = t; else S.proj.predloge.push(t);
   await saveProj(); toast('Predloga shranjena (v' + t.verzija + ').');
   renderProj('predloge');
 }
 async function copyTpl() {
-  T = Object.assign(clone(T), { id: 't_' + uid(), naziv: T.naziv + ' (kopija)', verzija: 0, isNew: true });
+  T = Object.assign(clone(T), { id: 't_' + uid(), tip: '', kratko: tipNaziv(T.tip) + ' (kopija)', naziv: T.naziv + ' (kopija)', verzija: 0, isNew: true });
   renderTpl();
 }
 async function delTpl() {

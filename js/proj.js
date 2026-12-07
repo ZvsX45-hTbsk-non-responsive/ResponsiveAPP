@@ -22,7 +22,7 @@ async function renderProj(tab) {
     };
     body = `<div class="srch">${ICO.search}<input type="search" placeholder="Iskanje" value="${esc(q)}" oninput="S.pq=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(()=>{renderProj();const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
       <div class="sec tree">${q ? pregRows(searchPreg(all, q), true) || '<div class="empty">Ni zadetkov.</div>' : folder('PRVI') + folder('KONČNI')}</div>`;
-    bar = `<button class="btn" onclick="renderStanje()">Stanje</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn pri" onclick="novoChoose()">+ Nov pregled</button>`;
+    bar = `<button class="btn" onclick="renderStanje()">Tloris</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn pri" onclick="novoChoose()">+ Nov pregled</button>`;
   } else if (S.tab === 'tlorisi') {
     S.fold = S.fold || {}; S.rerender = () => renderProj();
     const q = (S.cq || '').trim().toLowerCase();
@@ -52,7 +52,6 @@ async function renderProj(tab) {
         ${nrow({ title: val(P.ime), sub: 'Kratko ime', on: "editProjField('ime')", cls: 'kv' })}
         ${PROJ_POLJA.map(([k, t]) => nrow({ title: val(n[k]), sub: t, on: `editProjField('${k}')`, cls: 'kv' })).join('')}
         ${nrow({ title: val(P.podpisniki.join(', ')), sub: 'Podpisniki na zapisniku', on: "editProjField('podpisniki')", cls: 'kv' })}
-        ${nrow({ title: val(P.tipi.map(t => t.naziv).join(', ')), sub: 'Tipi con', on: "editProjField('tipi')", cls: 'kv' })}
       </div>
       <div class="sec tree">
         <div class="tnode f nofold">${ICO.zip}<b>Uvoz in izvoz</b></div>
@@ -237,7 +236,7 @@ async function renderSeznam() {
     <div class="sec">${L.length ? pregRows(L) : `<div class="empty">${tot ? 'Ni zadetkov.' : 'Še ni pregledov.'}</div>`}</div>
     ${tot ? `<div class="hint" style="text-align:center">${L.length}${L.length !== tot ? ' od ' + tot : ''} ${tot === 1 ? 'pregled' : tot === 2 ? 'pregleda' : tot < 5 ? 'pregledi' : 'pregledov'}</div>` : ''}
   </main>
-  <div class="bar"><button class="btn" onclick="renderStanje()">Stanje</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn" onclick="pdfZbirni()">Izvozi</button><button class="btn pri" onclick="S.novVrsta='${v}';renderNovi()">+ Nov ${v === 'KONČNI' ? 'PRIM' : 'QAC'}</button></div>`);
+  <div class="bar"><button class="btn" onclick="renderStanje()">Tloris</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn" onclick="pdfZbirni()">Izvozi</button><button class="btn pri" onclick="S.novVrsta='${v}';renderNovi()">+ Nov ${v === 'KONČNI' ? 'PRIM' : 'QAC'}</button></div>`);
 }
 async function sezFilter(key) {
   const f = S.sezF, P = S.proj;

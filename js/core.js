@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '5.21.0';
+const APP_VERSION = '5.22.0';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -257,9 +257,11 @@ function spreadLayout(P, W, H) {
       let dx = q.x - p.x, dy = q.y - p.y;
       if (Math.hypot(dx, dy) < Math.min(p.w, p.h) * .6) { const ang = a * 2.39996 + b * 0.7; dx += Math.cos(ang) * p.w; dy += Math.sin(ang) * p.h; }
       const d = Math.hypot(dx, dy), push = Math.min(ox, oy) / 2 + .5;
-      p.x -= dx / d * push; p.y -= dy / d * push; q.x += dx / d * push; q.y += dy / d * push;
+      const kp = p.fixed ? 0 : q.fixed ? 2 : 1, kq = q.fixed ? 0 : p.fixed ? 2 : 1;   /* nepremične ovire (oznake con) */
+      if (!kp && !kq) continue;
+      p.x -= dx / d * push * kp; p.y -= dy / d * push * kp; q.x += dx / d * push * kq; q.y += dy / d * push * kq;
     }
-    for (const p of P) { if (it < 300) { p.x += (p.ax - p.x) * .01; p.y += (p.ay - p.y) * .01; }
+    for (const p of P) { if (p.fixed) continue; if (it < 300) { p.x += (p.ax - p.x) * .01; p.y += (p.ay - p.y) * .01; }
       p.x = Math.max(p.w / 2, Math.min(W - p.w / 2, p.x)); p.y = Math.max(p.h / 2, Math.min(H - p.h / 2, p.y)); }
     if (!moved) break;
   }
@@ -269,6 +271,12 @@ function spreadLayout(P, W, H) {
 function skomSorted(r, L) {
   const ix = st => { const i = r.predloga.postavke.findIndex(p => p.st === st); return i < 0 ? -1 : i; };
   return L.slice().sort((a, b) => ix(a.st) - ix(b.st));
+}
+/* izbira predloge za cono: vrednost je tip predloge (ena predloga = ena skupina con) */
+function predlogaChoices(cur) {
+  const P = S.proj, L = P.predloge.map(t => ({ v: t.tip, t: tipNaziv(t.tip) })).filter((x, i, a) => a.findIndex(y => y.v === x.v) === i);
+  if (cur && !L.some(x => x.v === cur)) L.push({ v: cur, t: tipNaziv(cur) + ' (brez predloge)' });
+  return L.length ? L : P.tipi.map(t => ({ v: t.tip, t: t.naziv }));
 }
 function zoomZone(el, z, cx, cy) {
   const inn = el.querySelector('.in'); if (!inn) return;
