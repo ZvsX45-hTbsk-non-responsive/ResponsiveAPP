@@ -806,3 +806,5 @@ html.dark .ztile polygon, html.dark polygon.ztile { fill:rgba(233,173,60,.26); }
 /* bližnji tloris: samo whiteout okolice cone */
 #pzone .zwo { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 #pzone .zwo path { fill:var(--bg); opacity:.75; }
+/* pomanjšana slika etaže: cona samo črtkano */
+.ovw polygon.zdash { fill:none; stroke:var(--opn); stroke-width:2.5; stroke-dasharray:6 5; vector-effect:non-scaling-stroke; }

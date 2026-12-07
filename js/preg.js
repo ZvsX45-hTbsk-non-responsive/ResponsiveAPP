@@ -536,7 +536,7 @@ async function napOverview() {
   const c = coneOf(R()), e = S.proj.etaze.find(x => x.id === c.etaza); if (!e || !c.pts) return;
   const src = await imgGet(e.img); if (!src || !el.isConnected) return;
   const b = c.box || coneBox(c), h = 1000 * e.h / e.w;
-  el.innerHTML = `<img src="${src}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" preserveAspectRatio="none"><polygon class="ztile" points="${c.pts.map(p => (p[0] * 1000).toFixed(1) + ',' + (p[1] * h).toFixed(1)).join(' ')}"/></svg><span>${esc(e.ime)}</span>`;
+  el.innerHTML = `<img src="${src}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" preserveAspectRatio="none"><polygon class="zdash" points="${c.pts.map(p => (p[0] * 1000).toFixed(1) + ',' + (p[1] * h).toFixed(1)).join(' ')}"/></svg><span>${esc(e.ime)}</span>`;
 }
 /* predlog točke po ključnih besedah: opis ↔ besedilo točk (+ pretekli opisi pri tej točki) */
 const sgNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
