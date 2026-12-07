@@ -106,7 +106,7 @@ async function renderStanje(etazaId) {
     ${S.tlAdd ? `<div class="tladd">Tapni mesto pomanjkljivosti <button onclick="S.tlAdd=false;renderStanje()">Prekliči</button></div>` : ''}
     <div class="tlgrid"><div class="tlmap">    <div style="position:relative"><div class="zone tlz${S.tlAdd ? ' add' : ''}" id="zone" style="max-height:none"><div class="in" style="width:100%" onclick="tlTap(event,'${esc(e.id)}')">
       <img src="${src}" draggable="false">
-      <svg viewBox="0 0 1000 ${(1000 * e.h / e.w).toFixed(1)}" preserveAspectRatio="none" style="pointer-events:none"><defs><filter id="tlf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter></defs><g filter="url(#tlf)">${polys}</g></svg>
+      <svg viewBox="0 0 1000 ${(1000 * e.h / e.w).toFixed(1)}" preserveAspectRatio="none" style="pointer-events:none"><defs><filter id="tlf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter></defs><g>${polys}</g></svg>
       ${labs}${pins}${S.tlNear && !sel && !SEZ ? `<div class="tlmark" style="left:${S.tlNear.x * 100}%;top:${S.tlNear.y * 100}%"></div>` : ''}
     </div></div></div>
     ${zs.length ? '' : '<div class="empty">Na tej etaži ni con.</div>'}</div>

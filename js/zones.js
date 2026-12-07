@@ -122,6 +122,9 @@ async function openEtaza(id) {
   const src = await imgGet(e.img);
   if (!src) return toast('Slika tlorisa manjka na tem telefonu.');
   Object.assign(Z, { e, mode: 'pan', cur: null, pts: [], src, sel: null });
+  /* stanje con kot na tlorisu: siva brez seznama, rumena odprt, zelena zaključen */
+  Z.st = {}; { const by = {}; (await pregledi(S.proj.id)).forEach(r => (by[r.cona] = by[r.cona] || []).push(r));
+    Object.keys(by).forEach(k => { Z.st[k] = by[k].every(r => r.stanje === 'Zaključeno') ? 'z' : 'y'; }); }
   S.zoom = 1;
   renderEtaza();
 }
@@ -171,19 +174,19 @@ function zDraw() {
   const P = pts => pts.map(p => (p[0] * W).toFixed(1) + ',' + (p[1] * H).toFixed(1)).join(' ');
   let h = S.proj.cone.filter(c => c.etaza === e.id).map(c0 => {
     const c = (Z.mode === 'move' && c0.id === Z.moveId) ? Object.assign({}, c0, { pts: c0.pts.map(p => [p[0] + Z.off[0], p[1] + Z.off[1]]) }) : c0;
-    const col = (Z.mode === 'move' && c0.id === Z.moveId) ? '#a8322d' : zCol(c.tip), cx = c.pts.reduce((s, p) => s + p[0], 0) / c.pts.length * W, cy = c.pts.reduce((s, p) => s + p[1], 0) / c.pts.length * H;
-    return `<g data-z="${esc(c.id)}"><polygon points="${P(c.pts)}" fill="${col}" fill-opacity="0.16" stroke="${col}" stroke-width="${lw}"/>
-      <text x="${cx}" y="${cy}" font-size="${fs}" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="${col}" stroke="#fff" stroke-width="${fs / 5}" paint-order="stroke">${esc(c.ime)}</text></g>`;
+    const col = (Z.mode === 'move' && c0.id === Z.moveId) ? '#e1a514' : zCol(c.tip), cx = c.pts.reduce((s, p) => s + p[0], 0) / c.pts.length * W, cy = c.pts.reduce((s, p) => s + p[1], 0) / c.pts.length * H;
+    return `<g data-z="${esc(c.id)}"><polygon points="${P(c.pts)}" class="zp st ${(Z.mode === 'move' && c0.id === Z.moveId) ? 'y sel' : ((Z.st || {})[c.ime] || 'g')}" style="stroke-width:${lw * 1.5}"/>
+      <text x="${cx}" y="${cy}" font-size="${fs * 0.8}" font-weight="600" text-anchor="middle" dominant-baseline="middle" class="zlbl">${esc(c.ime)}</text></g>`;
   }).join('');
   if (Z.cur) {
     const [a, b] = [Z.cur.p0, Z.cur.p1];
-    h += `<rect x="${Math.min(a[0], b[0]) * W}" y="${Math.min(a[1], b[1]) * H}" width="${Math.abs(b[0] - a[0]) * W}" height="${Math.abs(b[1] - a[1]) * H}" fill="#a8322d" fill-opacity="0.12" stroke="#a8322d" stroke-width="${lw}" stroke-dasharray="${lw * 4} ${lw * 3}"/>`;
+    h += `<rect x="${Math.min(a[0], b[0]) * W}" y="${Math.min(a[1], b[1]) * H}" width="${Math.abs(b[0] - a[0]) * W}" height="${Math.abs(b[1] - a[1]) * H}" fill="#e1a514" fill-opacity="0.15" stroke="#e1a514" stroke-width="${lw}" stroke-dasharray="${lw * 4} ${lw * 3}"/>`;
   }
   if (Z.pts.length) {
-    h += `<polyline points="${P(Z.pts)}" fill="#a8322d" fill-opacity="0.12" stroke="#a8322d" stroke-width="${lw}" stroke-dasharray="${lw * 4} ${lw * 3}"/>`;
-    h += Z.pts.map(p => `<circle cx="${p[0] * W}" cy="${p[1] * H}" r="${lw * 3}" fill="#a8322d"/>`).join('');
+    h += `<polyline points="${P(Z.pts)}" fill="#e1a514" fill-opacity="0.15" stroke="#e1a514" stroke-width="${lw}" stroke-dasharray="${lw * 4} ${lw * 3}"/>`;
+    h += Z.pts.map(p => `<circle cx="${p[0] * W}" cy="${p[1] * H}" r="${lw * 3}" fill="#e1a514"/>`).join('');
   }
-  svg.innerHTML = h;
+  svg.innerHTML = `<defs><filter id="zfe" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${W / 700}"/></filter></defs>` + h;
 }
 function zPt(ev) {
   const r = $('#zsvg').getBoundingClientRect();

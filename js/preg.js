@@ -357,7 +357,7 @@ function zoneOutline() {
   const b = c.box || coneBox(c), bw = b[2] - b[0], bh = b[3] - b[1];
   const pts = c.pts.map(p => ((p[0] - b[0]) / bw * 1000).toFixed(1) + ',' + ((p[1] - b[1]) / bh * 1000).toFixed(1)).join(' ');
   const bg = S.etSrc ? `<div class="zbg"><img src="${S.etSrc}" draggable="false" style="width:${100 / bw}%;left:${-b[0] / bw * 100}%;top:${-b[1] / bh * 100}%"></div>` : '';
-  return bg + `<div class="zdimd" style="-webkit-mask-image:url(${zoneMask(c, pts)});mask-image:url(${zoneMask(c, pts)})"></div>`;
+  return bg + `<svg class="ztile" viewBox="0 0 1000 1000" preserveAspectRatio="none"><polygon points="${pts}"/></svg>`;
 }
 function zoneHtml(cur, editable) {
   const r = R();
@@ -536,7 +536,7 @@ async function napOverview() {
   const c = coneOf(R()), e = S.proj.etaze.find(x => x.id === c.etaza); if (!e || !c.pts) return;
   const src = await imgGet(e.img); if (!src || !el.isConnected) return;
   const b = c.box || coneBox(c), h = 1000 * e.h / e.w;
-  el.innerHTML = `<img src="${src}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" preserveAspectRatio="none"><rect x="${b[0] * 1000}" y="${b[1] * h}" width="${(b[2] - b[0]) * 1000}" height="${(b[3] - b[1]) * h}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><span>${esc(e.ime)}</span>`;
+  el.innerHTML = `<img src="${src}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" preserveAspectRatio="none"><polygon class="ztile" points="${c.pts.map(p => (p[0] * 1000).toFixed(1) + ',' + (p[1] * h).toFixed(1)).join(' ')}"/></svg><span>${esc(e.ime)}</span>`;
 }
 /* predlog točke po ključnih besedah: opis ↔ besedilo točk (+ pretekli opisi pri tej točki) */
 const sgNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
