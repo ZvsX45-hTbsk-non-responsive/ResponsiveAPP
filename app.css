@@ -775,3 +775,8 @@ html.dark #pzone img, html.dark .ovw img, html.dark .zone img { filter:grayscale
 #pzone img.zhit { opacity:0 !important; }
 #pzone .zdim { opacity:.78; }
 #pzone .zout mask polygon { fill:#000 !important; stroke:none !important; opacity:1 !important; }
+/* papir načrta = točno barva ozadja: blend darken/lighten (brez izoliranih slojev, da deluje tudi v Safariju) */
+#pzone .zbg, #pzone .zout { z-index:auto; }
+#pzone img, .ovw img, .zone img { opacity:1; filter:grayscale(1) contrast(.55) brightness(1.3); mix-blend-mode:darken; }
+html.dark #pzone img, html.dark .ovw img, html.dark .zone img { opacity:1; filter:grayscale(1) invert(1) contrast(.6) brightness(.75); mix-blend-mode:lighten; }
+#pzone img.zhit { opacity:0 !important; mix-blend-mode:normal; }
