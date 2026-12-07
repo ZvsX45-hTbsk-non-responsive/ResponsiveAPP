@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ projekt */
-const TABS = [['projekt', 'Projekt'], ['tlorisi', 'Tlorisi in cone'], ['predloge', 'Predloge'], ['pregledi', 'Seznami pregledov']];
+const TABS = [['projekt', 'Projekt'], ['tlorisi', 'Tlorisi in cone'], ['predloge', 'Predloge'], ['pregledi', 'Pregledi']];
 const tipNaziv = t => ((S.proj.tipi.find(x => x.tip === t) || {}).naziv || t);
 
 async function renderProj(tab) {
@@ -10,6 +10,7 @@ async function renderProj(tab) {
   let body = '', bar = '';
   if (S.tab === 'pregledi') {
     S.seznam = false;
+    if (S.pgKind === 'opr' || S.pgView === 'map') return renderPg();
     const all = await pregledi(P.id), coneTip = {}; P.cone.forEach(c => coneTip[c.ime] = c.tip);
     const tipOf = r => r.tip || coneTip[r.cona];
     S.fold = S.fold || { PRVI: true, KONČNI: true };
@@ -20,9 +21,13 @@ async function renderProj(tab) {
       ${open ? P.tipi.map(t => { const M = L.filter(r => tipOf(r) === t.tip), z = M.filter(r => r.stanje === 'Zaključeno').length;
         return `<div class="tnode l${M.length ? '' : ' zero'}" onclick="openSeznam('${v}','${esc(t.tip)}')">${ICO.list}<span class="tl">${esc(t.naziv)}</span><span class="tc">${M.length ? z + '/' + M.length : ''}</span></div>`; }).join('') : ''}`;
     };
-    body = `<div class="srch">${ICO.search}<input type="search" placeholder="Iskanje" value="${esc(q)}" oninput="S.pq=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(()=>{renderProj();const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
-      <div class="sec tree">${q ? pregRows(searchPreg(all, q), true) || '<div class="empty">Ni zadetkov.</div>' : folder('PRVI') + folder('KONČNI')}</div>`;
-    bar = `<button class="btn" onclick="renderStanje()">Tloris</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn pri" onclick="novoChoose()">+ Nov pregled</button>`;
+    const flt = pgFilterOn();
+    let L = flt ? pgFilterPreg(all) : null;
+    if (L && q) { const k = new Set(searchPreg(L, q).map(r => r.id)); L = L.filter(r => k.has(r.id)); }
+    if (L) { L.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true })); S.sezShown = L.map(r => r.id); } else S.sezShown = null;
+    body = pgTop() + `<div class="srch">${ICO.search}<input type="search" placeholder="Iskanje" value="${esc(q)}" oninput="S.pq=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(()=>{renderProj();const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
+      <div class="sec tree">${L ? pregRows(L, true) || '<div class="empty">Ni zadetkov.</div>' : q ? pregRows(searchPreg(all, q), true) || '<div class="empty">Ni zadetkov.</div>' : folder('PRVI') + folder('KONČNI')}</div>`;
+    bar = pgBar();
   } else if (S.tab === 'tlorisi') {
     S.fold = S.fold || {}; S.rerender = () => renderProj();
     const q = (S.cq || '').trim().toLowerCase();
@@ -115,7 +120,7 @@ async function renderNovi() {
     <div class="lbl">Izberi cono</div>
     <div class="sec tree">${P.etaze.filter(e => cone.some(c => c.etaza === e.id)).map(e => `<div class="tnode f nofold">${ICO.folder}<b>${esc(e.ime)}</b><span class="tc">${cone.filter(c => c.etaza === e.id).length}</span></div>` + cone.filter(c => c.etaza === e.id).map(c => {
       const ex = ima(c.ime, S.novVrsta), noQ = S.novVrsta === 'KONČNI' && !ima(c.ime, 'PRVI');
-      return `<label class="nrow chk${ex ? ' dim' : ''}"><input type="radio" name="ce" class="ce" value="${esc(c.ime)}" ${ex ? 'disabled' : ''}>
+      return `<label class="nrow chk${ex ? ' dim' : ''}"><input type="radio" name="ce" class="ce" value="${esc(c.ime)}" ${ex ? 'disabled' : S.novCona === c.ime ? 'checked' : ''}>
         <div class="nb"><b>${esc(c.ime)}</b><small>${esc(c.naziv || '')}${ex ? ' · že ima ' + (S.novVrsta === 'KONČNI' ? 'PRIM' : 'QAC') : ''}${noQ ? ' · <span style="color:var(--pnok)">ni QAC pregleda</span>' : ''}</small></div></label>`; }).join('')).join('')}</div>
   </main>
   <div class="bar"><button class="btn pri" onclick="ustvari()">Ustvari in odpri</button></div>`);
@@ -182,7 +187,7 @@ function shead(ico, title, right, extra) {
 function srchBox(val, js, ph) {
   return `<div class="srch">${ICO.search}<input type="search" placeholder="${ph || 'Iskanje'}" value="${esc(val || '')}" oninput="${js}=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(()=>{Promise.resolve(S.rerender()).then(()=>{const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}})},250)"></div>`;
 }
-function pregBack() { S.seznam ? renderSeznam() : renderProj('pregledi'); }
+function pregBack() { S.seznam ? renderSeznam() : renderPg(); }
 function openSeznam(v, tip) { S.faza = v; S.tip = tip; S.sezF = {}; S.sq = ''; renderSeznam(); }
 function searchPreg(all, q) {
   const k = q.toLowerCase(), P = S.proj;
@@ -404,4 +409,44 @@ function uvoziProjekt(id) {
     <label class="btn full fileb" style="margin-top:6px">Mapa<input type="file" webkitdirectory multiple onchange="$('#dlg').style.display='none';openFolderInput(this${a})"></label>
     <div class="b"><button class="btn" onclick="$('#dlg').style.display='none'">Prekliči</button></div></div>`;
   d.style.display = 'flex';
+}
+
+/* ================================================================ Pregledi: Seznami | Opravila × vrstice | tloris, skupen filter */
+function renderPg() {
+  S.tab = 'pregledi'; S.seznam = false;
+  if (S.pgView === 'map') return renderStanje();
+  if (S.pgKind === 'opr') return renderOpravilaVse();
+  return renderProj('pregledi');
+}
+function pgSet(k, v) { S[k] = v; S.tlNear = null; S.tlAdd = false; S.zoom = 1; renderPg(); }
+const ICO_ROWS = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
+const ICO_MAP = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg>';
+const pgFilterOn = () => [S.tlSel, S.tlPred, S.tlSt, S.tlDat, S.tlAvt].filter(Boolean).length;
+/* zgornja vrstica: Seznami | Opravila · vrstice / tloris · lijak */
+function pgTop() {
+  const k = S.pgKind || 'sez', v = S.pgView || 'list', fN = pgFilterOn();
+  const t = [S.tlSel, S.tlPred && tipNaziv(S.tlPred), S.tlSt, S.tlDat && S.tlDat.t, S.tlAvt].filter(Boolean).join(' · ');
+  return `<div class="pgtop"><div class="seg"><button class="${k === 'sez' ? 'on' : ''}" onclick="pgSet('pgKind','sez')">Seznami</button><button class="${k === 'opr' ? 'on' : ''}" onclick="pgSet('pgKind','opr')">Opravila</button></div>
+    <div class="seg ic2"><button class="${v === 'list' ? 'on' : ''}" onclick="pgSet('pgView','list')" aria-label="Vrstice">${ICO_ROWS}</button><button class="${v === 'map' ? 'on' : ''}" onclick="pgSet('pgView','map')" aria-label="Tloris">${ICO_MAP}</button></div>
+    <button class="pgf${fN ? ' on' : ''}" onclick="tlFilterMenu()" aria-label="Filter">${ICO_FUN}${fN ? `<b>${fN}</b>` : ''}</button></div>
+    ${fN ? `<div class="tlbar"><span>${esc(t)}</span><button class="fchip" onclick="tlClear()">Počisti</button></div>` : ''}`;
+}
+function pgBar() {
+  const k = S.pgKind || 'sez', map = S.pgView === 'map';
+  const nov = k === 'opr' ? (map ? `S.tlAdd=true;renderStanje()` : `S.pgView='map';S.tlAdd=true;renderPg()`) : 'novoChoose()';
+  const izv = k === 'opr' ? 'exportOpravila(false)' : 'pdfZbirni()';
+  return `<button class="btn" onclick="${izv}">Izvozi</button><button class="btn pri" onclick="${nov}">+ Nov</button>`;
+}
+function pgShell(body, extra) {
+  const P = S.proj;
+  const tabs = `<div class="tabs">${TABS.map(([k, t]) => `<button class="${k === 'pregledi' ? 'on' : ''}" onclick="renderProj('${k}')">${t}</button>`).join('')}</div>`;
+  render(head(`<button onclick="renderHome()">Projekti</button>`, P.ime, `<button class="r gear" onclick="renderSettings()" aria-label="Nastavitve">${GEAR}</button>`) + tabs + pgTop() + (extra || '') + `<main>${body}</main><div class="bar">${pgBar()}</div>`);
+}
+/* skupni filter na pregledih (seznamih) */
+function pgFilterPreg(all) {
+  const P = S.proj, tipOf = {}; P.cone.forEach(c => tipOf[c.ime] = c.tip);
+  return all.filter(r => (!S.tlSel || r.cona === S.tlSel) && (!S.tlPred || (r.tip || tipOf[r.cona]) === S.tlPred)
+    && (!S.tlSt || (S.tlSt !== 'Brez seznama' && stanjeTxt(r) === S.tlSt))
+    && (!S.tlDat || tlDatumOk((r.updated || r.datum || '').slice(0, 10)))
+    && (!S.tlAvt || r.opombe.some(n => n.avtor === S.tlAvt)));
 }

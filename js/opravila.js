@@ -40,31 +40,37 @@ async function opravilaCone(P, cona, all) {
   return out.sort((a, b) => OPR_ORDER[a.status] - OPR_ORDER[b.status] ||  a.n.st.localeCompare(b.n.st, 'sl', { numeric: true }));
 }
 
-/* seznam con z opravili */
+/* Pregledi · Opravila · vrstice: po conah, skupen filter */
 async function renderOpravilaVse() {
   const P = S.proj, all = await pregledi(P.id);
-  S.rerender = renderOpravilaVse;
+  S.rerender = renderOpravilaVse; S.tab = 'pregledi'; S.pgKind = 'opr'; S.pgView = 'list';
   if (S.oprOdpr == null) S.oprOdpr = true;
-  const coneEt = {}; P.cone.forEach(c => coneEt[c.ime] = c.etaza);
+  const cz = {}; P.cone.forEach(c => cz[c.ime] = c);
   let L = [];
-  for (const c of [...new Set(all.map(r => r.cona))]) for (const x of await opravilaCone(P, c, all)) L.push(Object.assign(x, { cona: c }));
+  for (const c of [...new Set(all.map(r => r.cona))]) {
+    if (S.tlSel && c !== S.tlSel) continue;
+    if (S.tlPred && (cz[c] || {}).tip !== S.tlPred) continue;
+    for (const x of await opravilaCone(P, c, all)) L.push(Object.assign(x, { cona: c }));
+  }
+  L = L.filter(x => (!S.tlSt || (S.tlSt !== 'Brez seznama' && stanjeTxt(x.r) === S.tlSt)) && tlDatumOk(x.n.datum || x.datum) && (!S.tlAvt || x.n.avtor === S.tlAvt));
   const tot = L.length, odpr = L.filter(x => x.status !== 'Odpravljeno').length;
   if (S.oprOdpr) L = L.filter(x => x.status !== 'Odpravljeno');
-  if (S.oprEt) L = L.filter(x => coneEt[x.cona] === S.oprEt);
   const q = (S.oq || '').trim().toLowerCase();
   if (q) L = L.filter(x => [x.cona, x.n.oznaka, x.n.opis, x.n.st, stText(x.r, x.n.st), stSklop(x.r, x.n.st)].join(' ').toLowerCase().includes(q));
-  L.sort((a, b) => (b.datum || '').localeCompare(a.datum || '') || a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
-  render(head(`<button onclick="pregBack()">Nazaj</button>`, 'Vsa opravila', '') + `
-  <main>
-    ${srchBox(S.oq, 'S.oq', 'Iskanje')}
+  L.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }) || OPR_ORDER[a.status] - OPR_ORDER[b.status] || oznN(a.n) - oznN(b.n));
+  S.oprShown = L;
+  let html = '', last = null;
+  for (const x of L) {
+    if (x.cona !== last) { last = x.cona; const c = cz[x.cona] || {}, n = L.filter(y => y.cona === x.cona).length;
+      html += `<div class="ogrp" onclick="renderOpravila('${esc(x.cona)}','vse')"><b>${esc(x.cona)}</b>${c.naziv ? ' · ' + esc(c.naziv) : ''}<span>${n}</span></div>`; }
+    html += oprRow(x, false);
+  }
+  pgShell(`${srchBox(S.oq, 'S.oq', 'Iskanje')}
     <div class="fchips">
-      <button class="fchip${S.oprOdpr ? ' on' : ''}" onclick="S.oprOdpr=!S.oprOdpr;renderOpravilaVse()">Odprta${S.oprOdpr ? ' ✕' : ''}</button>
-      ${P.etaze.length > 1 ? `<button class="fchip${S.oprEt ? ' on' : ''}" onclick="oprEtaza()">${S.oprEt ? esc(etazaIme(S.oprEt)) + ' ✕' : 'Etaža'}</button>` : ''}
+      <button class="fchip${S.oprOdpr ? ' on' : ''}" onclick="S.oprOdpr=!S.oprOdpr;renderOpravilaVse()">Samo odprta${S.oprOdpr ? ' ✕' : ''}</button>
       <span class="fsum">${odpr} odprtih · ${tot} vseh</span>
     </div>
-    <div class="sec">${L.length ? L.map(x => oprRow(x, true)).join('') : '<div class="empty">Ni opravil.</div>'}</div>
-  </main>
-  <div class="bar"><button class="btn" onclick="exportOpravila(true)">Izvozi odprta</button><button class="btn" onclick="exportOpravila(false)">Izvozi vsa</button></div>`);
+    <div class="sec">${html || '<div class="empty">Ni opravil.</div>'}</div>`);
   fillThumbs();
 }
 async function oprEtaza() {
@@ -126,9 +132,10 @@ async function openOpravilo(rid, nid) {
 async function exportOpravila(samoOdprta) {
   const P = S.proj, all = await pregledi(P.id), rows = [];
   const cone = [...new Set(all.map(r => r.cona))].sort((a, b) => a.localeCompare(b, 'sl', { numeric: true }));
+  const shown = S.pgKind === 'opr' && S.oprShown ? S.oprShown : null;   /* izvozi, kar je prikazano (filter) */
   for (const c of cone) {
     const z = P.cone.find(x => x.ime === c) || {}, et = (P.etaze.find(e => e.id === z.etaza) || {}).ime || '';
-    for (const x of await opravilaCone(P, c, all)) {
+    for (const x of shown ? shown.filter(y => y.cona === c) : await opravilaCone(P, c, all)) {
       if (samoOdprta && x.status === 'Odpravljeno') continue;
       rows.push([[c], [et], [tipNaziv(z.tip || x.r.tip)], [x.r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'], [x.n.oznaka || ''], [stSklop(x.r, x.n.st)], [stLabel(x.n.st)], [stText(x.r, x.n.st)], [x.n.opis || ''], [x.datum ? fmtDate(x.datum) : ''], [x.status, x.status === 'Odpravljeno' ? 0 : 1], [x.n.kom || ''], [String(x.n.foto.length || '')]]);
     }
