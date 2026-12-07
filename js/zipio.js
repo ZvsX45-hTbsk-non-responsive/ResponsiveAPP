@@ -7,8 +7,8 @@
 
 /* ---------------- časovni žigi sprememb projekta (cone, etaže, predloge, podatki) */
 function projKeys(P) {
-  const m = { h: JSON.stringify({ nast: P.nast, podpisniki: P.podpisniki, tipi: P.tipi }) };
-  P.etaze.forEach(e => m['e.' + e.id] = JSON.stringify({ ime: e.ime }));
+  const m = { h: JSON.stringify({ nast: P.nast, podpisniki: P.podpisniki, tipi: P.tipi }), f: JSON.stringify(P.faze || []) };
+  P.etaze.forEach(e => m['e.' + e.id] = JSON.stringify({ ime: e.ime, nad: e.nad || '' }));
   P.cone.forEach(c => m['z.' + c.id] = JSON.stringify({ ime: c.ime, tip: c.tip, naziv: c.naziv || '', etaza: c.etaza, pts: c.pts }));
   (P.skom || []).forEach(k => m['k.' + k.id] = JSON.stringify(k));
   P.predloge.forEach(t => m['t.' + t.id] = JSON.stringify({ tip: t.tip, naziv: t.naziv, uvod: t.uvod, postavke: t.postavke }));
@@ -188,13 +188,14 @@ async function mergeProjDef(L, def, getPlan) {
   const emap = {};
   for (const e of def.etaze) {
     const loc = L.etaze.find(x => x.id === e.id) || L.etaze.find(x => nrm(x.ime) === nrm(e.ime));
-    if (loc) { emap[e.id] = loc.id; if (loc.id === e.id && tr('e.' + e.id) > tl('e.' + e.id) && loc.ime !== e.ime) { loc.ime = e.ime; n++; } continue; }
+    if (loc) { emap[e.id] = loc.id; if (loc.id === e.id && tr('e.' + e.id) > tl('e.' + e.id) && (loc.ime !== e.ime || (loc.nad || '') !== (e.nad || ''))) { loc.ime = e.ime; loc.nad = e.nad || ''; n++; } continue; }
     if (tl('e.' + e.id) > tr('e.' + e.id)) continue;   // pri meni izbrisana kasneje
     loading(true, 'Tloris ' + e.ime + ' …');
     const img = await imgPut(await getPlan(e), 'plan_' + e.id);
-    L.etaze.push({ id: e.id, ime: e.ime, w: e.w, h: e.h, img }); emap[e.id] = e.id; n++;
+    L.etaze.push({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, img }); emap[e.id] = e.id; n++;
   }
   // podatki projekta
+  if (def.faze && def.faze.length && tr('f') > tl('f') && JSON.stringify(def.faze) !== JSON.stringify(L.faze || [])) { L.faze = clone(def.faze); n++; }
   if (tr('h') > tl('h')) { const h = JSON.stringify({ nast: def.nast, podpisniki: def.podpisniki, tipi: def.tipi }); if (h !== JSON.stringify({ nast: L.nast, podpisniki: L.podpisniki, tipi: L.tipi })) { Object.assign(L, { nast: def.nast, podpisniki: def.podpisniki, tipi: def.tipi }); n++; } }
   // cone in predloge
   const keep = S.proj; S.proj = L;

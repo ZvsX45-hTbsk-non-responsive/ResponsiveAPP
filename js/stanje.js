@@ -54,7 +54,7 @@ async function renderStanje(etazaId) {
   const info = {};
   let pins = ''; const near = [];
   for (const c of zs) {
-    const prs = all.filter(x => x.cona === c.ime).sort((a, b) => (a.vrsta === b.vrsta ? (a.created < b.created ? 1 : -1) : a.vrsta === 'KONČNI' ? -1 : 1));
+    const prs = all.filter(x => x.cona === c.ime).sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1));
     const r = prs[0];   /* PRIM, če obstaja, sicer QAC */
     if (S.tlSt && (r ? stanjeTxt(r) : 'Brez seznama') !== S.tlSt) { info[c.ime] = { r, L: [], open: 0, skip: true }; continue; }
     const L = (await opravilaCone(P, c.ime, all)).filter(x => tlDatumOk(x.n.datum) && (!S.tlAvt || x.n.avtor === S.tlAvt)), open = L.filter(x => x.status !== 'Odpravljeno').length;
@@ -85,7 +85,7 @@ async function renderStanje(etazaId) {
     const i = info[sel.ime], r = i.r, L = i.L.filter(x => x.n.oznaka).sort((a, b) => OPR_ORDER[a.status] - OPR_ORDER[b.status] || oznN(a.n) - oznN(b.n));
     const brez = i.L.filter(x => !x.n.oznaka).map(x => x.n.st);   /* neustrezne točke brez opravila */
     sheet = `<div class="sec tlsheet">
-      <div class="tlh"><div><b>${esc(sel.ime)}</b>${sel.naziv ? ' · ' + esc(sel.naziv) : ''}<small>${esc(tipNaziv(sel.tip))} · ${r ? `${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'} · ${esc(stanjeTxt(r))}${r.updated ? ' · ' + esc(fmtDate(r.updated) + r.updated.slice(10)) : ''}` : 'še brez seznama'}</small></div><button class="btn mini" onclick="tlSelect(null)">✕</button></div>
+      <div class="tlh"><div><b>${esc(sel.ime)}</b>${sel.naziv ? ' · ' + esc(sel.naziv) : ''}<small>${esc(tipNaziv(sel.tip))} · ${r ? `${fazaKr(r)} · ${esc(stanjeTxt(r))}${r.updated ? ' · ' + esc(fmtDate(r.updated) + r.updated.slice(10)) : ''}` : 'še brez seznama'}</small></div><button class="btn mini" onclick="tlSelect(null)">✕</button></div>
       ${L.length ? L.map(x => `<div class="tlr" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')"><i style="background:${PIN[x.status]}"></i><b>${esc(x.n.oznaka)}</b><span>${esc(x.n.st === SPL ? 'Splošno' : x.n.st)} ${esc(x.n.opis || '')}</span></div>`).join('') : '<div class="hint" style="padding:8px 0">Ni opravil.</div>'}
       ${brez.length ? `<div class="tlr" style="cursor:default"><i style="background:var(--opn)"></i><span>Neustrezno brez opravila: ${esc(brez.join(', '))}</span></div>` : ''}
       <div class="acts" style="padding-top:10px">${r ? `<button class="btn pri" onclick="openPreg('${esc(r.id)}')">Odpri seznam</button>` : ''}<button class="btn" onclick="S.tlAdd=true;renderStanje()">+ Opravilo v coni</button></div></div>`;
@@ -95,22 +95,22 @@ async function renderStanje(etazaId) {
     /* seznam cone, v katero si tapnil (če obstaja) */
     const zc = zs.filter(c => inPoly(S.tlNear.x, S.tlNear.y, c.pts)).sort((a, b) => polyArea(a.pts) - polyArea(b.pts))[0], zi = zc && info[zc.ime];
     sheet = `<div class="sec tlsheet"><div class="tlh"><div><b>Najbližje</b><small>po oddaljenosti od mesta, kamor si tapnil</small></div><button class="btn mini" onclick="S.tlNear=null;renderStanje()">✕</button></div>
-      ${L.map(q => q.r ? `<div class="tlr" onclick="openPreg('${esc(q.r.id)}')"><i class="sq ${q.r.stanje === 'Zaključeno' ? 'z' : ''}"></i><b>${esc(q.c.ime)}</b><span>${q.r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'} seznam · ${esc(stanjeTxt(q.r))}${q.i.open ? ' · ' + q.i.open + ' odprtih' : ''}</span></div>`
+      ${L.map(q => q.r ? `<div class="tlr" onclick="openPreg('${esc(q.r.id)}')"><i class="sq ${q.r.stanje === 'Zaključeno' ? 'z' : ''}"></i><b>${esc(q.c.ime)}</b><span>${fazaKr(q.r)} seznam · ${esc(stanjeTxt(q.r))}${q.i.open ? ' · ' + q.i.open + ' odprtih' : ''}</span></div>`
         : `<div class="tlr" onclick="openOpravilo('${esc(q.o.r.id)}','${esc(q.o.n.id)}')"><i style="background:${PIN[q.o.status]}"></i><b>${esc(q.o.n.oznaka)}</b><span>${esc(q.c.ime)} · ${esc(q.o.n.st === SPL ? 'Splošno' : q.o.n.st)} ${esc(q.o.n.opis || '')}</span></div>`).join('') || '<div class="hint">Nič v bližini.</div>'}</div>`;
   } else sheet = `<div class="hint" style="padding:10px 16px">Tapni piko ali mesto na tlorisu – spodaj se pokažejo najbližja opravila · <b>+</b> za novo opravilo.</div>`;
   const zcls = c => { const i = info[c.ime]; if (!i || i.skip) return 'skip'; const p = i.prs || []; return !p.length ? 'g' : p.every(r => r.stanje === 'Zaključeno') ? 'z' : 'y'; };
   const polys = SEZ ? zs.filter(c => zcls(c) !== 'skip').map(c => `<polygon points="${poly(c)}" class="st ${zcls(c)}${sel === c ? ' sel' : ''}"></polygon>`).join('')
     : (sel ? [sel] : S.tlPred ? zs : []).map(c => `<polygon points="${poly(c)}" class="on"></polygon>`).join('');
   pgShell(`
-    ${P.etaze.length > 1 ? `<div class="tabs" style="border-top:0">${P.etaze.map(x => `<button class="${x.id === e.id ? 'on' : ''}" onclick="renderStanje('${esc(x.id)}')">${esc(x.ime)}</button>`).join('')}</div>` : ''}
+    ${etTabs(e)}
     ${S.tlAdd ? `<div class="tladd">Tapni mesto pomanjkljivosti <button onclick="S.tlAdd=false;renderStanje()">Prekliči</button></div>` : ''}
-    <div style="position:relative"><div class="zone tlz${S.tlAdd ? ' add' : ''}" id="zone" style="max-height:none"><div class="in" style="width:100%" onclick="tlTap(event,'${esc(e.id)}')">
+    <div class="tlgrid"><div class="tlmap">    <div style="position:relative"><div class="zone tlz${S.tlAdd ? ' add' : ''}" id="zone" style="max-height:none"><div class="in" style="width:100%" onclick="tlTap(event,'${esc(e.id)}')">
       <img src="${src}" draggable="false">
       <svg viewBox="0 0 1000 ${(1000 * e.h / e.w).toFixed(1)}" preserveAspectRatio="none" style="pointer-events:none">${polys}</svg>
       ${labs}${pins}${S.tlNear && !sel && !SEZ ? `<div class="tlmark" style="left:${S.tlNear.x * 100}%;top:${S.tlNear.y * 100}%"></div>` : ''}
     </div></div></div>
-    ${zs.length ? '' : '<div class="empty">Na tej etaži ni con.</div>'}
-    ${sheet}`);
+    ${zs.length ? '' : '<div class="empty">Na tej etaži ni con.</div>'}</div>
+    <div class="tlside">${sheet}</div></div>`);
   const img = $('#zone img'), inn = $('#zone .in');
   if (keep) { const z = $('#zone'); inn.style.width = (S.zoom * 100) + '%'; z.style.maxHeight = keep[2]; requestAnimationFrame(() => { z.scrollLeft = keep[0]; z.scrollTop = keep[1]; }); }
   const fit = () => { if (S.zoom === 1) stanjeFit(sel && !SEZ ? [sel] : zs, e); spreadPins(inn); };
@@ -118,7 +118,7 @@ async function renderStanje(etazaId) {
 }
 const ICO_FUN = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" style="vertical-align:-4px"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg>';
 const tlDatumOk = d => !S.tlDat || ((d || '') >= S.tlDat.od && (d || '') <= S.tlDat.do);
-function tlClear() { S.tlNear = null; S.tlSel = null; S.tlPred = ''; S.tlSt = ''; S.tlDat = null; S.tlAvt = ''; S.zoom = 1; renderPg(); }
+function tlClear() { S.tlFaza = ''; S.tlNear = null; S.tlSel = null; S.tlPred = ''; S.tlSt = ''; S.tlDat = null; S.tlAvt = ''; S.zoom = 1; renderPg(); }
 /* en gumb (lijak) → meni: cona, predloga, status seznama, datum ugotovitve, avtor */
 async function tlFilterMenu() {
   const P = S.proj, map = S.pgView === 'map', e = P.etaze.find(x => x.id === S.stEtaza) || P.etaze[0] || {}, all = await pregledi(P.id);
@@ -130,13 +130,14 @@ async function tlFilterMenu() {
   const f = await dialog('Filter', { fields: [
     { key: 'cona', label: 'Cona', value: S.tlSel || '', choices: [{ v: '', t: 'Vse' }].concat(cone.map(c => ({ v: c.ime, t: c.ime + (c.naziv ? ' – ' + c.naziv : '') }))) },
     { key: 'pred', label: 'Predloga', value: S.tlPred || '', choices: [{ v: '', t: 'Vse' }].concat(preds.map(t => ({ v: t.tip, t: tipNaziv(t.tip) }))) },
+    { key: 'fz', label: 'Faza', value: S.tlFaza || '', choices: [{ v: '', t: 'Vse' }].concat(fazeP().map(f => ({ v: f.id, t: f.kr + ' – ' + f.ime }))) },
     { key: 'st', label: 'Status seznama', value: S.tlSt || '', choices: [{ v: '', t: 'Vsi' }, { v: 'Odprto', t: 'Odprto' }, { v: 'Zaključeno', t: 'Zaključeno' }, { v: 'Brez seznama', t: 'Brez seznama' }] },
     { key: 'dat', label: 'Datum ugotovitve', value: S.tlDat ? S.tlDat.k : '', choices: Object.keys(DAT).map(k => ({ v: k, t: DAT[k] })) },
     { key: 'dan', label: 'Dan (pri »Izbran dan«)', type: 'date', value: S.tlDat && S.tlDat.k === 'dan' ? S.tlDat.od : today() },
     { key: 'avt', label: 'Avtor opravila', value: S.tlAvt || '', choices: [{ v: '', t: 'Vsi' }].concat(avt.map(a => ({ v: a, t: a }))) }
   ], ok: 'Filtriraj' });
   if (!f) return;
-  S.tlSel = f.cona || null; S.tlPred = f.pred; S.tlSt = f.st; S.tlAvt = f.avt; S.zoom = 1;
+  S.tlSel = f.cona || null; S.tlPred = f.pred; S.tlFaza = f.fz; S.tlSt = f.st; S.tlAvt = f.avt; S.zoom = 1;
   S.tlDat = !f.dat ? null : f.dat === 'dan' ? { k: 'dan', od: f.dan, do: f.dan, t: fmtDate(f.dan) }
     : { k: f.dat, od: d0(+f.dat.slice(1)), do: today(), t: DAT[f.dat] };
   if (S.tlSel && S.tlPred && (cone.find(c => c.ime === S.tlSel) || {}).tip !== S.tlPred) S.tlSel = null;
@@ -164,7 +165,7 @@ function stanjeFit(zs, e) {
   const el = $('#zone'), inn = el && el.querySelector('.in'); if (!inn || !zs.length) return;
   const xs = zs.flatMap(c => c.pts.map(p => p[0])), ys = zs.flatMap(c => c.pts.map(p => p[1]));
   const x0 = Math.max(0, Math.min(...xs) - .02), x1 = Math.min(1, Math.max(...xs) + .02), y0 = Math.max(0, Math.min(...ys) - .03), y1 = Math.min(1, Math.max(...ys) + .03);
-  const vw = el.clientWidth, vh = Math.min(window.innerHeight * .62, 900);
+  const vw = el.clientWidth, vh = isPC() ? window.innerHeight - el.getBoundingClientRect().top - 90 : Math.min(window.innerHeight * .62, 900);
   const z = Math.max(1, Math.min(6, 1 / (x1 - x0), vh / ((y1 - y0) * vw * e.h / e.w)));
   S.zoom = z; inn.style.width = (z * 100) + '%';
   el.style.maxHeight = vh + 'px';
@@ -173,7 +174,7 @@ function stanjeFit(zs, e) {
 async function stanjeCona(cona) {
   const P = S.proj, st = (await coneStanja(P))[cona];
   const prs = st.prs.slice().sort((a, b) => a.vrsta > b.vrsta ? -1 : 1);
-  const opts = prs.map(r => `${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'} – ${stanjeTxt(r)}`).concat(['Opravila cone' + (st.open ? ` (${st.open} odprtih)` : '')]);
+  const opts = prs.map(r => `${fazaKr(r)} – ${stanjeTxt(r)}`).concat(['Opravila cone' + (st.open ? ` (${st.open} odprtih)` : '')]);
   const a = await choose(`${cona} · ${ST_TXT[st.s]}`, opts);
   if (a === null) return;
   if (a < prs.length) return openPreg(prs[a].id);
@@ -235,5 +236,15 @@ async function obhodAt(fx, fy, etazaId) {
 /* nov QAC za cono s tlorisa (seznami) */
 function tlNovSez(ime) {
   const c = S.proj.cone.find(x => x.ime === ime); if (!c) return;
-  S.faza = S.novVrsta = 'PRVI'; S.tip = c.tip; S.seznam = false; S.novCona = ime; renderNovi();
+  S.tip = c.tip; S.seznam = false; S.novCona = ime; S.novFaza = null; renderNovi();
+}
+
+/* zavihki nadstropij; če ima nadstropje več risb, druga vrstica z risbami */
+const nadOf = x => x.nad || x.ime;
+function etTabs(e) {
+  const P = S.proj, nads = [...new Set(P.etaze.map(nadOf))], ris = P.etaze.filter(x => nadOf(x) === nadOf(e));
+  const pick = n => { const L = P.etaze.filter(x => nadOf(x) === n); return (L.find(x => x.id === (S.nadRis || {})[n]) || L[0]).id; };
+  S.nadRis = S.nadRis || {}; S.nadRis[nadOf(e)] = e.id;
+  return (nads.length > 1 ? `<div class="tabs" style="border-top:0">${nads.map(n => `<button class="${n === nadOf(e) ? 'on' : ''}" onclick="renderStanje('${esc(pick(n))}')">${esc(n)}</button>`).join('')}</div>` : '')
+    + (ris.length > 1 ? `<div class="tabs ris">${ris.map(x => `<button class="${x.id === e.id ? 'on' : ''}" onclick="renderStanje('${esc(x.id)}')">${esc(x.ime)}</button>`).join('')}</div>` : '');
 }

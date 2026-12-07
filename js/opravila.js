@@ -23,7 +23,7 @@ async function opravilaCone(P, cona, all) {
   for (const r of [zadnji, ...prs.slice().reverse()].filter(Boolean)) {
     for (const n of r.opombe) {
       const key = n.izvor || n.id;
-      if (seen.has(key) || seen.has(n.id)) continue;
+      if (seen.has(key) || seen.has(n.id)) { seen.add(key); continue; }
       seen.add(key); seen.add(n.id); if (String(n.izvor || '').startsWith('odg:')) seen.add(n.izvor);
       out.push({ n, r, status: status(n), datum: n.datum || r.datum || '' });
     }
@@ -52,7 +52,7 @@ async function renderOpravilaVse() {
     if (S.tlPred && (cz[c] || {}).tip !== S.tlPred) continue;
     for (const x of await opravilaCone(P, c, all)) L.push(Object.assign(x, { cona: c }));
   }
-  L = L.filter(x => (!S.tlSt || (S.tlSt !== 'Brez seznama' && stanjeTxt(x.r) === S.tlSt)) && tlDatumOk(x.n.datum || x.datum) && (!S.tlAvt || x.n.avtor === S.tlAvt));
+  L = L.filter(x => (!S.tlFaza || fazaId(x.r) === S.tlFaza) && (!S.tlSt || (S.tlSt !== 'Brez seznama' && stanjeTxt(x.r) === S.tlSt)) && tlDatumOk(x.n.datum || x.datum) && (!S.tlAvt || x.n.avtor === S.tlAvt));
   const tot = L.length, odpr = L.filter(x => x.status !== 'Odpravljeno').length;
   if (S.oprOdpr) L = L.filter(x => x.status !== 'Odpravljeno');
   const q = (S.oq || '').trim().toLowerCase();
@@ -137,7 +137,7 @@ async function exportOpravila(samoOdprta) {
     const z = P.cone.find(x => x.ime === c) || {}, et = (P.etaze.find(e => e.id === z.etaza) || {}).ime || '';
     for (const x of shown ? shown.filter(y => y.cona === c) : await opravilaCone(P, c, all)) {
       if (samoOdprta && x.status === 'Odpravljeno') continue;
-      rows.push([[c], [et], [tipNaziv(z.tip || x.r.tip)], [x.r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'], [x.n.oznaka || ''], [stSklop(x.r, x.n.st)], [stLabel(x.n.st)], [stText(x.r, x.n.st)], [x.n.opis || ''], [x.datum ? fmtDate(x.datum) : ''], [x.status, x.status === 'Odpravljeno' ? 0 : 1], [x.n.kom || ''], [String(x.n.foto.length || '')]]);
+      rows.push([[c], [et], [tipNaziv(z.tip || x.r.tip)], [fazaKr(x.r)], [x.n.oznaka || ''], [stSklop(x.r, x.n.st)], [stLabel(x.n.st)], [stText(x.r, x.n.st)], [x.n.opis || ''], [x.datum ? fmtDate(x.datum) : ''], [x.status, x.status === 'Odpravljeno' ? 0 : 1], [x.n.kom || ''], [String(x.n.foto.length || '')]]);
     }
   }
   if (!rows.length) return toast(samoOdprta ? 'Ni odprtih opravil.' : 'Ni opravil.');

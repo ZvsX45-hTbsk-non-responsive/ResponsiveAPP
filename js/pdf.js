@@ -146,8 +146,21 @@ const dataUrlBytes = u => { const b = atob(u.split(',')[1]); const a = new Uint8
 
 async function buildPdf(r) { return pdfFinish(await pdfPages(r)); }
 
-async function pdfPages(r) {
-  const P = S.proj, c = coneOf(r), koncni = r.vrsta === 'KONČNI', vrsta = koncni ? 'PRIM – PRIMOPREDAJA' : 'QAC – KVALITATIVNI PREGLED';
+function pdfSkom(D, r, title) {
+  /* flat: oznaka S1 v levem stolpcu, točka sivo, komentar krepko; tanka črta med vrsticami */
+  const skom = skomNum(r); if (!skom.length) return;
+  pdfH(D, title || 'Splošni komentarji');
+  const X = PG.M + 64, W = PG.W - PG.M - X;
+  skom.forEach((k, i) => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();
+    D.need(40);
+    if (i) { D.g.fillStyle = '#ddd'; D.g.fillRect(PG.M, D.y - 10, PG.W - 2 * PG.M, 1); }
+    D.font(10, true); D.g.fillStyle = '#888'; D.g.fillText(k.oz, PG.M, D.y);
+    if (op) pdfText(D, op, { pt: 10, bold: true, x: X, w: W, after: 1 });
+    if (it) pdfText(D, it.sklop + '  ›  ' + k.st + ' ' + it.besedilo, { pt: 8.5, color: '#777', x: X, w: W, after: 0 });
+    D.y += 14; });
+}
+async function pdfPages(r, zb) {
+  const P = S.proj, c = coneOf(r), koncni = r.vrsta === 'KONČNI', vrsta = (fazaKr(r) + ' – ' + fazaOf(r).ime).toUpperCase();
   const D = pdfDoc();
   pdfText(D, r.predloga.naziv + ' – ' + vrsta, { pt: 13, bold: true, after: 10 });
   pdfTable(D, [{ w: 28 }, { w: 72 }], [
@@ -157,19 +170,12 @@ async function pdfPages(r) {
   ]);
   const uvod = fillVars(r).trim();
   if (uvod) pdfText(D, uvod, { pt: 9, after: 8 });
+  if (!zb) pdfSkom(D, r);   /* splošni komentarji na začetku; v zbirnem enkrat na naslovnici */
 
   pdfH(D, 'Podpisniki – ' + vrsta.toLowerCase());
   pdfTable(D, [{ w: 32, label: 'Podpisnik' }, { w: 38, label: 'Ime in priimek' }, { w: 30, label: 'Podpis' }],
     await Promise.all(P.podpisniki.map(async p => { const id = (r.podpisi || {})[p], src = id && await imgGet(id); return { cells: [p, r.prisotni[p] || '', ''], minH: 90, imgs: src ? [null, null, await loadImage(src)] : null }; })), { head: true });
 
-  const skom = skomSorted(r, (P.skom || []).filter(k => k.tip === r.tip));
-  if (skom.length) {
-    pdfH(D, 'Splošni komentarji');
-    skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();
-      /* komentar odebeljen; postavka navadno (odebeljena le, če komentarja ni) */
-      if (it) pdfText(D, it.sklop + ' › ' + k.st + ' ' + it.besedilo, { pt: 9.5, bold: !op, after: op ? 2 : 8 });
-      if (op) pdfText(D, op, { pt: 10, bold: true, x: PG.M + (it ? 24 : 0), w: PG.W - 2 * PG.M - (it ? 24 : 0), after: 8 }); });
-  }
   if (!koncni) {
   pdfH(D, 'Točke pregleda');
   const rows = []; let sk = null;
@@ -235,8 +241,10 @@ async function pdfPages(r) {
     /* lokacija (povečava cone s točko) + fotografije: tri po širini */
     const tiles = [];
     if (ptsOf(n).length) { const l = await locCrop(r, n); if (l) tiles.push({ src: l, cap: `${n.oznaka} – lokacija` }); }
-    for (let j = 0; j < n.foto.length; j++) { const src = await imgGet(n.foto[j].a); if (src) tiles.push({ src, cap: `${n.oznaka} – fotografija ${j + 1}` }); }
-    const g3 = 20, c3 = (W - 2 * g3) / 3, h3 = c3 * 1.05;
+    for (let j = 0; j < n.foto.length; j++) { let src = await imgGet(n.foto[j].a);
+      if (src) { const im = await loadImage(src); if (im.naturalWidth !== im.naturalHeight) src = sqCrop(im, im.naturalWidth, im.naturalHeight).toDataURL('image/jpeg', 0.88);   /* stare fotografije: kvadratni izrez */
+        tiles.push({ src, cap: `${n.oznaka} – fotografija ${j + 1}` }); } }
+    const g3 = 20, c3 = (W - 2 * g3) / 3, h3 = c3;
     for (let k = 0; k < tiles.length; k += 3) {
       const row = tiles.slice(k, k + 3), imgs = await Promise.all(row.map(t => loadImage(t.src)));
       const hs = imgs.map(im => Math.min(h3, im.naturalHeight * c3 / im.naturalWidth)), rh = Math.max(...hs) + 30;
@@ -283,8 +291,15 @@ const pdfName = r => `${r.cona}_${r.vrsta === 'KONČNI' ? 'koncni' : 'prvi'}_zap
 async function pdfZbirni() {
   const P = S.proj, all = await pregledi(P.id), coneTip = {}, coneEt = {};
   P.cone.forEach(c => { coneTip[c.ime] = c.tip; coneEt[c.ime] = c.etaza; });
-  const faza = S.faza || 'PRVI', fazaTxt = faza === 'KONČNI' ? 'PRIM – primopredaja' : 'QAC – kvalitativni pregled';
-  let list = all.filter(r => r.vrsta === faza && (r.tip || coneTip[r.cona]) === S.tip);
+  /* izberi fazo in predlogo (med prikazanimi) */
+  const opts = [];
+  fazeP().forEach(f => P.tipi.forEach(t => { const n = all.filter(r => fazaId(r) === f.id && (r.tip || coneTip[r.cona]) === t.tip && (!S.sezShown || S.sezShown.includes(r.id))).length;
+    if (n) opts.push({ f, t: t.tip, n: `${f.kr} – ${t.naziv} (${n})` }); }));
+  if (!opts.length) return toast('Ni pregledov za izvoz.');
+  const oi = opts.length === 1 ? 0 : await choose('Izvozi – izberi fazo in predlogo', opts.map(o => o.n)); if (oi == null) return;
+  const F = opts[oi].f; S.tip = opts[oi].t;
+  const faza = F.vrsta, fazaTxt = F.kr + ' – ' + F.ime.toLowerCase();
+  let list = all.filter(r => fazaId(r) === F.id && (r.tip || coneTip[r.cona]) === S.tip);
   if (!list.length) return toast('Na tem seznamu ni pregledov.');
   /* izvozi tisto, kar je prikazano na seznamu (filtri Stanje, Etaža, Z odprtimi opravili, iskanje) */
   const shown = new Set(S.sezShown || []), vidni = list.filter(r => shown.has(r.id));
@@ -304,7 +319,7 @@ async function pdfZbirni() {
       const info = [['Projekt', P.nast.PROJEKT || P.ime], ['Kontrolni seznam', tipNaziv(S.tip)]].concat(etIme ? [['Etaža', etIme]] : []).concat([['Število zapisnikov', String(list.length)], ['Izdelano', fmtDate(today())]]);
       const blob = await buildDocxZbirni(list, naslov, info);
       loading(false);
-      await shareFile(blob, `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${faza === 'KONČNI' ? 'PRIM' : 'QAC'}_zbirni.docx`.replace(/[\\\/:*?"<>|]/g, '_'));
+      await shareFile(blob, `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${F.kr}_zbirni.docx`.replace(/[\\\/:*?"<>|]/g, '_'));
     } catch (e) { console.error(e); toast(errMsg(e), 6000); }
     finally { loading(false); S.preg = keep; }
     return;
@@ -312,7 +327,7 @@ async function pdfZbirni() {
   try {
     for (let k = 0; k < list.length; k++) {
       S.preg = list[k]; loading(true, `Zbirni PDF ${k + 1}/${list.length}: ${list[k].cona} …`);
-      parts.push(await pdfPages(list[k]));
+      parts.push(await pdfPages(list[k], true));
     }
     /* naslovnica s kazalom: 1. prehod prešteje strani naslovnice, 2. vpiše številke strani */
     const starts = []; parts.reduce((a, p) => (starts.push(a), a + p.length), 0);
@@ -332,6 +347,7 @@ async function pdfZbirni() {
           const n = r.opombe.length, odpr = r.opombe.filter(o => o.stanje !== 'Odpravljeno').length;
           return { cells: [r.cona, coneOf(r).naziv || '', r.datum ? fmtDate(r.datum) : '', stanjeTxt(r), faza === 'KONČNI' ? `${n} (${odpr} odpr.)` : String(n), nc ? String(nc + starts[k] + 1) : ''] };
         }), { head: true });
+      pdfSkom(D, list[0], 'Splošni komentarji – veljajo za vse zapisnike »' + tipNaziv(list[0].tip || S.tip) + '«');
       return D;
     };
     const nc = cover(0).pages.length, D = cover(nc), tot = nc + parts.reduce((a, p) => a + p.length, 0);
@@ -343,7 +359,7 @@ async function pdfZbirni() {
     });
     loading(true, 'Sestavljam PDF …');
     const bytes = await pdfFinish(jc.concat(...parts));
-    const ime = `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${faza === 'KONČNI' ? 'PRIM' : 'QAC'}_zbirni.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
+    const ime = `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${F.kr}_zbirni.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
     loading(false);
     await shareFile(new Blob([bytes], { type: 'application/pdf' }), ime);
   } catch (e) { console.error(e); toast(errMsg(e), 6000); }

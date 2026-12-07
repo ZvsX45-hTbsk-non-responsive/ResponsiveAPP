@@ -550,3 +550,167 @@ header h1 { font-size:17px; }
 .tlleg .g { background:rgba(140,140,140,.4); } .tlleg .y { background:rgba(230,180,40,.7); } .tlleg .z { background:rgba(60,160,90,.65); }
 .ogrp { display:flex; gap:4px; align-items:baseline; padding:12px 16px 6px; font-size:13px; color:var(--mut); border-bottom:1px solid var(--line); cursor:pointer; }
 .ogrp b { color:var(--ink); } .ogrp span { margin-left:auto; font-size:12px; }
+.tabs.ris { border-top:0; gap:16px; background:var(--cf7f7f7, #f7f7f7); } .tabs.ris button { padding:9px 0 7px; font-size:13px; }
+/* vrstica cone */
+.crow { display:flex; align-items:center; gap:12px; padding:11px 16px; border-bottom:1px solid var(--line); cursor:pointer; }
+.crow .nb { flex:1; min-width:0; } .crow .nb b { display:block; font-weight:600; } .crow .nb small { color:var(--mut); font-size:12.5px; }
+.crow .cr { text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
+.crow .cr small { font-size:11.5px; color:var(--opn); font-weight:600; }
+.fz { display:inline-block; font-size:10.5px; font-weight:600; letter-spacing:.3px; padding:1px 6px; border-radius:3px; background:var(--cf7f7f6,#f2f2f2); color:var(--c555555,#555); margin-left:4px; }
+.fz.z { background:rgba(60,160,90,.14); color:var(--ok); } .fz.no { background:none; color:var(--mut); font-weight:400; letter-spacing:0; }
+.sdot.none { background:var(--line2); }
+.ogrp.nofold { cursor:default; }
+.crow .sdot { width:11px; height:11px; border-radius:50%; flex:none; background:var(--line2); } .crow .sdot.v { background:var(--opn); } .crow .sdot.z { background:var(--ok); }
+.ftabs { border-top:0; } .ftabs button { display:inline-flex; align-items:center; gap:6px; }
+.ftabs button[aria-label] { margin-left:auto; color:var(--mut); }
+.fdot { width:7px; height:7px; border-radius:50%; background:var(--opn); } .fdot.z { background:var(--ok); }
+.crow .fzs { white-space:nowrap; }
+.crow .fzs { white-space:nowrap; }
+.skom.ro { cursor:default; }
+/* ================================================================ PC: širok zaslon in miška */
+html.pc main { max-width:1180px; padding-bottom:96px; }
+html.pc .pgtop { max-width:1180px; margin:0 auto; border-bottom:0; padding:14px 16px 8px; }
+html.pc header { padding-left:max(10px, calc(50% - 590px)); padding-right:max(10px, calc(50% - 590px)); }
+html.pc .bar { max-width:1180px; justify-content:flex-end; background:none; padding:14px 16px; pointer-events:none; }
+html.pc .bar .btn { flex:none; min-width:170px; padding:11px 18px; pointer-events:auto; }
+html.pc .srch { max-width:420px; }
+/* cone v dveh stolpcih */
+html.pc main > .sec:has(.crow) { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; border:0; }
+html.pc main > .sec:has(.crow) .ogrp { grid-column:1 / -1; padding-top:18px; }
+html.pc .crow:hover, html.pc .orow:hover, html.pc .nrow:hover, html.pc .prow2:hover, html.pc .tlr:hover { background:var(--cf7f7f6, #f6f6f4); }
+/* tloris: risba levo, seznam desno */
+html.pc .tlgrid { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:20px; align-items:start; padding:0 16px; }
+html.pc .tlside { position:sticky; top:70px; max-height:calc(100vh - 160px); overflow:auto; }
+html.pc .tlside .tlsheet { margin:0; border:1px solid var(--line); border-radius:8px; }
+html.pc .zone.tlz { border-radius:8px; border:1px solid var(--line); }
+html.pc .tlleg { padding-left:0; } html.pc .tlside .hint { padding-left:0 !important; }
+/* opravila: več prostora za opis */
+html.pc .orow { padding:12px 8px; } html.pc .orow .oth { width:88px; height:88px; }
+/* seznam pregleda: točke v dveh stolpcih ostanejo berljive */
+html.pc #dlg .box { max-width:520px; }
+html.pc .sec { max-width:none; }
+html.pc .tlbar { max-width:1148px; margin:0 auto; border:0; }
+html.pc .bar { left:0; right:0; max-width:none; background:var(--bg, #fff); border-top:1px solid var(--line); padding:10px max(16px, calc(50% - 574px)); pointer-events:auto; }
+html.pc .tlside .prow2 { padding-left:12px; padding-right:12px; }
+html.pc .tabs { padding-left:max(16px, calc(50% - 574px)); padding-right:max(16px, calc(50% - 574px)); }
+/* glava seznama: ena krepka vrstica + siv povzetek */
+.phead { padding:14px 16px 12px; max-width:860px; margin:0 auto; }
+.phead .ph1 { display:flex; align-items:center; gap:10px; } .phead .ph1 b { flex:1; font-size:17px; font-weight:600; letter-spacing:-.01em; }
+.phead .ph2 { color:var(--mut); font-size:13px; margin-top:3px; }
+.pst { font-size:12px; font-weight:600; padding:2px 9px; border-radius:10px; background:rgba(230,180,40,.16); color:var(--opn); }
+.pst.z { background:rgba(60,160,90,.14); color:var(--ok); }
+/* kompaktna točka: besedilo levo, ✓ ✗ desno */
+.item.cmp { display:grid; grid-template-columns:1fr auto; column-gap:12px; align-items:center; padding:8px 12px 8px 16px; border-bottom:1px solid var(--line); }
+.item.cmp .t { grid-column:1; grid-row:1; font-size:14px; line-height:1.35; }
+.item.cmp .t .ist { font-weight:600; color:var(--mut); font-size:12.5px; margin-right:2px; }
+.item.cmp .seg.yn { grid-column:2; grid-row:1; margin:0; gap:6px; }
+.item.cmp .seg.yn button { flex:none; width:40px; min-width:0; height:34px; padding:0; font-size:16px; line-height:1; border-radius:8px; color:var(--ca3a29e); }
+.item.cmp .seg.yn button.on.ok { background:var(--ok); border-color:var(--ok); color:#fff; }
+.item.cmp .seg.yn button.on.nok { background:var(--red); border-color:var(--red); color:#fff; }
+.item.cmp .seg.yn button:disabled { opacity:.35; }
+.item.cmp .acts { grid-column:1 / -1; margin-top:6px; }
+.item.cmp .acts:empty { display:none; }
+.item .t em.skl { display:inline-block; margin-left:6px; font-style:normal; font-size:11px; color:var(--mut); border:1px solid var(--line); border-radius:4px; padding:0 5px; vertical-align:1px; }
+html.pc .item.cmp .seg.yn button { width:44px; }
+/* ================ točke kot tabela v PDF: Točka · Postavka · U · N (kljukice za prst) */
+.grp { display:flex; align-items:flex-end; gap:8px; padding:16px 12px 6px 16px !important; border-top:0 !important; border-bottom:1.5px solid var(--ink); background:transparent !important; }
+.grp .gh { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
+.grp .gh b { font-size:13px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; }
+.grp .gcnt { font-size:12px; color:var(--mut); } .grp .gcnt.full { color:var(--ok); } .grp .gnok { color:var(--red); font-weight:600; }
+.grp .gall { border:0; background:none; color:var(--mut); font:inherit; font-size:12px; text-decoration:underline; padding:0; cursor:pointer; }
+.grp .gcol { display:flex; gap:6px; } .grp .gcol span { width:38px; text-align:center; font-size:11px; font-weight:700; color:var(--mut); }
+.item.cmp { padding:7px 12px 7px 16px; border-bottom:1px solid var(--line); }
+.item.cmp .t { font-size:14px; }
+.item.cmp .seg.yn { gap:6px; }
+.item.cmp .seg.yn button.cb { width:38px; height:38px; border:0; background:none; border-radius:6px; position:relative; color:transparent; }
+.item.cmp .seg.yn button.cb::after { content:''; position:absolute; left:50%; top:50%; width:20px; height:20px; transform:translate(-50%,-50%); border:1.5px solid var(--c8a8a8a, #8a8a8a); border-radius:3px; background:var(--cffffff); }
+.item.cmp .seg.yn button.cb.on::after { border-color:var(--ink); background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 6.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
+.item.cmp .seg.yn button.cb.on.nok::after { border-color:var(--red); background-color:var(--red); }
+.item.cmp .seg.yn button.cb:disabled { opacity:.3; }
+.item.cmp .seg.yn button.cb.on.ok, .item.cmp .seg.yn button.cb.on.nok { background:none; }
+html.pc .item.cmp .seg.yn button.cb { width:44px; }
+html.pc .grp .gcol span { width:44px; }
+/* flat, brez barvnih značk: opravila v točki kot tekst, en poudarek = N */
+.item.cmp { padding:4px 8px 4px 16px; }
+.item.cmp .t { font-size:13.5px; line-height:1.3; }
+.item.cmp .seg.yn button.cb { height:34px; }
+.item.cmp .seg.yn button.cb.on.nok::after { border-color:var(--ink); background-color:var(--ink); }
+.item.cmp .acts { margin:2px 0 4px; gap:4px 10px; }
+.item.cmp .task { border:0 !important; background:none !important; padding:0 !important; font-size:12px; font-weight:600; color:var(--ink) !important; text-decoration:underline; text-underline-offset:2px; }
+.item.cmp .task i { display:none; }
+.item.cmp .chip { border:0; background:none; padding:0; font-size:12px; color:var(--mut); }
+.item.cmp .t em.skl, .item .t em.prv { border:0; padding:0; font-size:11px; color:var(--mut); }
+.item.cmp .t em.skl::before { content:'· '; }
+.grp { padding-top:14px !important; }
+.grp .gnok { color:var(--ink); }
+/* umirjeno: tanek siv okvir, kljukica brez polnila, manjši razmiki */
+.item.cmp { padding:2px 6px 2px 16px; border-bottom-color:var(--line); }
+.item.cmp .t { font-size:13px; color:var(--c444444, #444); }
+.item.cmp .t .ist { color:var(--ca3a29e); font-weight:500; }
+.item.cmp .seg.yn { gap:2px; }
+.item.cmp .seg.yn button.cb { width:36px; height:30px; }
+.item.cmp .seg.yn button.cb::after { width:16px; height:16px; border:1px solid var(--line2, #cfcfcf); border-radius:2px; }
+.item.cmp .seg.yn button.cb.on::after, .item.cmp .seg.yn button.cb.on.nok::after { border-color:var(--c8a8a8a, #8a8a8a); background:var(--cffffff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.5 3.3L15.5 6' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat; }
+.grp { border-bottom:1px solid var(--line2, #cfcfcf) !important; padding:12px 6px 4px 16px !important; }
+.grp .gh b { font-size:12px; font-weight:600; color:var(--c555555, #555); letter-spacing:.04em; }
+.grp .gcol { gap:2px; } .grp .gcol span { width:36px; font-weight:500; color:var(--ca3a29e); }
+html.pc .item.cmp .seg.yn button.cb, html.pc .grp .gcol span { width:40px; }
+.item.cmp .seg.yn { padding:0 !important; } .item.cmp .seg.yn button.cb { height:28px; } .item.cmp { min-height:34px; }
+/* besedi drugo ob drugi: tiho, izbrana je temna in krepka */
+.item.cmp .seg.yn { gap:0; border:1px solid var(--line2, #d6d6d6); border-radius:6px; overflow:hidden; }
+.item.cmp .seg.yn button.cb { width:auto; height:26px; padding:0 9px; font-size:12px; color:var(--ca3a29e); background:none; border-radius:0; }
+.item.cmp .seg.yn button.cb + button.cb { border-left:1px solid var(--line2, #d6d6d6); }
+.item.cmp .seg.yn button.cb::after { content:none; }
+.item.cmp .seg.yn button.cb.on { color:var(--ink); font-weight:600; background:var(--cf2f2f0, #f0f0ee); }
+.item.cmp .seg.yn button.cb:disabled { opacity:.45; }
+html.pc .item.cmp .seg.yn button.cb { width:auto; padding:0 12px; }
+#skom .tnode.f, .phead + .sec .tnode.f { padding-top:9px; padding-bottom:9px; } #skom .tnode.f b, .phead + .sec .tnode.f b { font-size:14px; font-weight:500; }
+/* samo besedilo, brez okvirjev; izbrana beseda temna, druga bleda */
+.item.cmp .seg.yn { border:0; gap:10px; border-radius:0; }
+.item.cmp .seg.yn button.cb { height:26px; padding:0 2px; font-size:11.5px; color:var(--cc9c8c4, #c4c4c0); background:none !important; }
+.item.cmp .seg.yn button.cb + button.cb { border-left:0; }
+.item.cmp .seg.yn button.cb.on { color:var(--ink); font-weight:600; }
+.item.cmp .seg.yn button.cb.on.nok { color:var(--red); }
+html.pc .item.cmp .seg.yn button.cb { padding:0 4px; font-size:12.5px; }
+/* ena barva, mala začetnica, poravnano s prvo vrstico besedila točke */
+.item.cmp { align-items:start; padding-top:5px; padding-bottom:5px; }
+.item.cmp .seg.yn { align-self:start; }
+.item.cmp .seg.yn button.cb { height:auto; line-height:1.3; font-size:13px; text-transform:lowercase; padding:0 2px; }
+.item.cmp .seg.yn button.cb.on, .item.cmp .seg.yn button.cb.on.nok { color:var(--ink); font-weight:600; }
+.item.cmp .seg.yn button.cb:disabled { opacity:1; }
+/* PC: enotna širina vseh zaslonov (1000), tloris širši */
+html.pc main, html.pc .pgtop { max-width:1000px; }
+html.pc main:has(.tlgrid) { max-width:1280px; }
+html.pc .phead { max-width:none; padding-left:16px; }
+html.pc header { padding-left:max(10px, calc(50% - 500px)); padding-right:max(10px, calc(50% - 500px)); }
+html.pc .bar { padding-left:max(16px, calc(50% - 500px)); padding-right:max(16px, calc(50% - 500px)); }
+html.pc .tabs { padding-left:max(16px, calc(50% - 500px)); padding-right:max(16px, calc(50% - 500px)); }
+html.pc .tlbar { max-width:968px; }
+/* brez črnih polj: izbrano = svetlo siva podlaga + krepko besedilo; glavni gumb = obroba */
+.seg button.on, .pgtop .seg button.on { background:var(--cf0efec, #efeeeb); border-color:var(--line2, #d6d6d6); color:var(--ink); font-weight:600; }
+.btn.pri { background:var(--cffffff); color:var(--ink); border:1.5px solid var(--ink); font-weight:600; }
+.btn.pri:hover { background:var(--cf7f7f6, #f6f6f4); }
+.fchip.on { background:var(--cf0efec, #efeeeb); color:var(--ink); border-color:var(--line2, #d6d6d6); }
+html.dark .seg button.on, html.dark .pgtop .seg button.on, html.dark .fchip.on { background:#2a2a2a; color:#eee; }
+html.dark .btn.pri { background:transparent; color:#eee; border-color:#ddd; }
+/* ================ umirjeno povsod */
+.nrow { padding-top:10px; padding-bottom:10px; }
+.nrow .nb b { font-size:14.5px; font-weight:500; }
+.nrow .nb small { font-size:12.5px; }
+.nrow.chk { padding-top:8px; padding-bottom:8px; }
+.nrow.chk .nb b { font-size:14px; }
+.tnode.f b { font-weight:500; }
+.crow { padding-top:9px; padding-bottom:9px; } .crow .nb b { font-weight:500; font-size:14.5px; }
+.crow .cr small { color:var(--mut); font-weight:500; }
+.fz { background:none; border:1px solid var(--line); color:var(--mut); font-weight:500; }
+.fz.z { background:none; border-color:var(--line); color:var(--ok); }
+.pst, .pst.z { background:none; border:1px solid var(--line2, #d6d6d6); color:var(--mut); font-weight:500; }
+.btn { box-shadow:none; }
+.btn:not(.pri) { border-color:var(--line2, #d6d6d6); }
+.lbl { font-weight:500; color:var(--mut); font-size:12.5px; text-transform:none; letter-spacing:0; }
+input[type=text], input[type=date], input[type=search]:not(.srch input), select, textarea { border-color:var(--line2, #d6d6d6); box-shadow:none; }
+.phead .ph1 b { font-weight:600; font-size:16px; }
+.tabs button.on { font-weight:600; }
+header h1 { font-weight:600; }
+.ogrp b, .grp .gh b { font-weight:600; }
+.hint { color:var(--mut); }

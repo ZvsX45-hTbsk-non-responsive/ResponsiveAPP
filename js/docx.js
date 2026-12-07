@@ -48,8 +48,15 @@ function dxDoc() {
   return D;
 }
 
-async function dxPregled(D, r, first) {
-  const P = S.proj, c = coneOf(r), koncni = r.vrsta === 'KONČNI', vrsta = koncni ? 'PRIM – PRIMOPREDAJA' : 'QAC – KVALITATIVNI PREGLED';
+function dxSkom(D, r, title) {
+  const skom = skomNum(r); if (!skom.length) return;
+  D.h(title || 'Splošni komentarji');
+  skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();
+    D.text(k.oz + (it ? '   ' + it.sklop + ' › ' + k.st + ' ' + it.besedilo : ''), { sz: 9.5, b: !op, after: op ? 0 : 120 });
+    if (op) D.text(op, { sz: 10, b: true }); });
+}
+async function dxPregled(D, r, first, zb) {
+  const P = S.proj, c = coneOf(r), koncni = r.vrsta === 'KONČNI', vrsta = (fazaKr(r) + ' – ' + fazaOf(r).ime).toUpperCase();
   D.body.push(D.p(D.run(r.predloga.naziv + ' – ' + vrsta), { style: 'Naslov1', pb: !first }));
   D.table([28, 72], [
     { cells: [D.cell('Projekt', { b: 1 }), D.cell(P.nast.PROJEKT || P.ime)] },
@@ -57,6 +64,7 @@ async function dxPregled(D, r, first) {
     { cells: [D.cell('Datum pregleda', { b: 1 }), D.cell(fmtDate(r.datum))] }]);
   const uvod = fillVars(r).trim();
   if (uvod) D.text(uvod, { sz: 9, after: 160 });
+  if (!zb) dxSkom(D, r);
 
   D.h('Podpisniki – ' + vrsta.toLowerCase());
   const pod = [{ head: 1, cells: [D.cell('Podpisnik', { b: 1 }), D.cell('Ime in priimek', { b: 1 }), D.cell('Podpis', { b: 1 })] }];
@@ -66,13 +74,6 @@ async function dxPregled(D, r, first) {
   }
   D.table([32, 38, 30], pod);
 
-  const skom = skomSorted(r, (P.skom || []).filter(k => k.tip === r.tip));
-  if (skom.length) {
-    D.h('Splošni komentarji');
-    skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();
-      if (it) D.text(it.sklop + ' › ' + k.st + ' ' + it.besedilo, { sz: 9.5, b: !op, after: op ? 0 : 120 });
-      if (op) D.text(op, { sz: 10, b: true }); });
-  }
   if (!koncni) {
     D.h('Točke pregleda');
     const rows = [{ head: 1, cells: ['Točka', 'Postavka', 'Ustrezno', 'Neustrezno', 'Opombe'].map((t, i) => D.cell(t, { b: 1, jc: i === 2 || i === 3 ? 'center' : null })) }];
@@ -129,7 +130,7 @@ async function dxPack(D, footer) {
 /* en pregled */
 async function buildDocx(r) {
   const D = dxDoc(); await dxPregled(D, r, true);
-  return dxPack(D, `${S.proj.ime} · ${r.cona} · ${r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'}`);
+  return dxPack(D, `${S.proj.ime} · ${r.cona} · ${fazaKr(r)}`);
 }
 /* zbirni: naslovnica s kazalom + vsi pregledi */
 async function buildDocxZbirni(list, naslov, info) {
@@ -139,7 +140,8 @@ async function buildDocxZbirni(list, naslov, info) {
   D.h('Kazalo');
   D.table([14, 36, 18, 16, 16], [{ head: 1, cells: ['Cona', 'Naziv', 'Datum', 'Stanje', 'Opravila'].map(t => D.cell(t, { b: 1 })) }]
     .concat(list.map(r => ({ cells: [D.cell(r.cona), D.cell(coneOf(r).naziv || ''), D.cell(r.datum ? fmtDate(r.datum) : ''), D.cell(stanjeTxt(r)), D.cell(String(r.opombe.length))] }))));
-  for (const r of list) { loading(true, `Word ${list.indexOf(r) + 1}/${list.length}: ${r.cona} …`); S.preg = r; await dxPregled(D, r, false); }
+  if (list.length) dxSkom(D, list[0], 'Splošni komentarji – veljajo za vse zapisnike »' + tipNaziv(list[0].tip || S.tip) + '«');
+  for (const r of list) { loading(true, `Word ${list.indexOf(r) + 1}/${list.length}: ${r.cona} …`); S.preg = r; await dxPregled(D, r, false, true); }
   return dxPack(D, `${S.proj.ime} · zbirni zapisnik`);
 }
 

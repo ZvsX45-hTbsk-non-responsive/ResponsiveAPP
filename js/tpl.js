@@ -20,6 +20,7 @@ function renderTpl() {
   const val = v => v ? esc(v) : '<span class="nv">ni vpisano</span>';
   render(head(`<button onclick="tplBack()">Prekliči</button>`, T.isNew ? 'Nova predloga' : 'Uredi predlogo', `<button class="r" onclick="saveTpl()">Shrani</button>`) + `
   <main>
+    ${T.isNew ? '' : `<div class="sec">${nrow({ ico: 'note', title: 'Splošni komentarji', sub: 'veljajo za vse sezname te predloge', right: (S.proj.skom || []).filter(k => k.tip === T.tip).length || '', on: `tplSkom()` })}</div>`}
     <div class="sec tree">
       ${shead('list', 'Podatki predloge')}
       ${nrow({ title: val(T.naziv), sub: 'Naziv', on: "tplField('naziv')", cls: 'kv' })}
@@ -316,3 +317,5 @@ async function shareFiles(list, msg) {
 }
 const shareFile = (blob, name, msg) => shareFiles([{ blob, name }], msg);
 setTimeout(claudeDownloads, 0);
+
+async function tplSkom() { if (await sure('Zapustim urejanje predloge brez shranjevanja?', 'Naprej')) renderSkomTpl(T.tip); }

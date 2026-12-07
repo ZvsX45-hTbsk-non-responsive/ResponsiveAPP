@@ -1,6 +1,11 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '5.23.0';
+const APP_VERSION = '6.3.0';
+/* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
+const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
+const isPC = () => PCQ.matches;
+document.documentElement.classList.toggle('pc', PCQ.matches);
+PCQ.addEventListener && PCQ.addEventListener('change', e => { document.documentElement.classList.toggle('pc', e.matches); if (S && S.proj && S.tab === 'pregledi') renderPg(); });
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
@@ -12,6 +17,16 @@ const nowStr = () => { const d = new Date(); return today() + ' ' + String(d.get
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const clone = o => JSON.parse(JSON.stringify(o));
 const isNok = o => /^(ni ustrezno|neustrezno)/i.test(String(o || ''));
+/* faze: poljubno zaporedje (npr. QAC → Ponovni → PRIM). vrsta faze: PRVI = ocenjevanje točk, KONČNI = preverjanje opravil */
+function fazeP(P) {
+  P = P || S.proj;
+  if (!P.faze || !P.faze.length) P.faze = [{ id: 'QAC', ime: 'Kvalitativni pregled', kr: 'QAC', vrsta: 'PRVI' }, { id: 'PRIM', ime: 'Primopredaja', kr: 'PRIM', vrsta: 'KONČNI' }];
+  return P.faze;
+}
+const fazaId = r => r.faza || (r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC');
+function fazaOf(r) { return fazeP().find(f => f.id === fazaId(r)) || { id: fazaId(r), ime: fazaId(r), kr: fazaId(r), vrsta: r.vrsta }; }
+const fazaKr = r => fazaOf(r).kr;
+const fazaIx = r => { const i = fazeP().findIndex(f => f.id === fazaId(r)); return i < 0 ? 99 : i; };
 const VRSTA = v => v === 'KONČNI' ? 'PRIM – primopredaja' : 'QAC – kvalitativni pregled';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -172,7 +187,7 @@ async function openProject(id, tab) {
   if (!S.proj) return renderHome();
   localStorage.setItem('qi_last', id);
   snapProj(S.proj);
-  if (tab) S.tab = tab;
+  S.tab = tab || 'pregledi';
   if (!S.tip || !S.proj.tipi.some(t => t.tip === S.tip)) S.tip = (S.proj.tipi[0] || {}).tip;
   renderProj();
 }
@@ -191,7 +206,7 @@ function setTheme(t) { CFG.theme = t; saveCfg(); applyTheme(); document.querySel
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 
 function renderSettings() {
-  render(head(`<button onclick="${S.proj ? 'renderProj()' : 'renderHome()'}">Nazaj</button>`, 'Nastavitve') + `
+  render(head(`<button onclick="${S.proj ? 'renderProjSet()' : 'renderHome()'}">Nazaj</button>`, 'Nastavitve') + `
   <main>
     <div class="sec">
       <div class="lbl">Tvoje ime</div>
@@ -272,6 +287,8 @@ function skomSorted(r, L) {
   const ix = st => { const i = r.predloga.postavke.findIndex(p => p.st === st); return i < 0 ? -1 : i; };
   return L.slice().sort((a, b) => ix(a.st) - ix(b.st));
 }
+/* splošni komentarji pregleda, oštevilčeni S1, S2 …  */
+function skomNum(r) { return skomSorted(r, (S.proj.skom || []).filter(k => k.tip === r.tip)).map((k, i) => Object.assign({ oz: 'S' + (i + 1) }, k)); }
 /* izbira predloge za cono: vrednost je tip predloge (ena predloga = ena skupina con) */
 function predlogaChoices(cur) {
   const P = S.proj, L = P.predloge.map(t => ({ v: t.tip, t: tipNaziv(t.tip) })).filter((x, i, a) => a.findIndex(y => y.v === x.v) === i);

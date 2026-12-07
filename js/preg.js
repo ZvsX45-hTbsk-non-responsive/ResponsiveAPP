@@ -7,6 +7,7 @@ const coneOf = r => S.proj.cone.find(c => c.ime === r.cona) || { ime: r.cona, na
 async function openPreg(id) {
   S.preg = await DB.get('preg', id);
   if (!S.preg) return pregBack();
+  S.conaPrs = (await pregledi(S.preg.proj)).filter(x => x.cona === S.preg.cona).sort((a, b) => fazaIx(a) - fazaIx(b) || (a.created < b.created ? -1 : 1));
   snapPreg(S.preg);
   if (!S.histSeeded) { S.histSeeded = true; for (const x of (await pregledi(S.preg.proj)).reverse()) { const t = x.predloga.id; for (const k in (x.prisotni || {})) if (!histGet()[hk(t, 'pris', k)]) histAdd(hk(t, 'pris', k), x.prisotni[k]); for (const n of x.opombe) if (n.opis && n.st) histAdd(hk(t, 'opis', n.st), n.opis); } }
   if (!S.preg.datum && S.preg.stanje !== 'Zaključeno') { S.preg.datum = today(); await savePreg(true); }
@@ -68,21 +69,20 @@ const opts = () => ['Ustrezno', 'Neustrezno'];
 
 function itemHtml(it, i) {
   const r = R(), a = r.odg[it.st] || {}, nap = r.opombe.filter(n => n.st === it.st);
-  const req = it.obvezno !== 'NE';
-  const more = !closed() && (isNok(a.o) || S.itOpen === i);
-  return `<div class="item" id="it-${i}">
-    <div class="t ${req ? 'req' : ''}" onclick="itToggle(${i})"><span>${esc(it.st)} ${esc(it.besedilo)}${S.prviOdg && (S.prviOdg[it.st] || {}).o ? `<em class="prv ${isNok(S.prviOdg[it.st].o) ? 'nok' : ''}">QAC: ${esc(S.prviOdg[it.st].o)}</em>` : ''}</span></div>
-    <div class="seg">${opts().map(o => {
-      const on = a.o === o;
-      const lock = skomLocked(r, it.st);
-      return `<button class="${on ? 'on ' + (isNok(o) ? 'nok' : 'ok') : ''}" ${closed() || (lock && !isNok(o)) ? 'disabled' : ''} onclick="setAns(${i},'${o}')">${o}</button>`;
-    }).join('')}</div>${skomLocked(r, it.st) ? '<div class="idate">🔒 splošni komentar – velja za vse preglede</div>' : ''}
-    <div class="acts">
-      ${nap.map(taskChip).join('')}
-      ${more ? `<span class="chip" onclick="newNap('${esc(it.st)}')">+ opomba</span>` : ''}
-      ${a.k ? `<span class="chip" onclick="${closed() ? '' : `editKom(${i})`}">✎ ${esc(a.k.slice(0, 40))}</span>` : (more ? `<span class="chip" onclick="editKom(${i})">+ komentar</span>` : '')}
-      ${a.o && (r.ts || {})['o.' + it.st] ? `<span class="idate">${addDays(new Date((r.ts || {})['o.' + it.st]), 0).split('-').reverse().map(Number).join('. ')}</span>` : ''}
-    </div></div>`;
+  const req = it.obvezno !== 'NE', lock = skomLocked(r, it.st);
+  const more = !closed() && S.itOpen === i;
+  const dt = a.o && (r.ts || {})['o.' + it.st] ? addDays(new Date(r.ts['o.' + it.st]), 0).split('-').reverse().map(Number).join('. ') : '';
+  const acts = [nap.map(taskChip).join(''),
+    more ? `<span class="chip" onclick="newNap('${esc(it.st)}')">+ opomba</span>` : '',
+    a.k ? `<span class="chip" onclick="${closed() ? '' : `editKom(${i})`}">✎ ${esc(a.k.slice(0, 40))}</span>` : (more ? `<span class="chip" onclick="editKom(${i})">+ komentar</span>` : '')].join('');
+  /* kompaktno: besedilo levo, dva majhna gumba ✓ / ✗ desno */
+  return `<div class="item cmp" id="it-${i}">
+    <div class="t ${req ? 'req' : ''}" onclick="itToggle(${i})"><span><b class="ist">${esc(it.st)}</b> ${esc(it.besedilo)}${S.prviOdg && (S.prviOdg[it.st] || {}).o ? `<em class="prv ${isNok(S.prviOdg[it.st].o) ? 'nok' : ''}">QAC: ${esc(S.prviOdg[it.st].o)}</em>` : ''}${lock ? '<em class="skl">splošni komentar</em>' : ''}</span></div>
+    <div class="seg yn">${opts().map(o => {
+      const on = a.o === o, nok = isNok(o);
+      return `<button class="cb${on ? ' on ' + (nok ? 'nok' : 'ok') : ''}" aria-label="${o}" title="${o}" ${closed() || (lock && !nok) ? 'disabled' : ''} onclick="setAns(${i},'${o}')">${o}</button>`;
+    }).join('')}</div>
+    ${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
 }
 
 /* tap na besedilo točke pokaže »+ opomba / + komentar« */
@@ -101,22 +101,22 @@ function renderPreg() {
     items += itemHtml(it, i);
   });
   const done = r.predloga.postavke.filter(it => (r.odg[it.st] || {}).o).length;
-  render(head(`<button onclick="leavePreg()">Nazaj</button>`, r.cona + ' · ' + (r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC'), `<button class="r" onclick="pregMenu()">Več</button>`) + `
+  const fz = (S.conaPrs || []).filter(x => x.cona === r.cona);
+  const ftabs = `<div class="tabs ftabs">${fz.map(x => `<button class="${x.id === r.id ? 'on' : ''}" onclick="${x.id === r.id ? '' : `savePreg(true).then(()=>openPreg('${esc(x.id)}'))`}"><i class="fdot${x.stanje === 'Zaključeno' ? ' z' : ''}"></i>${esc(fazaKr(x))}</button>`).join('')}<button onclick="savePreg(true).then(()=>tlNovSez('${esc(r.cona)}'))" aria-label="Nova faza">+ faza</button></div>`;
+  render(head(`<button onclick="leavePreg()">Nazaj</button>`, r.cona + (c.naziv ? '' : ''), `<button class="r" onclick="pregMenu()">Več</button>`) + ftabs + `
   <main>
-    <div class="sec">
-      <div class="row"><span class="k">Stanje</span><span class="v"><span class="dot ${esc(r.stanje)}"></span>${esc(r.stanje)} · ${r.vrsta === 'KONČNI' ? r.opombe.filter(n => n.stanje === 'Odpravljeno').length + '/' + r.opombe.length + ' opravil odpravljenih' : done + '/' + r.predloga.postavke.length + ' točk'}</span></div>
-      <div class="row"><span class="k">Cona</span><span class="v"><b>${esc(r.cona)}</b>${c.naziv ? '<br><small style="color:var(--mut)">' + esc(c.naziv) + '</small>' : ''}</span></div>
-      <div class="row"><span class="k">Predloga</span><span class="v">${esc(r.predloga.naziv)} <small style="color:var(--mut)">v${r.predloga.verzija}</small></span></div>
+    <div class="phead">
+      <div class="ph1"><b>${esc(c.naziv || r.cona)}</b><span class="pst ${r.stanje === 'Zaključeno' ? 'z' : ''}">${esc(stanjeTxt(r))}</span></div>
+      <div class="ph2">${esc(fazaOf(r).ime)} · ${esc(tipNaziv(r.tip))}</div>
     </div>
     <div class="sec">
-      <div class="hint" id="uvod">${esc(fillVars(r))}</div>
-      <div>
-        <div>${shead('cal', 'Datum pregleda')}
-        <div class="pad"><input type="date" ${ro} value="${esc(r.datum)}" onchange="R().datum=this.value;savePreg();$('#uvod').textContent=fillVars(R())"></div></div>
-      </div>
+      <div class="tnode f" onclick="S.pdOpen=!S.pdOpen;renderPregKeep()"><span class="tw">${S.pdOpen ? '⌄' : '›'}</span>${ICO.cal}<b>Podatki zapisnika</b></div>
+      ${S.pdOpen ? `<div class="pad"><label class="lbl" style="padding:0 0 4px">Datum pregleda</label><input type="date" ${ro} value="${esc(r.datum)}" onchange="R().datum=this.value;savePreg();$('#uvod').textContent=fillVars(R())"></div>
+      <div class="hint" id="uvod" style="padding:4px 16px 12px;white-space:pre-line">${esc(fillVars(r))}</div>
+      <div class="hint" style="padding:0 16px 12px">Predloga: ${esc(r.predloga.naziv)} v${r.predloga.verzija}</div>` : `<div id="uvod" hidden></div>`}
     </div>
     <div class="sec" id="skom">${skomHtml()}</div>
-    ${r.vrsta === 'KONČNI' ? `<div class="sec" id="kopr">${koncniHtml()}</div>` : `<div class="sec" id="psum">${sumHtml()}</div>
+    ${r.vrsta === 'KONČNI' ? `<div class="sec" id="kopr">${koncniHtml()}</div>` : `<div id="psum" hidden></div>
     <div class="sec">${items}</div>`}
     <div class="sec">
       ${shead('note', 'Splošne ugotovitve')}
@@ -135,38 +135,42 @@ function renderPreg() {
   </main>
   <div class="bar">${closed()
     ? `<button class="btn" onclick="reopenPreg()">Odpri</button><button class="btn pri" onclick="izvoziSeznam()">Izvozi seznam</button>`
-    : `<button class="btn pri" onclick="finishPreg()">✓ Zaključi</button>`}</div>`);
+    : `${r.vrsta === 'KONČNI' ? '' : '<button class="btn" onclick="newQacTask()">+ Opravilo</button>'}<button class="btn pri" onclick="finishPreg()">Zaključi</button>`}</div>`);
 }
 /* ================================================================ splošni komentarji
    Shranjeni v projektu, veljajo za vse preglede istega tipa (npr. vsa stanovanja), tudi zaključene. Brez lokacije. */
 function skomList(r) { return skomSorted(r, (S.proj.skom || []).filter(k => k.tip === r.tip)); }
 function skomHtml() {
-  const r = R(), L = skomList(r);
-  if (!L.length) return `<div class="kline" onclick="addSkom()">+ splošni komentar <span>velja za vse »${esc(tipNaziv(r.tip))}«</span></div>`;
-  return `${shead('note', 'Splošni komentarji', '', `<button class="btn mini" style="margin-left:auto" onclick="addSkom()">+ dodaj</button>`)}<div class="hint" style="padding:0 16px 6px 50px">veljajo za vse preglede »${esc(tipNaziv(r.tip))}«</div>
-    ${L.map(k => swipe(`<div class="skom" onclick="editSkom('${esc(k.id)}')"><div class="ksk">${esc(stSklop(r, k.st))}</div><div>${esc(stLabel(k.st))} ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo"><b>${esc(k.opis)}</b></div></div>`, [['Uredi', `addSkom('${esc(k.id)}')`], ['Izbriši', `delSkom('${esc(k.id)}')`, 'del']])).join('')}`;
+  const r = R(), L = skomNum(r);
+  if (!L.length) return '';
+  /* zložena vrstica; komentarji se urejajo v predlogi (Nastavitve → Predloge) */
+  return `<div class="tnode f" onclick="S.skOpen=!S.skOpen;$('#skom').innerHTML=skomHtml()"><span class="tw">${S.skOpen ? '⌄' : '›'}</span>${ICO.note}<b>Splošni komentarji</b><span class="tc">${L.length}</span></div>
+    ${S.skOpen ? L.map(k => `<div class="skom ro"><div class="ksk"><b>${k.oz}</b> · ${esc(stSklop(r, k.st))}</div><div>${esc(stLabel(k.st))} ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo"><b>${esc(k.opis)}</b></div></div>`).join('')
+      + `<div class="hint" style="padding:8px 16px 10px">Veljajo za vse »${esc(tipNaziv(r.tip))}« · urejaš jih v Nastavitve → Predloge.</div>` : ''}`;
 }
-async function addSkom(id) {
-  const r = R(), P = S.proj, k = id ? (P.skom || []).find(x => x.id === id) : null;
-  const f = await dialog(k ? 'Uredi splošni komentar' : 'Nov splošni komentar – velja za vse preglede »' + tipNaziv(r.tip) + '«', { fields: [
+/* urejanje splošnih komentarjev predloge (Nastavitve → Predloge) */
+const skomR = tip => ({ tip, predloga: S.proj.predloge.find(t => t.tip === tip) || { postavke: [] } });
+async function renderSkomTpl(tip) {
+  const r = skomR(tip), L = skomNum(r);
+  render(head(`<button onclick="renderProj('predloge')">Nazaj</button>`, 'Splošni komentarji', '') + `<main>
+    <div class="hint" style="padding:12px 16px 4px">Veljajo za vse sezname »${esc(tipNaziv(tip))}«. Točka se v ocenjevanju samodejno označi kot Neustrezno. V PDF so na začetku.</div>
+    <div class="sec">${L.map(k => swipe(`<div class="skom" onclick="addSkom('${esc(k.id)}','${esc(tip)}')"><div class="ksk"><b>${k.oz}</b> · ${esc(stSklop(r, k.st))}</div><div>${esc(stLabel(k.st))} ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo"><b>${esc(k.opis)}</b></div></div>`, [['Izbriši', `delSkom('${esc(k.id)}','${esc(tip)}')`, 'del']])).join('') || '<div class="empty">Ni splošnih komentarjev.</div>'}</div>
+  </main><div class="bar"><button class="btn pri" onclick="addSkom(null,'${esc(tip)}')">+ Splošni komentar</button></div>`);
+}
+async function addSkom(id, tip) {
+  const r = skomR(tip), P = S.proj, k = id ? (P.skom || []).find(x => x.id === id) : null;
+  const f = await dialog(k ? 'Uredi splošni komentar' : 'Nov splošni komentar – velja za vse »' + tipNaziv(tip) + '«', { fields: [
     { key: 'st', label: 'Sklop in točka', choices: stChoices(r, 'Splošno (celoten seznam)'), value: k ? k.st : SPL },
-    { key: 'opis', label: 'Komentar', value: k ? k.opis : '', ph: 'npr. v vseh stanovanjih manjkajo odbojniki vrat' }], ok: 'Shrani' });
+    { key: 'opis', label: 'Komentar', value: k ? k.opis : '', ph: 'npr. v vseh stanovanjih manjkajo odbojniki vrat', multi: true }], ok: 'Shrani' });
   if (!f || !f.opis.trim()) return;
   P.skom = P.skom || [];
   if (k) Object.assign(k, { st: f.st, opis: f.opis.trim() });
-  else P.skom.push({ id: 'k_' + uid(), tip: r.tip, st: f.st, opis: f.opis.trim(), datum: today(), avtor: CFG.user });
-  await saveProj(P); $('#skom').innerHTML = skomHtml(); skomApplyAll();
+  else P.skom.push({ id: 'k_' + uid(), tip, st: f.st, opis: f.opis.trim(), datum: today(), avtor: CFG.user });
+  await saveProj(P); await skomApplyProject(P); renderSkomTpl(tip);
 }
-async function delSkom(id) {
-  if (!await sure('Izbrišem splošni komentar?\n\nIzgine iz vseh pregledov tega tipa.', 'Izbriši', true)) return;
-  S.proj.skom = S.proj.skom.filter(x => x.id !== id); await saveProj(S.proj); $('#skom').innerHTML = skomHtml(); skomApplyAll();
-}
-async function editSkom(id) {
-  const a = await choose('Splošni komentar', ['Uredi', 'Izbriši']);
-  if (a === 0) return addSkom(id);
-  if (a === 1 && await sure('Izbrišem splošni komentar? Izgine iz vseh pregledov tega tipa.', 'Izbriši')) {
-    S.proj.skom = S.proj.skom.filter(x => x.id !== id); await saveProj(S.proj); $('#skom').innerHTML = skomHtml();
-  }
+async function delSkom(id, tip) {
+  if (!await sure('Izbrišem splošni komentar?\n\nIzgine iz vseh seznamov te predloge.', 'Izbriši', true)) return;
+  S.proj.skom = S.proj.skom.filter(x => x.id !== id); await saveProj(S.proj); await skomApplyProject(S.proj); renderSkomTpl(tip);
 }
 
 /* ================================================================ končni pregled (primopredaja): samo opravila */
@@ -230,7 +234,8 @@ function grpHead(sk) {
   const r = R(), its = r.predloga.postavke.filter(p => p.sklop === sk);
   const done = its.filter(p => (r.odg[p.st] || {}).o).length, nok = its.filter(p => isNok((r.odg[p.st] || {}).o)).length;
   const k = r.predloga.postavke.findIndex(p => p.sklop === sk);
-  return `${ICO.folder}<b>${esc(sk)}</b>${done < its.length && !closed() ? `<button class="gall" onclick="markRest(${k})">✓ ostale</button>` : ''}<span class="gcnt ${done === its.length ? 'full' : ''}">${done}/${its.length}</span>${nok ? `<span class="gnok">${nok} ✗</span>` : ''}`;
+  /* kot v PDF: ime sklopa, desno glavi stolpcev U (ustrezno) in N (neustrezno) */
+  return `<div class="gh"><b>${esc(sk)}</b>${done < its.length && !closed() ? `<button class="gall" onclick="markRest(${k})">ostale ustrezno</button>` : ''}</div>`;
 }
 function refreshGrp(sk) { $$('.grp').forEach(g => { if (g.dataset.sk === sk) g.innerHTML = grpHead(sk); }); const s = $('#psum'); if (s) s.innerHTML = sumHtml(); }
 /* grafični povzetek pregleda */
@@ -434,10 +439,20 @@ function carryFromPrvi(r, prvi) {
   /* oznake prenesenih opomb ohranijo številko iz prvega, nove dobijo naslednjo prosto */
   return add;
 }
+/* prevzem neodpravljenih opravil iz poljubne prejšnje faze (oznaka, lokacija, foto ostanejo) */
+function carryOpen(r, prej) {
+  for (const n of prej.opombe) {
+    if (n.stanje === 'Odpravljeno') continue;
+    const id = 'n_k_' + n.id; if (r.opombe.some(x => x.id === id)) continue;
+    r.opombe.push(Object.assign(clone(n), { id, izvor: n.id, izvorStanje: n.stanje || 'Odprto', stanje: r.vrsta === 'KONČNI' ? '' : 'Odprto' }));
+  }
+}
 async function syncKoncni(r) {
   if (r.vrsta !== 'KONČNI' || r.stanje === 'Zaključeno') return 0;
   const all = await pregledi(r.proj);
-  const prvi = all.find(x => x.id === r.izvor) || all.filter(x => x.cona === r.cona && x.vrsta === 'PRVI').sort((a, b) => a.created < b.created ? 1 : -1)[0];
+  const src = r.izvor && all.find(x => x.id === r.izvor);
+  if (src && src.vrsta !== 'PRVI') return 0;   /* prevzeto iz preverjanja: brez sprotnega dopolnjevanja */
+  const prvi = src || all.filter(x => x.cona === r.cona && x.vrsta === 'PRVI').sort((a, b) => a.created < b.created ? 1 : -1)[0];
   if (!prvi) return 0;
   r.izvor = prvi.id;
   S.prviOdg = prvi.odg;
@@ -445,7 +460,7 @@ async function syncKoncni(r) {
 }
 
 /* ================================================================ opomba */
-const oznPref = r => r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC';
+const oznPref = r => fazaKr(r);
 function nextOznaka(r) {
   r = r || R(); const pf = oznPref(r);
   const max = r.opombe.reduce((m, n) => { const x = new RegExp('^' + pf + '(\\d+)$').exec(n.oznaka || ''); return x ? Math.max(m, +x[1]) : m; }, 0);
@@ -555,15 +570,19 @@ async function delNap() {
 }
 
 /* ---------------- fotografije */
+/* vse fotografije so kvadrat (izrez na sredini, največ 1600 px) – predvidljiva oblika v aplikaciji in PDF */
+function sqCrop(src, w, h) {
+  const s = Math.min(w, h), o = Math.min(1600, s), c = document.createElement('canvas');
+  c.width = c.height = o;
+  c.getContext('2d').drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, o, o);
+  return c;
+}
 function readPhoto(file) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const max = 1800, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const c = sqCrop(img, img.naturalWidth, img.naturalHeight);
       URL.revokeObjectURL(url); res(c);
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Fotografije ni mogoče prebrati.')); };
@@ -604,7 +623,7 @@ function camShot() {
     try { stream = await camStart(); } catch (e) { toast('Kamera ni dostopna: ' + errMsg(e), 5000); return resolve(undefined); }
     const ov = $('#ov');
     ov.innerHTML = `<div class="top"><button id="camX">Zavrzi</button><span>${S.nap ? S.nap.foto.length + ' foto' : ''}</span><button id="camOk"><b>Uporabi</b></button></div>
-      <div class="cv"><video id="camV" playsinline autoplay muted style="max-width:100%;max-height:100%"></video></div>
+      <div class="cv"><video id="camV" playsinline autoplay muted style="width:min(100%,100vh - 220px);aspect-ratio:1;object-fit:cover"></video></div>
       <div class="camstrip" id="camStrip"></div>
       <div class="shut"><button id="camS" aria-label="Fotografiraj"></button><span class="camn"></span></div>`;
     ov.style.display = 'flex';
@@ -618,10 +637,7 @@ function camShot() {
     $('#camOk').onclick = () => { closeOv(); resolve(null); };
     $('#camS').onclick = () => {
       const w = v.videoWidth, h = v.videoHeight; if (!w) return;
-      const sc = Math.min(1, 1800 / Math.max(w, h)), c = document.createElement('canvas');
-      c.width = Math.round(w * sc); c.height = Math.round(h * sc);
-      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-      resolve(c);
+      resolve(sqCrop(v, w, h));
     };
   });
 }
