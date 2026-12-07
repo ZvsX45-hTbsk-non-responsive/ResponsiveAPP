@@ -575,7 +575,7 @@ html.pc .bar { max-width:1180px; justify-content:flex-end; background:none; padd
 html.pc .bar .btn { flex:none; min-width:170px; padding:11px 18px; pointer-events:auto; }
 html.pc .srch { max-width:420px; }
 /* cone v dveh stolpcih */
-html.pc main > .sec:has(.crow) { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; border:0; }
+
 html.pc main > .sec:has(.crow) .ogrp { grid-column:1 / -1; padding-top:18px; }
 html.pc .crow:hover, html.pc .orow:hover, html.pc .nrow:hover, html.pc .prow2:hover, html.pc .tlr:hover { background:var(--cf7f7f6, #f6f6f4); }
 /* tloris: risba levo, seznam desno */

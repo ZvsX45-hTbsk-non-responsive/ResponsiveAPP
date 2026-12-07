@@ -28,15 +28,7 @@ async function opravilaCone(P, cona, all) {
       out.push({ n, r, status: status(n), datum: n.datum || r.datum || '' });
     }
   }
-  /* točke, ocenjene kot Neustrezno brez opombe (še niso v končnem) */
-  for (const r of prs.filter(x => x.vrsta === 'PRVI').reverse()) {
-    for (const it of r.predloga.postavke) {
-      const o = r.odg[it.st] || {};
-      if (!isNok(o.o) || r.opombe.some(n => n.st === it.st) || seen.has('odg:' + it.st)) continue;
-      seen.add('odg:' + it.st);
-      out.push({ n: { id: 'odg:' + it.st, st: it.st, opis: o.k || 'Ocenjeno kot neustrezno (brez opombe).', oseba: '', rok: r.rok || '', foto: [] }, r, status: 'Odprto', datum: r.datum || '' });
-    }
-  }
+  /* samo ustvarjena opravila – ocena Neustrezno brez opravila ni opravilo */
   return out.sort((a, b) => OPR_ORDER[a.status] - OPR_ORDER[b.status] ||  a.n.st.localeCompare(b.n.st, 'sl', { numeric: true }));
 }
 
