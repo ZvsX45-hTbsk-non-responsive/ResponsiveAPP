@@ -116,8 +116,9 @@ async function fillThumbs() {
   }
 }
 async function openOpravilo(rid, nid) {
+  const back = { y: window.scrollY };   /* odprto s seznama opravil / tlorisa: po Shrani/Prekliči nazaj tja */
   await openPreg(rid);
-  if (R().opombe.some(n => n.id === nid)) openNap(nid);
+  if (R().opombe.some(n => n.id === nid)) { openNap(nid); S.napBack = back; }
 }
 
 /* ================================================================ izvoz opravil v Excel (za izvajalca) */

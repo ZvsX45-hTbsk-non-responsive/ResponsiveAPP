@@ -487,12 +487,14 @@ function nextOznaka(r) {
   return pf + (max + 1);
 }
 function newNap(st) {
+  S.napBack = null;
   S.nap = { id: '', st, oznaka: nextOznaka(), opis: '', oseba: S.proj.nast.ODGOVORNA_OSEBA || '', rok: R().rok || '', datum: today(), x: '', y: '', foto: [],
     stanje: R().vrsta === 'KONČNI' ? '' : 'Odprto', avtor: CFG.user, created: nowStr() };
   S.napNew = true;
   renderNap();
 }
 function openNap(id) {
+  S.napBack = null;
   S.nap = clone(R().opombe.find(n => n.id === id));
   S.napNew = false;
   renderNap();
@@ -568,9 +570,15 @@ async function refreshThumbs() {
   const srcs = await Promise.all(S.nap.foto.map(f => imgGet(f.a)));
   el.innerHTML = srcs.map((s, i) => s ? `<img src="${s}" onclick="viewPhoto(${i})">` : `<div class="ph">manjka</div>`).join('');
 }
+function napBack() {
+  const b = S.napBack; S.napBack = null; if (!b) return false;
+  Promise.resolve(renderPg()).then(() => window.scrollTo(0, b.y));
+  return true;
+}
 async function cancelNap() {
   if (S.napNew && S.nap.foto.length && !await sure('Opomba ni shranjena. Zavržem jo s fotografijami?', 'Zavrzi', true)) return;
   if (S.obhod) { const e = S.obhod; S.obhod = null; await savePreg(true); return renderStanje(e); }
+  if (napBack()) return;
   renderPregKeep();
 }
 async function saveNap() {
@@ -587,6 +595,7 @@ async function saveNap() {
   await savePreg(true);
   toast('Opomba ' + N.oznaka + ' shranjena na telefonu.');
   if (S.obhod) { const e = S.obhod; S.obhod = null; return renderStanje(e); }   /* obhod: nazaj na tloris */
+  if (napBack()) return;
   renderPreg();
   const i = r.predloga.postavke.findIndex(p => p.st === N.st);
   const el = $('#it-' + i); if (el) el.scrollIntoView({ block: 'center' });
