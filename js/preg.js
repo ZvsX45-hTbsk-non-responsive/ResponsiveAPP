@@ -356,7 +356,7 @@ function zoneOutline() {
   const c = coneOf(R()); if (!c || !c.pts) return '';
   const b = c.box || coneBox(c), bw = b[2] - b[0], bh = b[3] - b[1];
   const pts = c.pts.map(p => ((p[0] - b[0]) / bw * 1000).toFixed(1) + ',' + ((p[1] - b[1]) / bh * 1000).toFixed(1)).join(' ');
-  const bg = S.etSrc ? `<div class="zbg"><img src="${S.etSrc}" draggable="false" style="width:${100 / bw}%;left:${-b[0] / bw * 100}%;top:${-b[1] / bh * 100}%"></div>` : '';
+  const bg = S.etSrc ? `<div class="zbg"><img class="plan-t" data-et="${esc(c.etaza)}" src="${S.etSrc}" draggable="false" style="width:${100 / bw}%;left:${-b[0] / bw * 100}%;top:${-b[1] / bh * 100}%"></div>` : '';
   return bg + `<svg class="zwo" viewBox="0 0 1000 1000" preserveAspectRatio="none"><path fill-rule="evenodd" d="M-1000 -1000H2000V2000H-1000Z M${pts.split(' ').join(' L')} Z"/></svg>`;   /* whiteout okolice */
 }
 function zoneHtml(cur, editable) {
@@ -538,7 +538,7 @@ async function napOverview() {
   const c = coneOf(R()), e = S.proj.etaze.find(x => x.id === c.etaza); if (!e || !c.pts) return;
   const src = await imgGet(e.img); if (!src || !el.isConnected) return;
   const b = c.box || coneBox(c), h = 1000 * e.h / e.w;
-  el.innerHTML = `<img src="${src}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" preserveAspectRatio="none"><polygon class="zdash" points="${c.pts.map(p => (p[0] * 1000).toFixed(1) + ',' + (p[1] * h).toFixed(1)).join(' ')}"/></svg><span>${esc(e.ime)}</span>`;
+  el.innerHTML = `<img class="plan-t" src="${src}"><svg viewBox="0 0 1000 ${h.toFixed(1)}" preserveAspectRatio="none"><polygon class="zdash" points="${c.pts.map(p => (p[0] * 1000).toFixed(1) + ',' + (p[1] * h).toFixed(1)).join(' ')}"/></svg><span>${esc(e.ime)}</span>`;
 }
 /* predlog točke po ključnih besedah: opis ↔ besedilo točk (+ pretekli opisi pri tej točki) */
 const sgNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
@@ -752,9 +752,9 @@ function signPerson(i) {
   if (closed() && !(r.podpisi || {})[who]) return toast('Pregled je zaključen.');
   sigClose();
   const el = document.createElement('div'); el.id = 'sigFs';
-  el.innerHTML = `<div class="sgt"><button class="btn" onclick="sigClose()">✕ Prekliči</button>
+  el.innerHTML = `<div class="sgt"><button class="btn" onclick="sigClear()">Počisti</button>
       <span><b>${esc(who)}</b>${r.prisotni[who] ? ' – ' + esc(r.prisotni[who]) : ''}</span>
-      <button class="btn" onclick="sigClear()">Počisti</button>${(r.podpisi || {})[who] ? '<button class="btn" onclick="sigDel(' + i + ')">Odstrani</button>' : ''}<button class="btn pri" onclick="sigSave(${i})">Shrani podpis</button></div>
+      <button class="btn" onclick="sigClose()">Prekliči</button><button class="btn pri" onclick="sigSave(${i})">Shrani podpis</button></div>
     <div class="sgc"><canvas id="sigC"></canvas><div class="sgl"><span>Podpis</span></div></div>`;
   document.body.appendChild(el); document.body.style.overflow = 'hidden';
   const c = $('#sigC'), g = c.getContext('2d'), K = S.sigK = 3;   /* 3 slikovne točke na točko zaslona */
@@ -814,7 +814,11 @@ function sigClose() {
 }
 function sigClear() { const c = $('#sigC'); if (!c) return; c.getContext('2d').clearRect(0, 0, c.width, c.height); S.sigInk = false; }
 async function sigSave(i) {
-  if (!S.sigInk) return toast('Podpiši se s prstom v belo polje.');
+  if (!S.sigInk) {   /* prazno: obstoječi podpis odstrani (prej gumb Odstrani) */
+    const r = R(), who = S.proj.podpisniki[i];
+    if ((r.podpisi || {})[who]) return sigDel(i);
+    return toast('Podpiši se s prstom v belo polje.');
+  }
   const c = $('#sigC'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
   let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
   for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }

@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.4.18';
+const APP_VERSION = '6.4.19';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -352,3 +352,91 @@ function histAdd(key, val) {
 const hk = (tpl, f, sub) => tpl + '|' + f + '|' + sub;
 function histList(id, key) { return ''; }
 function histChips() { return ''; }   /* predlogi iz zgodovine izklopljeni */
+
+/* ================================================================ tloris brez belega papirja
+   Sliko načrta pretvorimo v prozoren PNG: alfa = temnost piksla (bel papir → povsem prozoren, črte ostanejo).
+   Izračuna se enkrat na sliko (predpomnjeno), slike z razredom .plan-t se zamenjajo samodejno. */
+const PLAN_T = new Map();
+function planTransparent(src) {
+  if (PLAN_T.has(src)) return PLAN_T.get(src);
+  const p = new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const sc = Math.min(1, Math.sqrt(16e6 / (im.naturalWidth * im.naturalHeight)));   /* polna ločljivost, a pod mejo platna v iOS (16,7 Mpx) */
+      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc);
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
+      const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+      for (let i = 0; i < a.length; i += 4) {
+        const l = (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255;
+        let al = (1 - l) * 1.25; al = al < 0.06 ? 0 : al > 1 ? 1 : al;   /* skoraj bel papir → 0 */
+        a[i] = a[i + 1] = a[i + 2] = 0; a[i + 3] = Math.round(al * 255);
+      }
+      g.putImageData(d, 0, 0);
+      c.toBlob(b => b ? res(URL.createObjectURL(b)) : rej(new Error('png')), 'image/png');
+    };
+    im.onerror = rej; im.src = src;
+  });
+  PLAN_T.set(src, p); p.catch(() => PLAN_T.delete(src));
+  return p;
+}
+function planFix(root) {
+  (root || document).querySelectorAll('img.plan-t:not([data-pt])').forEach(img => {
+    const src = img.getAttribute('src'); if (!src) return;
+    img.dataset.pt = '1';
+    planTransparent(src).then(u => { img.src = u; img.classList.add('pt-ok'); }).catch(() => img.classList.add('pt-ok'));
+  });
+}
+new MutationObserver(() => planFix()).observe(document.documentElement, { childList: true, subtree: true });
+
+/* ================================================================ oster tloris iz PDF (kot zemljevidi)
+   Med premikanjem/zoomom je vidna hitra slika; ko se ustavi, iz shranjenega PDF izrišemo le vidni del
+   v ločljivosti zaslona – neprosojno, v barvi ozadja, nad sliko in pod conami/pini. */
+const PDFDOC = new Map();
+async function planPdfDoc(k) {
+  if (!PDFDOC.has(k)) PDFDOC.set(k, (async () => { const u = await imgGet(k); if (!u) return null; const L = await pdfjs(); return L.getDocument({ data: dataUrlBytes(u) }).promise; })());
+  try { return await PDFDOC.get(k); } catch (e) { PDFDOC.delete(k); return null; }
+}
+const bgOf = el => { for (let x = el; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255,255,255)'; };
+function planSharpBind(img) {
+  const sc = img.closest('.zone'); if (!sc || img.dataset.sh) return;
+  const e = (S.proj && S.proj.etaze || []).find(x => x.id === img.dataset.et); if (!e || !e.pdf) return;
+  img.dataset.sh = '1';
+  let t = null, task = null, tok = 0;
+  const go = () => { clearTimeout(t); t = setTimeout(draw, 260); };
+  const draw = async () => {
+    if (!img.isConnected) return;
+    const my = ++tok;
+    const ir = img.getBoundingClientRect(), cr = sc.getBoundingClientRect();
+    const L = Math.max(ir.left, cr.left), T = Math.max(ir.top, cr.top), R = Math.min(ir.right, cr.right), B = Math.min(ir.bottom, cr.bottom);
+    if (R - L < 4 || B - T < 4) return;
+    const x0 = (L - ir.left) / ir.width, y0 = (T - ir.top) / ir.height, x1 = (R - ir.left) / ir.width, y1 = (B - ir.top) / ir.height;
+    let dpr = Math.min(window.devicePixelRatio || 1, 3); const W0 = (R - L) * dpr, H0 = (B - T) * dpr, k = Math.min(1, Math.sqrt(12e6 / (W0 * H0)));
+    const W = Math.round(W0 * k), H = Math.round(H0 * k);
+    const doc = await planPdfDoc(e.pdf.k); if (!doc || my !== tok) return;
+    const page = await doc.getPage(e.pdf.p || 1), v1 = page.getViewport({ scale: 1 });
+    const s = W / ((x1 - x0) * v1.width);
+    const vp = page.getViewport({ scale: s, offsetX: -x0 * v1.width * s, offsetY: -y0 * v1.height * s });
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    try { if (task) task.cancel(); task = page.render({ canvasContext: g, viewport: vp }); await task.promise; } catch (er) { return; }
+    if (my !== tok || !img.isConnected) return;
+    /* papir → barva ozadja, črte → barva črt (kot prozorna slika s prosojnostjo) */
+    const dark = document.documentElement.classList.contains('dark');
+    const bg = (bgOf(sc).match(/\d+/g) || [255, 255, 255]).map(Number), ln = dark ? [255, 255, 255] : [0, 0, 0], op = dark ? 0.5 : 0.6;
+    const d = g.getImageData(0, 0, W, H), a = d.data;
+    for (let i = 0; i < a.length; i += 4) {
+      const l = (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255; let al = (1 - l) * 1.25; al = (al < 0.06 ? 0 : al > 1 ? 1 : al) * op;
+      a[i] = bg[0] + (ln[0] - bg[0]) * al; a[i + 1] = bg[1] + (ln[1] - bg[1]) * al; a[i + 2] = bg[2] + (ln[2] - bg[2]) * al; a[i + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    const par = img.parentNode, pr = par.getBoundingClientRect();
+    c.className = 'psharp';
+    Object.assign(c.style, { left: (L - pr.left) / pr.width * 100 + '%', top: (T - pr.top) / pr.height * 100 + '%', width: (R - L) / pr.width * 100 + '%', height: (B - T) / pr.height * 100 + '%' });
+    par.querySelectorAll('canvas.psharp').forEach(x => x.remove());
+    img.after(c);
+  };
+  sc.addEventListener('scroll', go, { passive: true });
+  new ResizeObserver(go).observe(img);
+  if (img.complete) go(); else img.addEventListener('load', go, { once: true });
+}
+new MutationObserver(() => document.querySelectorAll('img.plan-t[data-et]:not([data-sh])').forEach(planSharpBind)).observe(document.documentElement, { childList: true, subtree: true });

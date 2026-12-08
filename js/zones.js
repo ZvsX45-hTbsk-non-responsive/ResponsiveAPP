@@ -29,7 +29,7 @@ async function importPlan(buf, fileName, mime, quiet, replaceId) {
   try {
     if (/pdf$/i.test(mime || '') || /\.pdf$/i.test(fileName)) {
       const lib = await run(() => pdfjs(), 'Pripravljam PDF …');
-      const doc = await run(async () => lib.getDocument({ data: new Uint8Array(buf) }).promise, 'Berem PDF …');
+      const doc = await run(async () => lib.getDocument({ data: new Uint8Array(buf).slice() }).promise, 'Berem PDF …');
       const names = {};
       try {
         const ol = await doc.getOutline();
@@ -38,6 +38,10 @@ async function importPlan(buf, fileName, mime, quiet, replaceId) {
           if (Array.isArray(d) && d[0]) names[(await doc.getPageIndex(d[0])) + 1] = it.title;
         }
       } catch (e) {}
+      /* izvirni PDF shranimo za ostro izrisovanje pri povečavi */
+      let pdfKey = null;
+      try { let b = ''; const u8 = new Uint8Array(buf); for (let i = 0; i < u8.length; i += 0x8000) b += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+        pdfKey = await imgPut('data:application/pdf;base64,' + btoa(b), 'pdf_' + uid()); } catch (e) { console.warn(e); }
       let pages = [1];
       if (replaceId && doc.numPages > 1) {
         const n = parseInt(await ask(`PDF ima ${doc.numPages} strani. Katera stran je nov tloris (1–${doc.numPages})?`, '1'), 10);
@@ -60,11 +64,11 @@ async function importPlan(buf, fileName, mime, quiet, replaceId) {
           await page.render({ canvasContext: g, viewport: v }).promise;
           return canvasToJpeg(c);
         }, `Pretvarjam ${base}${pages.length > 1 ? ', stran ' + n : ''} …`);
-        if (replaceId) { await replacePlan(replaceId, url); added++; continue; }
+        if (replaceId) { await replacePlan(replaceId, url, pdfKey ? { k: pdfKey, p: n } : null); added++; continue; }
         const def = pages.length > 1 ? (names[n] || `${base} – stran ${n}`) : base;
         const ime = quiet ? def : await ask(`Ime etaže${pages.length > 1 ? ' za stran ' + n : ''} (npr. Pritličje, 1. nadstropje, Streha):`, def);
         if (ime === null) continue;
-        await addEtaza(ime || def, url); added++;
+        await addEtaza(ime || def, url, pdfKey ? { k: pdfKey, p: n } : null); added++;
       }
     } else {
       const url = await run(async () => {
@@ -74,7 +78,7 @@ async function importPlan(buf, fileName, mime, quiet, replaceId) {
         const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
         return canvasToJpeg(c);
       }, 'Pripravljam sliko …');
-      if (replaceId) { await replacePlan(replaceId, url); return 1; }
+      if (replaceId) { await replacePlan(replaceId, url, null); return 1; }
       const ime = quiet ? base : await ask('Ime etaže (npr. Pritličje):', base);
       if (ime === null) return 0;
       await addEtaza(ime || base, url); added++;
@@ -86,13 +90,14 @@ async function importPlan(buf, fileName, mime, quiet, replaceId) {
 /* tlorisi iz mape <projekt>/Tlorisi na Drivu – izbira po imenih */
 
 /* posodobi načrt etaže: nova slika, cone ostanejo na istih mestih (relativno), izrezi se naredijo znova */
-async function replacePlan(id, dataUrl) {
+async function replacePlan(id, dataUrl, pdf) {
   const P = S.proj, e = P.etaze.find(x => x.id === id); if (!e) return;
   const img = await loadImage(dataUrl);
   const r0 = e.w / e.h, r1 = img.naturalWidth / img.naturalHeight;
   await imgPut(dataUrl, e.img || 'plan_' + id);
   if (!e.img) e.img = 'plan_' + id;
   Object.assign(e, { w: img.naturalWidth, h: img.naturalHeight, posodobljen: nowStr(), ver: Date.now() });
+  if (pdf) e.pdf = pdf; else delete e.pdf;
   const cone = P.cone.filter(c => c.etaza === id);
   await run(async () => { for (const c of cone) { loading(true, 'Izrezujem ' + c.ime + ' …'); c.crop = await makeCrop(c); } }, 'Izrezujem cone …');
   await saveProj();
@@ -106,11 +111,11 @@ async function onPlanReplace(input, id) {
   if (await importPlan(await f.arrayBuffer(), f.name, f.type, true, id)) openEtaza(id);
 }
 
-async function addEtaza(ime, dataUrl) {
+async function addEtaza(ime, dataUrl, pdf) {
   const img = await loadImage(dataUrl);
   const id = 'e_' + uid();
   const imgId = await imgPut(dataUrl, 'plan_' + id);
-  S.proj.etaze.push({ id, ime, img: imgId, w: img.naturalWidth, h: img.naturalHeight });
+  S.proj.etaze.push(Object.assign({ id, ime, img: imgId, w: img.naturalWidth, h: img.naturalHeight }, pdf ? { pdf } : {}));
   await saveProj();
 }
 
@@ -141,7 +146,7 @@ function renderEtaza() {
     </div>
     <div class="hint" id="zHint" style="padding:0 16px 6px">${zHint()}</div>
     <div class="pad"><div class="zone ${Z.mode === 'pan' ? '' : 'draw'}" id="zone" style="max-height:66vh"><div class="in" style="width:${S.zoom * 100}%">
-      <img src="${Z.src}" draggable="false">
+      <img class="plan-t" data-et="${esc(e.id)}" src="${Z.src}" draggable="false">
       <svg id="zsvg" viewBox="0 0 ${e.w} ${e.h}" preserveAspectRatio="none"></svg>
     </div></div></div>
     <div class="sec">
