@@ -4,7 +4,7 @@ let PDFJS = null;
 async function pdfjs() {
   if (PDFJS) return PDFJS;
   PDFJS = await import('../lib/pdf.min.mjs');
-  PDFJS.GlobalWorkerOptions.workerSrc = new URL('../lib/pdf.worker.min.mjs', location.href).href;
+  PDFJS.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.mjs', location.href).href;
   return PDFJS;
 }
 function loadImage(src) {
