@@ -57,7 +57,7 @@ async function renderStanje(etazaId) {
     const prs = all.filter(x => x.cona === c.ime).sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1));
     const r = prs[0];   /* PRIM, če obstaja, sicer QAC */
     if (S.tlSt && (r ? stanjeTxt(r) : 'Brez seznama') !== S.tlSt) { info[c.ime] = { r, L: [], open: 0, skip: true }; continue; }
-    const L = (await opravilaCone(P, c.ime, all)).filter(x => tlDatumOk(x.n.datum) && (!S.tlAvt || x.n.avtor === S.tlAvt)), open = L.filter(x => x.status !== 'Odpravljeno').length;
+    const L = (await opravilaCone(P, c.ime, all)).filter(x => (!S.tlFaza || fazaId(x.r) === S.tlFaza) && tlDatumOk(x.n.datum) && (!S.tlAvt || x.n.avtor === S.tlAvt)), open = L.filter(x => x.status !== 'Odpravljeno').length;
     info[c.ime] = { r, L, open, prs };
     if (SEZ) continue;
     const b = c.box || coneBox(c), dim = sel && sel !== c ? ' dim' : '';
@@ -133,7 +133,7 @@ async function tlFilterMenu() {
     { key: 'fz', label: 'Faza', value: S.tlFaza || '', choices: [{ v: '', t: 'Vse' }].concat(fazeP().map(f => ({ v: f.id, t: f.kr + ' – ' + f.ime }))) },
     { key: 'st', label: 'Status seznama', value: S.tlSt || '', choices: [{ v: '', t: 'Vsi' }, { v: 'Odprto', t: 'Odprto' }, { v: 'Zaključeno', t: 'Zaključeno' }, { v: 'Brez seznama', t: 'Brez seznama' }] },
     { key: 'dat', label: 'Datum ugotovitve', value: S.tlDat ? S.tlDat.k : '', choices: Object.keys(DAT).map(k => ({ v: k, t: DAT[k] })) },
-    { key: 'dan', label: 'Dan (pri »Izbran dan«)', type: 'date', value: S.tlDat && S.tlDat.k === 'dan' ? S.tlDat.od : today() },
+    { key: 'dan', label: 'Dan', type: 'date', showIf: { key: 'dat', v: 'dan' }, value: S.tlDat && S.tlDat.k === 'dan' ? S.tlDat.od : today() },
     { key: 'avt', label: 'Avtor opravila', value: S.tlAvt || '', choices: [{ v: '', t: 'Vsi' }].concat(avt.map(a => ({ v: a, t: a }))) }
   ], ok: 'Filtriraj' });
   if (!f) return;

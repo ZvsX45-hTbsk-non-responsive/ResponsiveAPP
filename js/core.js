@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.4.16';
+const APP_VERSION = '6.4.17';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -41,7 +41,7 @@ function dialog(q, opt) {
     const d = $('#dlg');
     let body = '';
     if (opt.choices) body = opt.choices.map((c, i) => `<button class="btn full" style="margin-top:6px" data-i="${i}">${esc(c)}</button>`).join('');
-    else if (opt.fields) body = opt.fields.map((f, i) => `<div class="f"><label>${esc(f.label)}</label>${
+    else if (opt.fields) body = opt.fields.map((f, i) => `<div class="f"${f.showIf ? ` data-sh="${i}"` : ''}><label>${esc(f.label)}</label>${
       f.choices ? `<select data-f="${i}">${f.choices.map(c => `<option value="${esc(c.v)}" ${c.v === f.value ? 'selected' : ''}>${esc(c.t)}</option>`).join('')}</select>`
       : f.multi ? `<textarea data-f="${i}">${esc(f.value || '')}</textarea>`
       : `<input type="${f.type || 'text'}" data-f="${i}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" autocomplete="off">`}</div>`).join('');
@@ -51,6 +51,10 @@ function dialog(q, opt) {
       <button class="btn" id="dlgNo">${esc(opt.cancel || 'Prekliči')}</button>
       ${opt.choices ? '' : `<button class="btn ${opt.danger ? 'dan' : 'pri'}" id="dlgOk">${esc(opt.ok || 'V redu')}</button>`}</div></div>`;
     d.style.display = 'flex';
+    /* polje, vidno le pri izbrani vrednosti drugega polja: showIf { key, v } */
+    if (opt.fields) { const sync = () => opt.fields.forEach((f, i) => { if (!f.showIf) return; const k = opt.fields.findIndex(x => x.key === f.showIf.key);
+        const el = d.querySelector(`[data-sh="${i}"]`), src = d.querySelector(`[data-f="${k}"]`); if (el && src) el.style.display = src.value === f.showIf.v ? '' : 'none'; });
+      d.querySelectorAll('select[data-f]').forEach(x => x.addEventListener('change', sync)); sync(); }
     if (opt.check) { const b = $('#dlgOk'), c = $('#dlgChk'); b.disabled = true; c.onchange = () => { b.disabled = !c.checked; }; }
     const done = v => { d.style.display = 'none'; d.innerHTML = ''; res(v); };
     $('#dlgNo').onclick = () => done(null);
