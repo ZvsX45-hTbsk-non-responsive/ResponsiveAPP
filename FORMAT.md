@@ -84,4 +84,4 @@ Naslovna vrstica v 5. vrstici: **ID | Etaža | Cona | Tip | Opis | Oblika**
 
 ## 5. pregled.json (za razvijalce)
 
-Glavna polja: `cona`, `tip`, `vrsta` (`PRVI` = QAC, `KONČNI` = PRIM), `stanje` (Odprto / Zaključeno; starejši »Ni začeto« in »Začeto« pomenita Odprto), `datum`, `prisotni` {podpisnik: ime}, `odg` {točka: {o: Ustrezno|Neustrezno, k: komentar}}, `opombe` (opravila: `oznaka`, `st` točka, `opis`, `datum`, `x`,`y` + `tocke` [dodatne točke], `foto` [datoteke], `stanje` v PRIM), `splosno`, `ts` (časovni žigi polj za združevanje).
+Glavna polja: `cona`, `tip`, `faza` (id faze projekta), `vrsta` (`PRVI` = faza z ocenjevanjem točk, `KONČNI` = samo preverjanje opravil), `izvor` (id prejšnje faze cone, iz katere so prevzeta opravila – prevzeta opravila imajo `izvor` = id opravila v prejšnji fazi), `stanje` (Odprto / Zaključeno; starejši »Ni začeto« in »Začeto« pomenita Odprto), `datum`, `prisotni` {podpisnik: ime}, `odg` {točka: {o: Ustrezno|Neustrezno, k: komentar}}, `opombe` (opravila: `oznaka`, `st` točka, `opis`, `datum`, `x`,`y` + `tocke` [dodatne točke], `foto` [datoteke], `stanje` v PRIM), `splosno`, `ts` (časovni žigi polj za združevanje).

@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.4.19';
+const APP_VERSION = '6.5.0';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -27,6 +27,11 @@ const fazaId = r => r.faza || (r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC');
 function fazaOf(r) { return fazeP().find(f => f.id === fazaId(r)) || { id: fazaId(r), ime: fazaId(r), kr: fazaId(r), vrsta: r.vrsta }; }
 const fazaKr = r => fazaOf(r).kr;
 const fazaIx = r => { const i = fazeP().findIndex(f => f.id === fazaId(r)); return i < 0 ? 99 : i; };
+/* faze se razlikujejo le po vrstnem redu: vsaka nova faza prevzame odprta opravila iz zadnje faze cone,
+   prejšnja se zaključi in zaklene; vrsta določa samo, ali se v fazi ocenjujejo točke predloge */
+const imaTocke = r => r.vrsta !== 'KONČNI';
+/* ime mape / datoteke pregleda (QAC in PRIM ostaneta »prvi« / »koncni« zaradi starih izvozov) */
+const fazaTok = r => { const k = fazaId(r); if (k === 'QAC') return 'prvi'; if (k === 'PRIM') return 'koncni'; try { return (fazeP().find(f => f.id === k) || {}).kr || k; } catch (e) { return k; } };
 const VRSTA = v => v === 'KONČNI' ? 'PRIM – primopredaja' : 'QAC – kvalitativni pregled';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 

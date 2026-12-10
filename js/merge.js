@@ -84,7 +84,7 @@ async function fetchMissingPhotos(r) {
     if (await imgGet(f.a)) { if (!f.o || !(await imgGet(f.o))) f.o = f.a; continue; }
   }
 }
-const pregFolder = r => `${r.cona} ${r.vrsta === 'KONČNI' ? 'koncni' : 'prvi'}`;
+const pregFolder = r => `${r.cona} ${fazaTok(r)}`;
 
 
 /* pregledi iz uvoženega projekta */
@@ -92,7 +92,7 @@ async function applyRemotePregs(P, list) {
   const all = await pregledi(P.id);
   let nNew = 0, nUpd = 0;
   for (const R0 of list) {
-    const loc = all.filter(x => x.cona === R0.cona && x.vrsta === R0.vrsta).sort((a, b) => a.created < b.created ? 1 : -1)[0];
+    const loc = all.find(x => x.id === R0.id) || all.filter(x => x.cona === R0.cona && fazaId(x) === fazaId(R0)).sort((a, b) => a.created < b.created ? 1 : -1)[0];
     if (!P.cone.some(c => c.ime === R0.cona)) continue;
     loading(true, 'Pregled ' + R0.cona + ' …');
     await putEmbedded(R0);
@@ -117,7 +117,7 @@ async function countRemotePregs(P, list) {
   const all = await pregledi(P.id); let n = 0;
   for (const R0 of list) {
     if (!P.cone.some(c => c.ime === R0.cona)) continue;
-    const loc = all.find(x => x.cona === R0.cona && x.vrsta === R0.vrsta);
+    const loc = all.find(x => x.id === R0.id) || all.find(x => x.cona === R0.cona && fazaId(x) === fazaId(R0));
     if (!loc || mergePreg(loc, R0).n) n++;
   }
   return n;

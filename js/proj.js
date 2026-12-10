@@ -137,7 +137,7 @@ async function renderNovi() {
   <main>
     <div class="lbl">Faza</div>
     <div class="pad"><div class="seg" style="margin:0;flex-wrap:wrap">${FZ.map(f => `<button class="${f.id === S.novFaza ? 'on' : ''}" onclick="S.novFaza='${esc(f.id)}';renderNovi()">${esc(f.kr)}</button>`).join('')}</div>
-    <div class="hint" style="padding:6px 0 0">${esc(F.ime)} · ${F.vrsta === 'KONČNI' ? 'preverjanje opravil – prevzame neodpravljena iz zadnje faze cone' : 'ocenjevanje točk predloge'}</div></div>
+    <div class="hint" style="padding:6px 0 0">${esc(F.ime)} · ${F.vrsta === 'KONČNI' ? 'samo preverjanje opravil' : 'ocenjevanje točk'} · prevzame odprta opravila iz zadnje faze cone, ki se zaključi</div></div>
     ${pred.length > 1 ? `<div class="lbl">Predloga</div><div class="pad"><select onchange="S.novPred=this.value">${pred.map(t => `<option value="${esc(t.id)}" ${t.id === S.novPred ? 'selected' : ''}>${esc(t.naziv)} (v${t.verzija}, ${t.postavke.length} točk)</option>`).join('')}</select></div>` : ''}
     <div class="lbl">Cona</div>
     <div class="sec">${cone.map(c => { const ex = ima(c.ime, F.id);
@@ -158,19 +158,24 @@ async function ustvari() {
   let novi = null;
   for (const cona of sel) {
     const c = P.cone.find(x => x.ime === cona);
-    const F = fazeP(P).find(f => f.id === S.novFaza) || fazeP(P)[0];
-    if (all.some(x => x.cona === cona && fazaId(x) === F.id)) return toast('Ta cona že ima ' + F.kr + '.');
+    const F = fazeP(P).find(f => f.id === S.novFaza) || fazeP(P)[0], fi = fazeP(P).indexOf(F);
+    const prs = all.filter(x => x.cona === cona);
+    if (prs.some(x => fazaId(x) === F.id)) return toast('Ta cona že ima ' + F.kr + '.');
+    const kasn = prs.find(x => fazaIx(x) > fi);
+    if (kasn) return toast(`Cona ${cona} že ima kasnejšo fazo ${fazaKr(kasn)} – ${F.kr} ne more priti za njo.`, 4500);
     const r = {
       id: 'r_' + uid(), proj: P.id, cona, tip: c.tip, vrsta: F.vrsta, faza: F.id, stanje: 'Odprto',
       predloga: { id: tpl.id, naziv: tpl.naziv, verzija: tpl.verzija, uvod: tpl.uvod, postavke: clone(tpl.postavke) },
       datum: today(), rok: '', prisotni: {}, odg: {}, opombe: [], izvor: '', created: nowStr(), avtor: CFG.user, dirty: true, sync: {}, ts: {}
     };
-    /* prevzem iz zadnje faze cone */
-    const prej = all.filter(x => x.cona === cona).sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1))[0];
+    /* prevzem iz zadnje faze cone; ta se zaključi in zaklene (ostane kot zapisnik) */
+    const prej = prs.slice().sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1))[0];
     if (prej) {
-      const n = prej.vrsta === 'PRVI' && F.vrsta === 'KONČNI' ? -1 : prej.opombe.filter(o => o.stanje !== 'Odpravljeno').length;
-      if (n === -1) { r.izvor = prej.id; carryFromPrvi(r, prej); }
-      else if (n && (F.vrsta === 'KONČNI' || await sure(`Prevzamem ${n} neodpravljenih opravil iz ${fazaKr(prej)}?`, 'Prevzemi'))) { r.izvor = prej.id; carryOpen(r, prej); }
+      if (prej.stanje !== 'Zaključeno') {
+        if (!await sure(`${fazaKr(prej)} cone ${cona} se zaključi in zaklene.\n\nOd zdaj urejaš samo v ${F.kr}, ${fazaKr(prej)} ostane kot zapisnik.`, 'Nadaljuj')) return;
+        prej.stanje = 'Zaključeno'; prej.zakljucil = (CFG.user || '') + ', ' + nowStr(); stampPreg(prej); prej.dirty = true; await DB.put('preg', prej.id, prej);
+      }
+      r.izvor = prej.id; carryPrej(r, prej); prefillOdg(r, prs);
       if (prej.prisotni) r.prisotni = clone(prej.prisotni);
     }
     await DB.put('preg', r.id, r); novi = r.id;
@@ -510,11 +515,11 @@ async function openCona(ime) {
 }
 
 /* ================================================================ faze projekta: vrstni red, ime, kratica, vrsta */
-const FVRSTA = { PRVI: 'ocenjevanje točk', 'KONČNI': 'preverjanje opravil' };
+const FVRSTA = { PRVI: 'točke + prevzeta opravila', 'KONČNI': 'samo prevzeta opravila' };
 async function renderFaze() {
   const P = S.proj, F = fazeP(P), all = await pregledi(P.id);
   render(head(`<button onclick="renderProjSet()">Nazaj</button>`, 'Faze', '') + `<main>
-    <div class="hint" style="padding:12px 16px 4px">Vrstni red faz v projektu. Nova faza prevzame neodpravljena opravila iz zadnje faze cone.</div>
+    <div class="hint" style="padding:12px 16px 4px">Faze se razlikujejo le po vrstnem redu. Nova faza prevzame odprta opravila iz zadnje faze cone (oznake ostanejo), ta pa se zaključi in zaklene. Fazo lahko preskočiš.</div>
     <div class="sec">${F.map((f, i) => { const n = all.filter(r => fazaId(r) === f.id).length;
       return nrow({ title: `${i + 1}. ${esc(f.kr)} <span style="font-weight:400;color:var(--mut)">· ${esc(f.ime)}</span>`, sub: FVRSTA[f.vrsta] + (n ? ` · ${n} seznamov` : ''), on: `fazaMenu('${esc(f.id)}')` }); }).join('')}</div>
   </main><div class="bar"><button class="btn pri" onclick="fazaEdit()">+ Nova faza</button></div>`);
@@ -538,7 +543,7 @@ async function fazaEdit(id) {
   const r = await dialog(f ? 'Uredi fazo' : 'Nova faza', { fields: [
     { key: 'ime', label: 'Ime (npr. Ponovni pregled)', value: f ? f.ime : '' },
     { key: 'kr', label: 'Kratica – tudi predpona oznak opravil (npr. PON)', value: f ? f.kr : '' },
-    { key: 'vrsta', label: 'Vrsta', value: f ? f.vrsta : 'KONČNI', choices: [{ v: 'PRVI', t: 'Ocenjevanje točk (kot QAC)' }, { v: 'KONČNI', t: 'Preverjanje opravil (kot PRIM)' }] }
+    { key: 'vrsta', label: 'Ocenjevanje točk predloge', value: f ? f.vrsta : 'KONČNI', choices: [{ v: 'PRVI', t: 'Da – točke in prevzeta opravila (kot QAC)' }, { v: 'KONČNI', t: 'Ne – samo prevzeta opravila (kot PRIM)' }] }
   ], ok: 'Shrani' });
   if (!r || !r.ime.trim()) return;
   const kr = (r.kr || r.ime).trim().toUpperCase().replace(/[^A-ZČŠŽ0-9]/g, '').slice(0, 6) || 'F' + (F.length + 1);

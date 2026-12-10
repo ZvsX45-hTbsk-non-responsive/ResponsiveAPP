@@ -270,7 +270,7 @@ async function pdfPages(r, zb) {
     D.y = y0 + hh + 12;
     /* podatki */
     const meta = [['Ugotovljeno', n.datum ? fmtDate(n.datum) : ''], ]
-      .concat(koncni ? [['Stanje', n.stanje || 'ni preverjeno']] : []).filter(m => m[1]);
+      .concat(koncni || n.izvor ? [['Stanje', n.stanje || 'ni preverjeno']] : []).filter(m => m[1]);
     if (meta.length) {
       const fs = D.font(8.5); let x = PG.M + 24;
       D.need(fs * 1.5);
@@ -330,7 +330,7 @@ async function pdfFinish(jpegs) {
   }
   return vecPagesToPdf(jpegs);
 }
-const pdfName = r => `${r.cona}_${r.vrsta === 'KONČNI' ? 'koncni' : 'prvi'}_zapisnik.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
+const pdfName = r => `${r.cona}_${fazaTok(r)}_zapisnik.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
 
 /* ---------------- zbirni PDF: več zapisnikov v eni datoteki (s kazalom) */
 async function pdfZbirni() {

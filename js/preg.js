@@ -12,10 +12,14 @@ async function openPreg(id) {
   if (!S.histSeeded) { S.histSeeded = true; for (const x of (await pregledi(S.preg.proj)).reverse()) { const t = x.predloga.id; for (const k in (x.prisotni || {})) if (!histGet()[hk(t, 'pris', k)]) histAdd(hk(t, 'pris', k), x.prisotni[k]); for (const n of x.opombe) if (n.opis && n.st) histAdd(hk(t, 'opis', n.st), n.opis); } }
   if (!S.preg.datum && S.preg.stanje !== 'Zaključeno') { S.preg.datum = today(); await savePreg(true); }
   S.prviOdg = null; S.itOpen = null;
-  if (S.preg.vrsta === 'KONČNI') {
-    const n = await syncKoncni(S.preg);
-    if (!S.prviOdg) { const all = await pregledi(S.preg.proj); const pv = all.find(x => x.id === S.preg.izvor); S.prviOdg = pv ? pv.odg : null; }
-    if (n) { await savePreg(true); setTimeout(() => toast(`Iz QAC prenesenih opravil: ${n}`, 4000), 300); }
+  {
+    const all = await pregledi(S.preg.proj), prs = all.filter(x => x.cona === S.preg.cona);
+    /* stari končni pregledi brez povezave: poveži z zadnjo prejšnjo fazo */
+    if (!S.preg.izvor && !imaTocke(S.preg)) { const p = prs.filter(x => fazaIx(x) < fazaIx(S.preg)).sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1))[0]; if (p) S.preg.izvor = p.id; }
+    const src = S.preg.izvor && all.find(x => x.id === S.preg.izvor);
+    const n = src && S.preg.stanje !== 'Zaključeno' ? carryPrej(S.preg, src) : 0;
+    const v = tockeVir(S.preg, prs); S.prviOdg = v ? v.odg : null; S.prviKr = v ? fazaKr(v) : '';
+    if (n) { await savePreg(true); setTimeout(() => toast(`Iz ${fazaKr(src)} prevzetih opravil: ${n}`, 4000), 300); }
   }
   if (skomApply(S.preg)) { stampPreg(S.preg); S.preg.dirty = true; await DB.put('preg', S.preg.id, S.preg); }
   const c = coneOf(S.preg);
@@ -70,7 +74,7 @@ const opts = () => ['Ustrezno', 'Neustrezno'];
 
 function itemHtml(it, i) {
   const r = R(), a = r.odg[it.st] || {}, nap = r.opombe.filter(n => n.st === it.st);
-  const req = it.obvezno !== 'NE', lock = skomLocked(r, it.st);
+  const req = it.obvezno !== 'NE', lock = skomLocked(r, it.st) || tockaOdprta(r, it.st);
   const more = !closed() && S.itOpen === i;
   const dt = a.o && (r.ts || {})['o.' + it.st] ? addDays(new Date(r.ts['o.' + it.st]), 0).split('-').reverse().map(Number).join('. ') : '';
   const acts = [nap.map(taskChip).join(''),
@@ -78,7 +82,7 @@ function itemHtml(it, i) {
     a.k ? `<span class="chip" onclick="${closed() ? '' : `editKom(${i})`}">✎ ${esc(a.k.slice(0, 40))}</span>` : (more ? `<span class="chip" onclick="editKom(${i})">+ komentar</span>` : '')].join('');
   /* kompaktno: besedilo levo, dva majhna gumba ✓ / ✗ desno */
   return `<div class="item cmp" id="it-${i}">
-    <div class="t ${req ? 'req' : ''}" onclick="itToggle(${i})"><span><b class="ist">${esc(it.st)}</b> ${esc(it.besedilo)}${S.prviOdg && (S.prviOdg[it.st] || {}).o ? `<em class="prv ${isNok(S.prviOdg[it.st].o) ? 'nok' : ''}">QAC: ${esc(S.prviOdg[it.st].o)}</em>` : ''}${lock ? '<em class="skl">splošni komentar</em>' : ''}</span></div>
+    <div class="t ${req ? 'req' : ''}" onclick="itToggle(${i})"><span><b class="ist">${esc(it.st)}</b> ${esc(it.besedilo)}${S.prviOdg && (S.prviOdg[it.st] || {}).o ? `<em class="prv ${isNok(S.prviOdg[it.st].o) ? 'nok' : ''}">${esc(S.prviKr || 'prej')}: ${esc(S.prviOdg[it.st].o)}</em>` : ''}${skomLocked(r, it.st) ? '<em class="skl">splošni komentar</em>' : tockaOdprta(r, it.st) ? '<em class="skl">odprto opravilo</em>' : ''}</span></div>
     <div class="seg yn">${opts().map(o => {
       const on = a.o === o, nok = isNok(o);
       return `<button class="cb${on ? ' on ' + (nok ? 'nok' : 'ok') : ''}" aria-label="${o}" title="${o}" ${closed() || (lock && !nok) ? 'disabled' : ''} onclick="setAns(${i},'${o}')">${o}</button>`;
@@ -117,7 +121,7 @@ function renderPreg() {
       <div class="hint" style="padding:0 16px 12px">Predloga: ${esc(r.predloga.naziv)} v${r.predloga.verzija}</div>` : `<div id="uvod" hidden></div>`}
     </div>
     <div class="sec" id="skom">${skomHtml()}</div>
-    ${r.vrsta === 'KONČNI' ? `<div class="sec" id="kopr">${koncniHtml()}</div>` : `<div id="psum" hidden></div>
+    ${r.vrsta === 'KONČNI' ? `<div class="sec" id="kopr">${koncniHtml()}</div>` : `${r.opombe.some(n => n.izvor) ? `<div class="sec" id="kopr">${koncniHtml()}</div>` : ''}<div id="psum" hidden></div>
     <div class="sec">${items}</div>`}
     <div class="sec">
       ${shead('note', 'Splošne ugotovitve')}
@@ -176,9 +180,9 @@ async function delSkom(id, tip) {
 
 /* ================================================================ končni pregled (primopredaja): samo opravila */
 function koncniHtml() {
-  const r = R(), all = r.opombe.slice().sort((a, b) => oznN(a) - oznN(b));
+  const r = R(), all = r.opombe.filter(n => !imaTocke(r) || n.izvor).sort((a, b) => oznN(a) - oznN(b));
   const odp = all.filter(n => n.stanje === 'Odpravljeno'), show = S.showDone ? all : all.filter(n => n.stanje !== 'Odpravljeno');
-  return `${shead('task', 'Opravila', `${all.length - odp.length} odprtih`, closed() ? '' : '<button class="btn mini pri" style="margin-left:10px" onclick="newKoncniTask()">+ Opravilo</button>')}
+  return `${shead('task', imaTocke(r) ? 'Prevzeta opravila' : 'Opravila', `${all.length - odp.length} odprtih`, closed() || imaTocke(r) ? '' : '<button class="btn mini pri" style="margin-left:10px" onclick="newKoncniTask()">+ Opravilo</button>')}
     ${odp.length ? `<label class="kshow"><input type="checkbox" ${S.showDone ? 'checked' : ''} onchange="S.showDone=this.checked;$('#kopr').innerHTML=koncniHtml()"> pokaži tudi odpravljena (${odp.length})</label>` : ''}
     ${show.length ? show.map(n => {
       const ro = closed() ? 'disabled' : '';
@@ -194,15 +198,17 @@ function koncniHtml() {
           <span class="chip" onclick="openNap('${esc(n.id)}')">Odpri</span>
         </div></div>`
       return ro || n.izvor ? html : swipe(html, [['Izbriši', `delOpr('${esc(r.id)}','${esc(n.id)}')`, 'del']]);
-    }).join('') : `<div class="empty">${all.length ? 'Vsa opravila so odpravljena.' : 'Ni opravil iz QAC.'}</div>`}`;
+    }).join('') : `<div class="empty">${all.length ? 'Vsa opravila so odpravljena.' : 'Ni prevzetih opravil.'}</div>`}`;
 }
 const oznN = n => { const m = /^([A-Z]+)(\d+)$/.exec(n.oznaka || ''); return m ? (m[1] === 'PRIM' ? 1000 : 0) + +m[2] : 0; };
 async function setTaskSt(id, v) {
   if (closed()) return;
   const n = R().opombe.find(x => x.id === id); if (!n) return;
   n.stanje = n.stanje === v ? '' : v;
+  const r = R();
+  if (n.izvor) tockaSledi(r, n.st);
   await savePreg(true);
-  $('#kopr').innerHTML = koncniHtml();
+  if (imaTocke(r)) renderPregKeep(); else $('#kopr').innerHTML = koncniHtml();
   if (n.stanje === 'Odpravljeno' && !S.showDone) toast(n.oznaka + ' odpravljeno.', 1800);
 }
 async function taskKom(id) {
@@ -283,6 +289,7 @@ function setAns(i, o) {
   const a = R().odg[it.st] || (R().odg[it.st] = {});
   if (skomLocked(R(), it.st)) { if (!isNok(a.o)) { a.o = 'Neustrezno'; a.skom = true; savePreg(); $('#it-' + i).outerHTML = itemHtml(it, i); }
     return toast('Točka ima splošni komentar in ostane »Neustrezno«. Za spremembo izbriši splošni komentar.', 4000); }
+  if (tockaOdprta(R(), it.st) && !isNok(o)) return toast('Točka ima odprto prevzeto opravilo. Ko ga označiš kot Odpravljeno, postane Ustrezno.', 4500);
   a.o = a.o === o ? '' : o;
   savePreg();
   $('#it-' + i).outerHTML = itemHtml(it, i);
@@ -320,7 +327,7 @@ function missing(r) {
   if (!S.proj.podpisniki.some(p => r.prisotni[p])) m.push('prisotni');
   if (!r.datum) m.push('datum');
   if (r.vrsta !== 'KONČNI') r.predloga.postavke.forEach(it => { if (it.obvezno !== 'NE' && !(r.odg[it.st] || {}).o) m.push(it.st); });
-  if (r.vrsta === 'KONČNI') r.opombe.forEach(n => { if (n.izvor && n.stanje !== 'Odpravljeno' && n.stanje !== 'Ni odpravljeno') m.push(n.oznaka + ' (odpravljeno?)'); });
+  r.opombe.forEach(n => { if (n.izvor && n.stanje !== 'Odpravljeno' && n.stanje !== 'Ni odpravljeno') m.push(n.oznaka + ' (odpravljeno?)'); });
   return m;
 }
 async function finishPreg() {
@@ -333,6 +340,8 @@ async function finishPreg() {
   setTimeout(askBackupAfterFinish, 600);
 }
 async function reopenPreg() {
+  const later = (S.conaPrs || []).find(x => x.id !== R().id && fazaIx(x) > fazaIx(R()));
+  if (later) return toast(`Faza je zamrznjena – cona že ima ${fazaKr(later)}. Urejaš v ${fazaKr(later)}.`, 4500);
   if (!await sure('Ponovno odprem pregled za urejanje?', 'Odpri')) return;
   R().stanje = 'Odprto'; await savePreg(true); renderPreg();
 }
@@ -361,7 +370,10 @@ function zoneOutline() {
 }
 function zoneHtml(cur, editable) {
   const r = R();
-  const pins = cur ? '' : r.opombe.map(n => {   /* pri opravilu samo njegove točke */
+  const zc = coneOf(r), zb = zc.pts ? (zc.box || coneBox(zc)) : null;
+  const sred = zb ? { x: +((zc.pts.reduce((a, p) => a + p[0], 0) / zc.pts.length - zb[0]) / (zb[2] - zb[0])).toFixed(4), y: +((zc.pts.reduce((a, p) => a + p[1], 0) / zc.pts.length - zb[1]) / (zb[3] - zb[1])).toFixed(4) } : { x: .5, y: .5 };
+  const pins = cur ? '' : r.opombe.map(n => {   /* pri opravilu samo njegove točke; brez lokacije črtkano na sredini cone */
+    if (!ptsOf(n).length) return editable ? '' : `<div class="pin nolok ${n.stanje === 'Odpravljeno' ? 'ok' : ''}" data-x="${sred.x}" data-y="${sred.y}" style="left:${sred.x * 100}%;top:${sred.y * 100}%" title="Brez lokacije" onclick="openNap('${esc(n.id)}')">${esc(n.oznaka)}</div>`;
     return ptsOf(n).map(p => `<div class="pin ${editable ? 'grey' : (n.stanje === 'Odpravljeno' ? 'ok' : '')}" ${editable ? '' : `data-x="${p.x}" data-y="${p.y}"`} style="left:${p.x * 100}%;top:${p.y * 100}%" ${editable ? '' : `onclick="openNap('${esc(n.id)}')"`}>${editable ? '' : esc(n.oznaka)}</div>`).join('');
   }).join('');
   const mine = cur ? (cur.tocke || []).map(p => `<div class="pin dot lock" style="left:${p.x * 100}%;top:${p.y * 100}%"></div>`).join('')
@@ -435,49 +447,53 @@ function placePin(e) {
   pin.style.left = (S.nap.x * 100) + '%'; pin.style.top = (S.nap.y * 100) + '%';
 }
 
-/* ================================================================ povezava končni ← prvi
-   V končni pregled se prenese vsako opravilo prvega pregleda:
-   - vse opombe (s fotografijami, rokom, lokacijo)
-   - vsaka točka, ocenjena kot Neustrezno, ki nima opombe (opis = komentar ali »Neustrezno v prvem pregledu«)
+/* ================================================================ prevzem iz prejšnje faze
+   Nova faza prevzame iz zadnje prejšnje faze cone:
+   - vsa neodpravljena opravila (oznaka, fotografije, rok, lokacija ostanejo; stanje se preveri na novo)
+   - za vsako neustrezno točko brez opravila samodejno opravilo (brez lokacije – na tlorisu črtkano na sredini cone)
    ID-ji so stalni (n_k_…), zato se ob ponovnem odpiranju nič ne podvoji. */
-function carryFromPrvi(r, prvi) {
+function carryPrej(r, prej) {
   let add = 0;
   const has = (id, izvor) => r.opombe.some(x => x.id === id || (izvor && x.izvor === izvor));
-  for (const n of prvi.opombe) {
-    const id = 'n_k_' + n.id;
-    if (has(id, n.id)) continue;
-    r.opombe.push(Object.assign(clone(n), { id, izvor: n.id, izvorStanje: n.stanje || '', stanje: '' })); add++;
-  }
-  let max = Math.max(0, ...prvi.opombe.concat(r.opombe).map(n => { const x = /^QAC(\d+)$/.exec(n.oznaka || ''); return x ? +x[1] : 0; }));
-  for (const it of prvi.predloga.postavke) {
-    const a = prvi.odg[it.st] || {};
-    if (!isNok(a.o) || prvi.opombe.some(n => n.st === it.st)) continue;
-    const id = 'n_k_odg_' + it.st;
-    if (has(id, 'odg:' + it.st)) continue;
-    r.opombe.push({ id, izvor: 'odg:' + it.st, st: it.st, oznaka: 'QAC' + (++max), opis: a.k || 'Neustrezno v QAC.', oseba: '', rok: prvi.rok || '', datum: prvi.datum || '', x: '', y: '', foto: [], izvorStanje: 'Neustrezno', stanje: '' }); add++;
-  }
-  /* oznake prenesenih opomb ohranijo številko iz prvega, nove dobijo naslednjo prosto */
-  return add;
-}
-/* prevzem neodpravljenih opravil iz poljubne prejšnje faze (oznaka, lokacija, foto ostanejo) */
-function carryOpen(r, prej) {
   for (const n of prej.opombe) {
     if (n.stanje === 'Odpravljeno') continue;
-    const id = 'n_k_' + n.id; if (r.opombe.some(x => x.id === id)) continue;
-    r.opombe.push(Object.assign(clone(n), { id, izvor: n.id, izvorStanje: n.stanje || 'Odprto', stanje: r.vrsta === 'KONČNI' ? '' : 'Odprto' }));
+    const id = 'n_k_' + n.id;
+    if (has(id, n.id)) continue;
+    r.opombe.push(Object.assign(clone(n), { id, izvor: n.id, izvorStanje: n.stanje || 'Odprto', stanje: '', kom: '' })); add++;
   }
+  if (imaTocke(prej)) {
+    const pf = fazaKr(prej), re = new RegExp('^' + pf + '(\\d+)$');
+    let max = Math.max(0, ...prej.opombe.concat(r.opombe).map(n => { const x = re.exec(n.oznaka || ''); return x ? +x[1] : 0; }));
+    for (const it of prej.predloga.postavke) {
+      const a = prej.odg[it.st] || {};
+      if (!isNok(a.o) || a.skom || prej.opombe.some(n => n.st === it.st)) continue;
+      const id = 'n_k_odg_' + it.st;
+      if (has(id, 'odg:' + it.st)) continue;
+      r.opombe.push({ id, izvor: 'odg:' + it.st, st: it.st, oznaka: pf + (++max), opis: a.k || 'Neustrezno v ' + pf + '.', oseba: '', rok: prej.rok || '', datum: prej.datum || '', x: '', y: '', foto: [], izvorStanje: 'Neustrezno', stanje: '', avtor: prej.avtor || '', created: nowStr() }); add++;
+    }
+  }
+  return add;
 }
-async function syncKoncni(r) {
-  if (r.vrsta !== 'KONČNI' || r.stanje === 'Zaključeno') return 0;
-  const all = await pregledi(r.proj);
-  const src = r.izvor && all.find(x => x.id === r.izvor);
-  if (src && src.vrsta !== 'PRVI') return 0;   /* prevzeto iz preverjanja: brez sprotnega dopolnjevanja */
-  const prvi = src || all.filter(x => x.cona === r.cona && x.vrsta === 'PRVI').sort((a, b) => a.created < b.created ? 1 : -1)[0];
-  if (!prvi) return 0;
-  r.izvor = prvi.id;
-  S.prviOdg = prvi.odg;
-  return carryFromPrvi(r, prvi);
+/* zadnja prejšnja faza cone z ocenjenimi točkami */
+function tockeVir(r, prs) {
+  const i = fazaIx(r);
+  return prs.filter(x => x.id !== r.id && fazaIx(x) < i && imaTocke(x)).sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1))[0] || null;
 }
+/* ob nastanku faze s točkami: ocene iz zadnje faze s točkami so predizpolnjene;
+   neustrezna točka z odprtim prevzetim opravilom je zaklenjena (glej tockaOdprta) */
+function prefillOdg(r, prs) {
+  if (!imaTocke(r)) return;
+  const v = tockeVir(r, prs); if (!v) return;
+  for (const it of r.predloga.postavke) { const a = v.odg[it.st]; if (a && a.o && !a.skom && !(r.odg[it.st] || {}).o) r.odg[it.st] = { o: a.o, prej: 1 }; }
+}
+/* točka ima prevzeto opravilo, ki še ni odpravljeno → ostane Neustrezno */
+function tockaSledi(r, st) {   /* točka sledi prevzetim opravilom: odprto → Neustrezno, vsa odpravljena → Ustrezno */
+  if (!imaTocke(r) || st === SPL || !r.opombe.some(x => x.izvor && x.st === st)) return;
+  const a = r.odg[st] || (r.odg[st] = {});
+  if (tockaOdprta(r, st)) a.o = 'Neustrezno';
+  else if (isNok(a.o) && !a.skom && !r.opombe.some(x => !x.izvor && x.st === st)) a.o = 'Ustrezno';
+}
+const tockaOdprta = (r, st) => imaTocke(r) && st !== SPL && r.opombe.some(n => n.izvor && n.st === st && n.stanje !== 'Odpravljeno');
 
 /* ================================================================ opomba */
 const oznPref = r => fazaKr(r);
@@ -507,9 +523,9 @@ function renderNap() {
     <div class="sec">
       <div class="row"><span class="k">Točka</span><span class="v">${esc(stLabel(N.st))} ${esc(stText(r, N.st))}</span></div>
       <div class="row"><span class="k">Cona</span><span class="v">${esc(r.cona)}</span></div>
-      ${N.izvor ? `<div class="row"><span class="k">Iz QAC</span><span class="v">${esc(N.izvorStanje || 'Odprto')}</span></div>` : ''}
+      ${N.izvor ? `<div class="row"><span class="k">Prej</span><span class="v">${esc(N.izvorStanje || 'Odprto')}</span></div>` : ''}
     </div>
-    ${koncni ? `<div class="sec"><div class="lbl ${N.izvor ? 'req' : ''}">PRIM – stanje</div><div class="pad"><div class="seg" style="margin:0">
+    ${koncni || N.izvor ? `<div class="sec"><div class="lbl ${N.izvor ? 'req' : ''}">${esc(fazaKr(r))} – stanje</div><div class="pad"><div class="seg" style="margin:0">
       ${['Odpravljeno', 'Ni odpravljeno'].map(v => `<button class="${N.stanje === v ? 'on ' + (v === 'Odpravljeno' ? 'ok' : 'nok') : ''}" ${ro} onclick="S.nap.stanje='${v}';renderNapKeep()">${v}</button>`).join('')}
     </div></div><div class="lbl">Komentar ob preverjanju</div><div class="pad"><textarea ${ro} style="min-height:60px" placeholder="npr. odpravljeno delno, ponovno preveriti" oninput="S.nap.kom=this.value">${esc(N.kom || '')}</textarea></div></div>` : ''}
     <div class="sec">
@@ -592,6 +608,7 @@ async function saveNap() {
   }
   if (!N.id) { N.id = 'n_' + uid(); r.opombe.push(N); }
   else { const i = r.opombe.findIndex(n => n.id === N.id); r.opombe[i] = N; }
+  if (N.izvor) tockaSledi(r, N.st);
   await savePreg(true);
   toast('Opomba ' + N.oznaka + ' shranjena na telefonu.');
   if (S.obhod) { const e = S.obhod; S.obhod = null; return renderStanje(e); }   /* obhod: nazaj na tloris */
@@ -610,7 +627,7 @@ async function delOpr(rid, nid) {
   const used = new Set(); (await pregledi(S.proj.id)).filter(x => x.id !== rid).forEach(x => x.opombe.forEach(m => m.foto.forEach(f => { used.add(f.a); used.add(f.o); })));
   r.opombe.forEach(m => m.foto.forEach(f => { used.add(f.a); used.add(f.o); }));
   for (const f of n.foto) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
-  if (cur) { await savePreg(true); $('#kopr') ? $('#kopr').innerHTML = koncniHtml() : renderPregKeep(); }
+  if (cur) { await savePreg(true); renderPregKeep(); }
   else { r.dirty = true; await DB.put('preg', r.id, r); }
   toast(n.oznaka + ' izbrisano.', 1800);
   if (S.oprCona && !cur) renderOpravila(S.oprCona);

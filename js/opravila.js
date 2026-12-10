@@ -11,8 +11,8 @@ const OPR_CLS = { 'Ni odpravljeno': 'nok', 'Odprto': 'open', 'Odpravljeno': 'ok'
 async function opravilaCone(P, cona, all) {
   all = all || await pregledi(P.id);
   const prs = all.filter(r => r.cona === cona).sort((a, b) => (a.datum || '') < (b.datum || '') ? -1 : 1);
-  const koncni = prs.filter(r => r.vrsta === 'KONČNI');
-  const zadnji = koncni[koncni.length - 1];
+  /* najkasnejša faza ima najnovejše stanje vsakega prevzetega opravila */
+  const poFazi = prs.slice().sort((a, b) => fazaIx(b) - fazaIx(a) || ((a.created || '') < (b.created || '') ? 1 : -1));
   const out = [], seen = new Set();
   const status = (n, prev) => {
     const st = n.stanje || (prev && prev.stanje) || '';
@@ -20,7 +20,7 @@ async function opravilaCone(P, cona, all) {
     return 'Odprto';
   };
   /* najprej iz zadnjega končnega (ima najnovejše stanje), nato še iz ostalih */
-  for (const r of [zadnji, ...prs.slice().reverse()].filter(Boolean)) {
+  for (const r of poFazi) {
     for (const n of r.opombe) {
       const key = n.izvor || n.id;
       if (seen.has(key) || seen.has(n.id)) { seen.add(key); continue; }

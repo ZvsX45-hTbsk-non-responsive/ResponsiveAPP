@@ -62,6 +62,10 @@ async function renderStanje(etazaId) {
     if (SEZ) continue;
     const b = c.box || coneBox(c), dim = sel && sel !== c ? ' dim' : '';
     for (const x of L) {
+      if (!ptsOf(x.n).length && x.n.oznaka) {   /* opravilo brez lokacije: črtkano na sredini cone */
+        const [px, py] = cen(c); near.push({ x: px, y: py, o: x, c });
+        pins += `<i class="tld nolok${dim}" style="left:${px * 100}%;top:${py * 100}%;border-color:${PIN[x.status]}"></i>`;
+      }
       for (const q of ptsOf(x.n)) {
         const px = b[0] + q.x * (b[2] - b[0]), py = b[1] + q.y * (b[3] - b[1]);
         near.push({ x: px, y: py, o: x, c });
@@ -206,16 +210,18 @@ async function obhodAt(fx, fy, etazaId) {
   const hits = P.cone.filter(c => c.etaza === etazaId && (!S.tlPred || c.tip === S.tlPred) && c.pts && c.pts.length > 2 && inPoly(fx, fy, c.pts)).sort((a, b) => polyArea(a.pts) - polyArea(b.pts));
   if (!hits.length) { renderStanje(etazaId); return toast('Na tem mestu ni cone.'); }
   const c = hits[0], all = await pregledi(P.id);
-  let r = all.filter(x => x.cona === c.ime && x.vrsta === 'PRVI').sort((a, b) => a.created < b.created ? 1 : -1)[0];
+  /* opravilo se doda v zadnjo fazo cone (prejšnje so zamrznjene) */
+  let r = all.filter(x => x.cona === c.ime).sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1))[0];
   if (r && r.stanje === 'Zaključeno') {
-    if (!await sure(`QAC cone ${c.ime} je zaključen.\n\nGa ponovno odprem in dodam opravilo?`, 'Odpri')) return renderStanje(etazaId);
+    if (!await sure(`${fazaKr(r)} cone ${c.ime} je zaključen.\n\nGa ponovno odprem in dodam opravilo?`, 'Odpri')) return renderStanje(etazaId);
     r.stanje = 'Odprto'; stampPreg(r); r.dirty = true; await DB.put('preg', r.id, r);
   }
   if (!r) {
     const tpl = P.predloge.find(t => t.tip === c.tip);
     if (!tpl) { renderStanje(etazaId); return toast(`Cona ${c.ime} nima predloge.`); }
-    if (!await sure(`Cona ${c.ime}${c.naziv ? ' – ' + c.naziv : ''} še nima QAC seznama.\n\nGa ustvarim?`, 'Ustvari')) return renderStanje(etazaId);
-    r = { id: 'r_' + uid(), proj: P.id, cona: c.ime, tip: c.tip, vrsta: 'PRVI', stanje: 'Odprto',
+    const F0 = fazeP(P)[0];
+    if (!await sure(`Cona ${c.ime}${c.naziv ? ' – ' + c.naziv : ''} še nima seznama.\n\nUstvarim ${F0.kr}?`, 'Ustvari')) return renderStanje(etazaId);
+    r = { id: 'r_' + uid(), proj: P.id, cona: c.ime, tip: c.tip, vrsta: F0.vrsta, faza: F0.id, stanje: 'Odprto',
       predloga: { id: tpl.id, naziv: tpl.naziv, verzija: tpl.verzija, uvod: tpl.uvod, postavke: clone(tpl.postavke) },
       datum: today(), rok: '', prisotni: {}, odg: {}, opombe: [], izvor: '', created: nowStr(), avtor: CFG.user, dirty: true, sync: {}, ts: {} };
     await DB.put('preg', r.id, r);
@@ -225,7 +231,7 @@ async function obhodAt(fx, fy, etazaId) {
   await openPreg(r.id);
   const f = await dialog(`${c.ime} – novo opravilo`, { fields: [{ key: 'st', label: 'Sklop in točka', choices: stChoices(R()), value: SPL }], ok: 'Naprej' });
   if (!f) return renderStanje(etazaId);
-  if (f.st !== SPL) { const a = (R().odg[f.st] = R().odg[f.st] || {}); if (!isNok(a.o)) a.o = 'Neustrezno'; await savePreg(true); }
+  if (f.st !== SPL && imaTocke(R())) { const a = (R().odg[f.st] = R().odg[f.st] || {}); if (!isNok(a.o)) a.o = 'Neustrezno'; await savePreg(true); }
   S.obhod = etazaId; S.tlSel = c.ime;
   await newNap(f.st);
   S.nap.x = lx; S.nap.y = ly;
