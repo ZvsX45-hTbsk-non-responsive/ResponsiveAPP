@@ -493,6 +493,13 @@ function tockaSledi(r, st) {   /* točka sledi prevzetim opravilom: odprto → N
   if (tockaOdprta(r, st)) a.o = 'Neustrezno';
   else if (isNok(a.o) && !a.skom && !r.opombe.some(x => !x.izvor && x.st === st)) a.o = 'Ustrezno';
 }
+/* po izbrisu zadnjega opravila točke: ponudi, da se točka označi kot Ustrezno */
+async function tockaPoIzbrisu(r, st) {
+  const a = r.odg[st];
+  if (!imaTocke(r) || st === SPL || !a || !isNok(a.o) || a.skom || r.opombe.some(x => x.st === st)) return;
+  if (!await sure(`Točka ${st} je še Neustrezno – jo označim kot Ustrezno?`, 'Označi Ustrezno')) return;
+  a.o = 'Ustrezno'; await savePreg(true);
+}
 const tockaOdprta = (r, st) => imaTocke(r) && st !== SPL && r.opombe.some(n => n.izvor && n.st === st && n.stanje !== 'Odpravljeno');
 
 /* ================================================================ opomba */
@@ -544,7 +551,8 @@ function renderNap() {
       <div class="pad"><textarea id="napOpis" ${ro} oninput="S.nap.opis=this.value;napSug()" placeholder="Kaj je narobe?">${esc(N.opis)}</textarea></div><div id="napSug"></div>${ro ? '' : histChips(hk(r.predloga.id, 'opis', N.st), "S.nap.opis=v;$('#napOpis').value=v")}
     </div>
     ${S.cropSrc ? `<div class="sec">${shead('plan', 'Lokacija')}<div class="pad"><div class="ovw" id="napOvw"></div>${zoneHtml(N, !closed())}</div></div>` : ''}
-    ${!S.napNew && !closed() ? `<div class="pad"><button class="btn dan full" onclick="delNap()">Izbriši opombo</button></div>` : ''}
+    ${!S.napNew && !closed() && !N.izvor ? `<div class="pad"><button class="btn dan full" onclick="delNap()">Izbriši opombo</button></div>` : ''}
+    ${N.izvor && !closed() ? `<div class="hint" style="padding:4px 16px 12px">Prevzeto opravilo ni mogoče izbrisati. Če napake ni, ga označi kot Odpravljeno (po potrebi s komentarjem).</div>` : ''}
   </main>
   ${closed() ? '' : `<div class="bar"><button class="btn pri" onclick="saveNap()">Shrani opombo</button></div>`}`);
   refreshThumbs(); napOverview();
@@ -626,20 +634,23 @@ async function delOpr(rid, nid) {
   const cur = S.preg && S.preg.id === rid, r = cur ? R() : await DB.get('preg', rid); if (!r) return;
   const n = r.opombe.find(x => x.id === nid); if (!n) return;
   if (r.stanje === 'Zaključeno') return toast('Pregled je zaključen – najprej ga odpri.');
+  if (n.izvor) return toast('Prevzetega opravila ni mogoče izbrisati – označi ga kot Odpravljeno.', 4000);
   if (!await sure(`Izbrišem opravilo ${n.oznaka}${n.foto.length ? ` s ${n.foto.length} fotografijami` : ''}?\n\nTega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
   r.opombe = r.opombe.filter(x => x.id !== nid);
   const used = new Set(); (await pregledi(S.proj.id)).filter(x => x.id !== rid).forEach(x => x.opombe.forEach(m => m.foto.forEach(f => { used.add(f.a); used.add(f.o); })));
   r.opombe.forEach(m => m.foto.forEach(f => { used.add(f.a); used.add(f.o); }));
   for (const f of n.foto) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
-  if (cur) { await savePreg(true); renderPregKeep(); }
+  if (cur) { await savePreg(true); await tockaPoIzbrisu(r, n.st); renderPregKeep(); }
   else { r.dirty = true; await DB.put('preg', r.id, r); }
   toast(n.oznaka + ' izbrisano.', 1800);
   if (S.oprCona && !cur) renderOpravila(S.oprCona);
 }
 async function delNap() {
+  if (S.nap.izvor) return toast('Prevzetega opravila ni mogoče izbrisati – označi ga kot Odpravljeno.', 4000);
   if (!await sure('Izbrišem opombo ' + S.nap.oznaka + '?', 'Izbriši', true)) return;
+  const st = S.nap.st;
   R().opombe = R().opombe.filter(n => n.id !== S.nap.id);
-  await savePreg(true); renderPreg();
+  await savePreg(true); await tockaPoIzbrisu(R(), st); renderPreg();
 }
 
 /* ---------------- fotografije */
