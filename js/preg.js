@@ -516,9 +516,10 @@ function openNap(id) {
   renderNap();
 }
 function renderNap() {
+  if (S.nap0of !== S.nap) { S.nap0of = S.nap; S.nap0 = JSON.stringify(S.nap); }
   const N = S.nap, r = R(), it = r.predloga.postavke.find(p => p.st === N.st) || {}, ro = closed() ? 'disabled' : '';
   const koncni = r.vrsta === 'KONČNI';
-  render(head(`<button onclick="cancelNap()">Prekliči</button>`, 'Opomba ' + N.oznaka, closed() ? '' : `<button class="r" onclick="saveNap()">Shrani</button>`) + `
+  render(head(XBTN('cancelNap()'), 'Opomba ' + N.oznaka, closed() ? '' : `<button class="r" onclick="saveNap()">Shrani</button>`) + `
   <main>
     <div class="sec">
       <div class="row"><span class="k">Točka</span><span class="v">${esc(stLabel(N.st))} ${esc(stText(r, N.st))}</span></div>
@@ -592,7 +593,10 @@ function napBack() {
   return true;
 }
 async function cancelNap() {
-  if (S.napNew && S.nap.foto.length && !await sure('Opomba ni shranjena. Zavržem jo s fotografijami?', 'Zavrzi', true)) return;
+  if (closed()) return napLeave();
+  await closeEdit(JSON.stringify(S.nap) !== S.nap0, saveNap, napLeave);
+}
+async function napLeave() {
   if (S.obhod) { const e = S.obhod; S.obhod = null; await savePreg(true); return renderStanje(e); }
   if (napBack()) return;
   renderPregKeep();

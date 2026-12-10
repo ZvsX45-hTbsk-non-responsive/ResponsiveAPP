@@ -1,6 +1,9 @@
 'use strict';
 /* ================================================================ predloge */
 let T = null;   /* predloga v urejanju (kopija) */
+let T0 = null, T0of = null;   /* stanje ob odprtju / zadnjem shranjevanju */
+const tplSnap = () => JSON.stringify(T);
+const tplDirty = () => !!T.kopija || tplSnap() !== T0;
 
 function openTpl(id) {
   T = clone(S.proj.predloge.find(t => t.id === id));
@@ -18,7 +21,8 @@ function renderTpl() {
   const groups = [];
   T.postavke.forEach((p, i) => { if (!groups.length || groups[groups.length - 1].sklop !== p.sklop) groups.push({ sklop: p.sklop, idx: [] }); groups[groups.length - 1].idx.push(i); });
   const val = v => v ? esc(v) : '<span class="nv">ni vpisano</span>';
-  render(head(`<button onclick="tplBack()">Prekliči</button>`, T.isNew ? 'Nova predloga' : 'Uredi predlogo', `<button class="r" onclick="saveTpl()">Shrani</button>`) + `
+  if (T0of !== T) { T0of = T; T0 = tplSnap(); }
+  render(head(XBTN('tplBack()'), T.isNew ? 'Nova predloga' : 'Uredi predlogo', `<button class="r" onclick="saveTpl()">Shrani</button>`) + `
   <main>
     ${T.isNew ? '' : `<div class="sec">${nrow({ ico: 'note', title: 'Splošni komentarji', sub: 'veljajo za vse sezname te predloge', right: (S.proj.skom || []).filter(k => k.tip === T.tip).length || '', on: `tplSkom()` })}</div>`}
     <div class="sec tree">
@@ -103,7 +107,7 @@ async function sklopMenu(i) {
   if (a === 1 && await sure(`Izbrišem sklop »${sk}« in vse njegove točke?`, 'Izbriši', true)) { T.postavke = T.postavke.filter(p => p.sklop !== sk); renderTplKeep(); }
 }
 function renderTplKeep() { const y = window.scrollY; renderTpl(); window.scrollTo(0, y); }
-async function tplBack() { if (await sure('Zapustim brez shranjevanja?', 'Zapusti')) renderProj('predloge'); }
+async function tplBack() { await closeEdit(tplDirty(), () => saveTpl(true), () => renderProj('predloge')); }
 function renameSklop(i, v) { const old = T.postavke[i].sklop; for (let j = i; j < T.postavke.length && T.postavke[j].sklop === old; j++) T.postavke[j].sklop = v.trim(); renderTplKeep(); }
 function nextSt(i) {
   const p = T.postavke[i]; const m = String(p.st).match(/^(.*?)(\d+)$/);
@@ -129,9 +133,9 @@ function tplValid(t) {
   for (const p of t.postavke) { if (!p.st) return 'Vsaka točka potrebuje oznako (npr. T1.1).'; if (seen[p.st]) return 'Oznaka ' + p.st + ' se ponovi.'; seen[p.st] = 1; }
   return '';
 }
-async function saveTpl() {
+async function saveTpl(zapri) {
   const err = tplValid(T); if (err) return toast(err, 4000);
-  const t = clone(T); delete t.isNew; delete t.kratko; t.verzija = (t.verzija || 0) + 1;
+  const t = clone(T); delete t.isNew; delete t.kratko; delete t.kopija; t.verzija = (t.verzija || 0) + 1;
   /* predloga = skupina con: vsaka predloga ima svoj tip (ustvari se sam), kratko ime je naziv tipa */
   const P = S.proj, ime = (T.kratko || '').trim() || (T.tip ? tipNaziv(T.tip) : '') || t.naziv.replace(/^.*:\s*/, '').trim() || 'Predloga';
   if (!t.tip || P.predloge.some(x => x.id !== t.id && x.tip === t.tip)) {
@@ -142,10 +146,12 @@ async function saveTpl() {
   const i = S.proj.predloge.findIndex(x => x.id === t.id);
   if (i >= 0) S.proj.predloge[i] = t; else S.proj.predloge.push(t);
   await saveProj(); toast('Predloga shranjena (v' + t.verzija + ').');
-  renderProj('predloge');
+  if (zapri) return renderProj('predloge');
+  Object.assign(T, { tip: t.tip, verzija: t.verzija, isNew: false }); delete T.kopija; T0 = tplSnap();   /* ostane odprta; ✕ zdaj zapre brez vprašanja */
+  renderTplKeep();
 }
 async function copyTpl() {
-  T = Object.assign(clone(T), { id: 't_' + uid(), tip: '', kratko: tipNaziv(T.tip) + ' (kopija)', naziv: T.naziv + ' (kopija)', verzija: 0, isNew: true });
+  T = Object.assign(clone(T), { id: 't_' + uid(), tip: '', kratko: tipNaziv(T.tip) + ' (kopija)', naziv: T.naziv + ' (kopija)', verzija: 0, isNew: true, kopija: true });
   renderTpl();
 }
 async function delTpl() {

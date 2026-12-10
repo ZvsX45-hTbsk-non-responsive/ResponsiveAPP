@@ -820,3 +820,5 @@ html.dark #sigFs .btn { color:#16181d; }
 /* opravilo brez lokacije (npr. samodejno iz neustrezne točke): črtkano na sredini cone */
 .tld.nolok { width:11px; height:11px; margin:-5.5px 0 0 -5.5px; background:transparent !important; border:1.5px dashed; box-shadow:none; }
 .pin.nolok { background:#fff !important; color:var(--ink) !important; border:1.5px dashed currentColor; }
+/* ✕ za zapiranje urejevalnika (levo) */
+header button.x { font-size:22px !important; font-weight:400 !important; min-width:44px !important; line-height:1; }

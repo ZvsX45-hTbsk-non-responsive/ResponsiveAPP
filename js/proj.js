@@ -133,7 +133,7 @@ async function renderNovi() {
   const F = FZ.find(f => f.id === S.novFaza);
   const all = await pregledi(P.id);
   const ima = (cona, id) => all.some(r => r.cona === cona && fazaId(r) === id);
-  render(head(`<button onclick="pregBack()">Prekliči</button>`, 'Nov seznam – ' + tipNaziv(S.tip)) + `
+  render(head(XBTN('pregBack()'), 'Nov seznam – ' + tipNaziv(S.tip)) + `
   <main>
     <div class="lbl">Faza</div>
     <div class="pad"><div class="seg" style="margin:0;flex-wrap:wrap">${FZ.map(f => `<button class="${f.id === S.novFaza ? 'on' : ''}" onclick="S.novFaza='${esc(f.id)}';renderNovi()">${esc(f.kr)}</button>`).join('')}</div>

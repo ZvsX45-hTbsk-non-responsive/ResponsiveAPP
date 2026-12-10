@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.5.0';
+const APP_VERSION = '6.5.1';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -79,6 +79,14 @@ const form = (q, fields, ok) => dialog(q, { fields, ok });
 
 function head(left, title, right) {
   return `<header>${left || '<span style="min-width:70px"></span>'}<h1>${esc(title)}</h1>${right || '<span style="min-width:70px"></span>'}</header>`;
+}
+/* urejevalniki: ✕ levo zapre, Shrani desno. Ob neshranjenih spremembah ✕ vpraša;
+   po shranjevanju (brez novih sprememb) ✕ zapre brez vprašanja. */
+const XBTN = js => `<button class="x" onclick="${js}" aria-label="Zapri" title="Zapri">✕</button>`;
+async function closeEdit(dirty, save, leave) {
+  if (!dirty) return leave();
+  const a = await choose('Spremembe niso shranjene.', ['Shrani', 'Zavrzi spremembe']);
+  if (a === 0) await save(); else if (a === 1) leave();
 }
 function render(html) { S.view = null; app().innerHTML = html; window.scrollTo(0, 0); }
 

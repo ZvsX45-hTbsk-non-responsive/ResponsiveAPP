@@ -366,7 +366,7 @@ function renderCopyZones() {
   if (!zs.length) return toast('Še ni con.');
   const others = P.etaze.filter(e => e.id !== src.id);
   if (!others.length) return toast('Najprej naloži tlorise ostalih etaž.');
-  render(head(`<button onclick="renderEtaza()">Prekliči</button>`, 'Kopiraj cone') + `
+  render(head(XBTN('renderEtaza()'), 'Kopiraj cone') + `
   <main>
     <div class="hint">Cone z etaže »${esc(src.ime)}« (${zs.length}) se skopirajo z enako obliko na izbrane etaže. V oznakah se zamenja številka etaže – po potrebi popravi zamenjave (npr. 01→02, 1N→2N).</div>
     <div class="sec">${others.map((e, i) => `
