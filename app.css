@@ -822,3 +822,6 @@ html.dark #sigFs .btn { color:#16181d; }
 .pin.nolok { background:#fff !important; color:var(--ink) !important; border:1.5px dashed currentColor; }
 /* ✕ za zapiranje urejevalnika (levo) */
 header button.x { font-size:22px !important; font-weight:400 !important; min-width:44px !important; line-height:1; }
+/* zamrznjena faza: trenutno stanje opravila iz kasnejše faze */
+.task .zdaj { margin-left:6px; font-size:11px; font-weight:500; opacity:.85; }
+.zdaj.ok { color:var(--ok); } .zdaj.nok { color:var(--red); } .zdaj.open { color:var(--mut); }

@@ -19,6 +19,7 @@ async function openPreg(id) {
     const src = S.preg.izvor && all.find(x => x.id === S.preg.izvor);
     const n = src && S.preg.stanje !== 'Zaključeno' ? carryPrej(S.preg, src) : 0;
     const v = tockeVir(S.preg, prs); S.prviOdg = v ? v.odg : null; S.prviKr = v ? fazaKr(v) : '';
+    S.zdaj = zdajStanje(S.preg, prs);
     if (n) { await savePreg(true); setTimeout(() => toast(`Iz ${fazaKr(src)} prevzetih opravil: ${n}`, 4000), 300); }
   }
   if (skomApply(S.preg)) { stampPreg(S.preg); S.preg.dirty = true; await DB.put('preg', S.preg.id, S.preg); }
@@ -192,6 +193,7 @@ function koncniHtml() {
         ${n.opis ? `<div class="oo">${esc(n.opis)}</div>` : ''}
         ${n.foto.length ? `<div class="om">${n.foto.length} foto</div>` : ''}
         ${n.kom ? `<div class="kkom">Komentar: ${esc(n.kom)}</div>` : ''}
+        ${zdajOf(n) ? `<div class="kkom zdaj ${OPR_CLS[zdajOf(n).st]}">Zdaj: ${esc(zdajOf(n).st)} v ${esc(zdajOf(n).kr)}</div>` : ''}
         <div class="kact">
           <div class="seg" style="margin:0">${['Odpravljeno', 'Ni odpravljeno'].map(v => `<button class="${n.stanje === v ? 'on ' + (v === 'Odpravljeno' ? 'ok' : 'nok') : ''}" ${ro} onclick="setTaskSt('${esc(n.id)}','${v}')">${v}</button>`).join('')}</div>
           ${ro ? '' : `<span class="chip" onclick="taskKom('${esc(n.id)}')">${n.kom ? 'Uredi komentar' : '+ komentar'}</span>`}
@@ -279,7 +281,8 @@ const stLabel = st => st === SPL ? 'Splošno' : st;
 const stText = (r, st) => st === SPL ? 'Splošna pomanjkljivost (velja za več mest ali celoten prostor)' : ((r.predloga.postavke.find(p => p.st === st) || {}).besedilo || '');
 /* znak opravila: ☐ odprto, ✓ odpravljeno, ✗ ni odpravljeno */
 const taskChip = n => { const st = n.stanje === 'Odpravljeno' ? 'ok' : n.stanje === 'Ni odpravljeno' ? 'nok' : 'open';
-  return `<span class="task ${st}" title="${esc(n.opis || '')}" onclick="openNap('${esc(n.id)}')"><i>${st === 'ok' ? '✓' : st === 'nok' ? '✗' : ''}</i>${esc(n.oznaka)}</span>`; };
+  const z = zdajOf(n);
+  return `<span class="task ${st}" title="${esc(n.opis || '')}" onclick="openNap('${esc(n.id)}')"><i>${st === 'ok' ? '✓' : st === 'nok' ? '✗' : ''}</i>${esc(n.oznaka)}${z ? `<small class="zdaj ${OPR_CLS[z.st]}">zdaj: ${esc(z.st.toLowerCase())} v ${esc(z.kr)}</small>` : ''}</span>`; };
 function renderPregKeep() { const y = window.scrollY; renderPreg(); window.scrollTo(0, y); }
 async function leavePreg() { await savePreg(true); pregBack(); }
 
@@ -474,6 +477,19 @@ function carryPrej(r, prej) {
   }
   return add;
 }
+/* zamrznjena faza: trenutno stanje njenih opravil iz najkasnejše faze cone (id opravila → { st, kr }) */
+function zdajStanje(r, prs) {
+  const i = fazaIx(r), later = prs.filter(x => fazaIx(x) > i).sort((a, b) => fazaIx(a) - fazaIx(b) || (a.created < b.created ? -1 : 1));
+  if (!later.length) return null;
+  const root = {}, out = {};
+  r.opombe.forEach(n => root[n.id] = n.id);
+  for (const x of later) for (const n of x.opombe) {
+    const k = root[n.izvor]; if (!k) continue;
+    root[n.id] = k; out[k] = { st: n.stanje === 'Odpravljeno' || n.stanje === 'Ni odpravljeno' ? n.stanje : 'Odprto', kr: fazaKr(x) };
+  }
+  return out;
+}
+const zdajOf = n => S.zdaj && S.preg && S.preg.opombe.some(x => x.id === n.id) ? S.zdaj[n.id] : null;
 /* zadnja prejšnja faza cone z ocenjenimi točkami */
 function tockeVir(r, prs) {
   const i = fazaIx(r);
@@ -531,6 +547,7 @@ function renderNap() {
     <div class="sec">
       <div class="row"><span class="k">Točka</span><span class="v">${esc(stLabel(N.st))} ${esc(stText(r, N.st))}</span></div>
       <div class="row"><span class="k">Cona</span><span class="v">${esc(r.cona)}</span></div>
+      ${zdajOf(N) ? `<div class="row"><span class="k">Zdaj</span><span class="v"><b>${esc(zdajOf(N).st)}</b> v ${esc(zdajOf(N).kr)}</span></div>` : ''}
       ${N.izvor ? `<div class="row"><span class="k">Prej</span><span class="v">${esc(N.izvorStanje || 'Odprto')}</span></div>` : ''}
     </div>
     ${koncni || N.izvor ? `<div class="sec"><div class="lbl ${N.izvor ? 'req' : ''}">${esc(fazaKr(r))} – stanje</div><div class="pad"><div class="seg" style="margin:0">
