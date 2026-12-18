@@ -80,7 +80,7 @@ async function renderProj(tab) {
       <div class="sec tree">
         <div class="tnode f nofold">${ICO.zip}<b>Uvoz in izvoz</b></div>
         ${nrow({ title: 'Izvozi projekt', sub: 'zadnji izvoz: ' + esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity)), on: 'exportZip()' })}
-        <label class="nrow fileb"><div class="nb"><b>Uvozi projekt</b><small>obvelja zadnja sprememba</small></div><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this, S.proj.id)"></label>
+        <label class="nrow fileb"><div class="nb"><b>Uvozi projekt</b><small>obvelja zadnja sprememba</small></div><input type="file" onchange="openZipInput(this, S.proj.id)"></label>
       </div>
       <div class="sec">
         <!--prostor-->
@@ -443,7 +443,7 @@ async function lpCona(id) {
 function uvoziProjekt(id) {
   const d = $('#dlg'), a = id ? `, '${id}'` : '';
   d.innerHTML = `<div class="box"><div class="q">Uvozi projekt</div>
-    <label class="btn full fileb" style="margin-top:6px">Zip datoteka<input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="$('#dlg').style.display='none';openZipInput(this${a})"></label>
+    <label class="btn full fileb" style="margin-top:6px">Zip datoteka<input type="file" onchange="$('#dlg').style.display='none';openZipInput(this${a})"></label>
     <label class="btn full fileb" style="margin-top:6px">Mapa<input type="file" webkitdirectory multiple onchange="$('#dlg').style.display='none';openFolderInput(this${a})"></label>
     <div class="b"><button class="btn" onclick="$('#dlg').style.display='none'">Prekliči</button></div></div>`;
   d.style.display = 'flex';
