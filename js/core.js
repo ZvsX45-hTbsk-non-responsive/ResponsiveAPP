@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.5.3';
+const APP_VERSION = '6.5.4';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -173,7 +173,7 @@ function renderHome() {
     <div class="sec" style="margin-top:6px">${S.projects.length ? S.projects.map(p => lp(nrow({ ico: 'proj', title: esc(p.ime), sub: `${p.etaze.length} tlorisov · ${p.cone.length} con · ${p.predloge.length} predlog`, on: `openProject('${esc(p.id)}')` }), `lpProjekt('${esc(p.id)}')`)).join('')
       : '<div class="empty">Ni še projektov.</div>'}</div>
     <div class="sec">
-      <label class="nrow fileb">${ICO.zip}<div class="nb"><b>Uvozi projekt</b></div><input type="file" accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this)"></label>
+      <label class="nrow fileb">${ICO.zip}<div class="nb"><b>Uvozi projekt</b></div><input type="file" onchange="openZipInput(this)"></label>
     </div>
     <div class="status">Podatki so samo na tej napravi · verzija ${APP_VERSION}</div>
   </main>
