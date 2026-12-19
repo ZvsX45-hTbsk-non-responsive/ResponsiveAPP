@@ -26,11 +26,8 @@ function stampProj(P) {
 function snapProj(P) { S.projSnap = projKeys(P); S.projSnapId = P.id; }
 
 /* ---------------- izvoz */
-/* Velik projekt se razdeli na več samostojnih zipov (do ~190 MB), da telefon ne ostane brez pomnilnika.
-   Vsak del ima projekt (tlorise, cone, predloge) in svoje preglede s fotografijami – lahko se uvozi sam ali vsi skupaj.
-   Fotografije gredo v zip bajt za bajtom (brez ponovnega stiskanja, brez izgube kakovosti). */
-const ZIP_PART_MAX = 190 * 1048576;
-const zsize = d => d == null ? 0 : (d.byteLength != null ? d.byteLength : d.size != null ? d.size : d.length || 0);
+/* Izvoz v en zip: datoteke se zapisujejo sproti (na disk, kjer brskalnik to omogoča), v pomnilniku je vedno le ena.
+   Fotografije gredo v zip bajt za bajtom (brez stiskanja, brez izgube kakovosti). Na koncu se zip prebere nazaj in preveri. */
 async function pregZipFiles(r, P) {
   const dir = 'Pregledi/' + safeName(pregFolder(r)) + '/', out = [];
   const data = Object.assign(clone(r), { projekt: P.ime, fotoFiles: {} });
@@ -53,73 +50,60 @@ async function pregZipFiles(r, P) {
 async function exportZip() {
   const P = S.proj;
   await saveProj(P);
-  const root = safeName(P.ime) + '/', base = safeName(`${P.ime} ${today()}`);
-  let def, common;
+  const root = safeName(P.ime) + '/', name = safeName(`${P.ime} ${today()}`) + '.zip';
+  await zipTmpClean();
+  let file;
   try {
-    common = await run(async () => {
-      const out = [], keep = S.proj; S.proj = P;
+    file = await run(async () => {
+      const sink = await zipSink(name), zw = new ZipWriter(sink);
       try {
-        def = projectDef(P, e => 'Tlorisi/' + safeName(pad2n(P.etaze.indexOf(e)) + ' ' + e.ime) + '.jpg');
-        def.verzija = 2; def.ts = P.ts || {};
-        for (const e of P.etaze) { loading(true, 'Tloris ' + e.ime + ' …'); const s = await imgRaw(e.img); if (s) out.push([def.etaze.find(x => x.id === e.id).file, dataUrlBytes(s)]); }
-        out.push(['Projekt.xlsx', await projToXlsx(P), { base64: true }]);
-        for (const t of P.predloge) out.push(['Predloge/' + safeName('Predloga ' + t.naziv) + '.xlsx', await tplToXlsx(t), { base64: true }]);
-        if (P.cone.length) out.push(['Cone/Cone.xlsx', await zonesToXlsx(), { base64: true }]);
-      } finally { S.proj = keep; }
-      return out;
-    }, 'Pripravljam zip …');
-  } catch (e) { return; }
-  const list = await pregledi(P.id);
-  let idx = 0, part = 0, allOk = true, totalMB = 0;
-  while (true) {
-    part++;
-    let res;
-    try {
-      res = await run(async () => {
-        const z = new JSZip(); let size = 0, i = idx, nPreg = 0;
-        for (const [p, d, o] of common) { z.file(root + p, d, o); size += zsize(d); }
-        for (; i < list.length; i++) {
+        const keep = S.proj; S.proj = P; let def;
+        try {
+          def = projectDef(P, e => 'Tlorisi/' + safeName(pad2n(P.etaze.indexOf(e)) + ' ' + e.ime) + '.jpg');
+          def.verzija = 2; def.ts = P.ts || {};
+          for (const e of P.etaze) { loading(true, 'Tloris ' + e.ime + ' …'); const s = await imgRaw(e.img); if (s) await zw.add(root + def.etaze.find(x => x.id === e.id).file, dataUrlBytes(s)); }
+          await zw.add(root + 'Projekt.xlsx', await projToXlsx(P), { base64: true });
+          for (const t of P.predloge) await zw.add(root + 'Predloge/' + safeName('Predloga ' + t.naziv) + '.xlsx', await tplToXlsx(t), { base64: true });
+          if (P.cone.length) await zw.add(root + 'Cone/Cone.xlsx', await zonesToXlsx(), { base64: true });
+        } finally { S.proj = keep; }
+        const list = await pregledi(P.id);
+        for (let i = 0; i < list.length; i++) {
           const files = await pregZipFiles(list[i], P); imgTrim();
-          const sz = files.reduce((a, f) => a + zsize(f[1]), 0);
-          if (nPreg && size + sz > ZIP_PART_MAX) break;      // ta pregled gre v naslednji del
-          for (const [p, d] of files) z.file(root + p, d);
-          size += sz; nPreg++;
+          loading(true, `Zapisujem pregled ${i + 1} od ${list.length} …`);
+          for (const [p, d] of files) await zw.add(root + p, d);
         }
-        const more = i < list.length;
-        z.file(root + '_aplikacija/projekt.json', JSON.stringify(def));
-        z.file(root + '_aplikacija/del.json', JSON.stringify({ del: part, zadnji: !more, pregledov: nPreg }));
-        z.file(root + 'PREBERI.txt', 'Projekt aplikacije QI pregledi.\n\nV aplikaciji: »Uvozi projekt« in izberi ta zip.\nČe projekt na napravi že obstaja, izberi »Združi« – za vsako cono, predlogo, točko in opombo obvelja zadnja sprememba.\n\nExcel datoteke (Projekt, Predloge, Cone) lahko urejaš in jih ponovno uvoziš.\nOpis zgradbe: https://github.com/ZvsX45-hTbsk-non-responsive/ResponsiveAPP/blob/main/FORMAT.md\n' + (part > 1 || more ? '\nTa projekt je razdeljen na več delov (zip). Pri uvozu izberi vse dele hkrati ali enega za drugim – vsak del je samostojen.\n' : ''));
-        loading(true, part > 1 || more ? `Pakiram del ${part} …` : 'Pakiram …');
-        const blob = await z.generateAsync({ type: 'blob', mimeType: 'application/zip', compression: 'STORE', streamFiles: true },
-          m => loading(true, `Pakiram${part > 1 || more ? ' del ' + part : ''} … ${Math.round(m.percent)} %`));
-        return { blob, next: i, more };
-      }, part > 1 ? `Pripravljam del ${part} …` : 'Pripravljam zip …');
-    } catch (e) { allOk = false; break; }
-    const multi = part > 1 || res.more;
-    const name = multi ? `${base} del ${part}.zip` : `${base}.zip`;
-    const mb = (res.blob.size / 1048576).toFixed(1); totalMB += +mb;
-    const msg = multi
-      ? `Projekt »${P.ime}« – del ${part} je pripravljen (${mb} MB).` + (res.more ? '\nPo shranjevanju pripravim naslednji del.' : '\nTo je zadnji del.')
-      : `Projekt »${P.ime}« je pripravljen (${mb} MB).`;
-    const ok = await shareFile(res.blob, name, msg);
-    res.blob = null;
-    if (!ok) { allOk = false; if (multi) toast(`Del ${part} ni bil shranjen – izvoz prekinjen. Poskusi znova.`, 7000); break; }
-    idx = res.next;
-    if (!res.more) break;
-  }
+        await zw.add(root + '_aplikacija/projekt.json', JSON.stringify(def));
+        await zw.add(root + 'PREBERI.txt', 'Projekt aplikacije QI pregledi.\n\nV aplikaciji: »Uvozi projekt« in izberi ta zip.\nČe projekt na napravi že obstaja, izberi »Združi« – za vsako cono, predlogo, točko in opombo obvelja zadnja sprememba.\n\nExcel datoteke (Projekt, Predloge, Cone) lahko urejaš in jih ponovno uvoziš.\nOpis zgradbe: https://github.com/ZvsX45-hTbsk-non-responsive/ResponsiveAPP/blob/main/FORMAT.md\n');
+        loading(true, 'Zaključujem zip …');
+        await zw.finish();
+        const f = await sink.file('application/zip');
+        loading(true, 'Preverjam zip …');
+        await zipVerify(f, zw.entries, x => loading(true, `Preverjam zip … ${Math.round(x * 100)} %`));
+        return f;
+      } catch (e) { await sink.abort(); throw e; }
+    }, 'Pripravljam zip …');
+  } catch (e) { imgTrim(); return; }
   imgTrim();
-  if (allOk) {
+  const ok = await shareFile(file, name, `Projekt »${P.ime}« je pripravljen in preverjen (${(file.size / 1048576).toFixed(1)} MB).`);
+  if (ok) {
     for (const r of await pregledi(P.id)) if (r.dirty) { r.dirty = false; await DB.put('preg', r.id, r); }
     P.lastExport = Date.now(); P.dirty = false; await DB.put('proj', P.id, P);
-    if (S.view === 'proj') renderProj(S.tab);
-    toast(part > 1 ? `Projekt izvožen v ${part} delih (${totalMB.toFixed(0)} MB).` : 'Projekt izvožen.', 4000);
+    if (S.view === 'proj') renderProj(S.tab); toast('Projekt izvožen.', 3000);
   }
+  setTimeout(() => zipTmpClean(), 120000);   // začasni zip na disku pobrišemo, ko ga deljenje ne potrebuje več
 }
 
 /* ---------------- vhod: zip ali mapa → seznam datotek {path, name, get()} */
+/* bere samo kazalo; vsaka datoteka se prebere šele, ko je potrebna (z File.slice), s preverjanjem CRC */
 async function entriesFromZip(file) {
-  const z = await JSZip.loadAsync(file), out = [];
-  z.forEach((p, f) => { if (!f.dir && !/(^|\/)(__MACOSX|\.)/.test(p)) out.push({ path: p, get: () => f.async('arraybuffer') }); });
+  let out = [];
+  try {
+    for (const e of await zipReadDir(file)) if (!e.dir && !/(^|\/)(__MACOSX|\.)/.test(e.name)) out.push({ path: e.name, get: () => zipReadEntry(file, e) });
+  } catch (err) {
+    // nenavaden zip: rezervna pot prek JSZip (naloži cel zip)
+    const z = await JSZip.loadAsync(file); out = [];
+    z.forEach((p, f) => { if (!f.dir && !/(^|\/)(__MACOSX|\.)/.test(p)) out.push({ path: p, get: () => f.async('arraybuffer') }); });
+  }
   return stripRoot(out);
 }
 function entriesFromFiles(files) {
@@ -145,7 +129,7 @@ const txt = async e => new TextDecoder().decode(await e.get());
 async function openZipInput(input, target) {
   const fs = [...(input.files || [])].sort((a, b) => a.name.localeCompare(b.name, 'sl', { numeric: true })); input.value = '';
   if (!fs.length) return;
-  S.zipBatch = fs.length > 1 ? { i: 0, n: fs.length, st: 0, nNew: 0, nUpd: 0, pid: null } : null;
+  S.zipBatch = fs.length > 1 ? { i: 0, n: fs.length, st: 0, nNew: 0, nUpd: 0, miss: [], pid: null } : null;
   try {
     for (let i = 0; i < fs.length; i++) {
       const f = fs[i]; let ents;
@@ -202,6 +186,11 @@ async function withPhotos(e, ents) {
   return new TextEncoder().encode(JSON.stringify(j)).buffer;
 }
 function b64ofBuf(buf) { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); }
+async function zipMissWarn(miss) {
+  if (!miss || !miss.length) return;
+  const cone = [...new Set(miss)];
+  await dialog(`Pozor: ${miss.length} fotografij ni bilo mogoče zapisati na napravo (cone: ${cone.slice(0, 10).join(', ')}${cone.length > 10 ? ' …' : ''}).\n\nNajverjetneje je zmanjkalo prostora. Sprosti prostor in uvozi isti zip še enkrat – manjkajoče se dopolnijo, ostalo ostane.`, { ok: 'V redu' });
+}
 async function askMerge(ime) {
   const a = await choose(`Projekt »${ime}« že obstaja na tej napravi.`, ['Združi (obvelja zadnja sprememba)', 'Uvozi kot nov projekt']);
   if (a === null) throw new Error('preklicano');
@@ -230,7 +219,8 @@ async function importDef(def, ents, target) {
     await skomApplyProject(P);
     await loadProjects();
     const B = S.zipBatch;
-    if (B) { B.pid = P.id; B.nNew += res.nNew; B.nUpd += res.nUpd; if (B.i < B.n - 1) return true; res.nNew = B.nNew; }
+    if (B) { B.pid = P.id; B.nNew += res.nNew; B.nUpd += res.nUpd; B.miss.push(...res.miss); if (B.i < B.n - 1) return true; res.nNew = B.nNew; res.miss = B.miss; }
+    await zipMissWarn(res.miss);
     await dialog(`Projekt »${P.ime}« je na tej napravi.\n\n• etaž: ${P.etaze.length}\n• con: ${P.cone.length}\n• predlog: ${P.predloge.length}\n• pregledov: ${res.nNew}` + (B ? `\n\nUvoženih delov: ${B.n}` : ''), { ok: 'V redu' });
     return openProject(P.id, P.cone.length ? 'pregledi' : 'tlorisi');
   }
@@ -239,7 +229,8 @@ async function importDef(def, ents, target) {
   await skomApplyProject(await DB.get('proj', L.id) || L);
   await loadProjects();
   const B = S.zipBatch;
-  if (B) { B.pid = L.id; B.st += st.n; B.nNew += res.nNew; B.nUpd += res.nUpd; if (B.i < B.n - 1) return true; st.n = B.st; res.nNew = B.nNew; res.nUpd = B.nUpd; }
+  if (B) { B.pid = L.id; B.st += st.n; B.nNew += res.nNew; B.nUpd += res.nUpd; B.miss.push(...res.miss); if (B.i < B.n - 1) return true; st.n = B.st; res.nNew = B.nNew; res.nUpd = B.nUpd; res.miss = B.miss; }
+  await zipMissWarn(res.miss);
   const ch = st.n + res.nNew + res.nUpd;
   await dialog(ch ? `Projekt »${L.ime}« združen. Obveljale so zadnje spremembe.\n\n• spremembe projekta (etaže, cone, predloge): ${st.n}\n• pregledov novih: ${res.nNew}\n• pregledov posodobljenih: ${res.nUpd}`
     : `Ni novosti – projekt »${L.ime}« je že posodobljen.`, { ok: 'V redu' });

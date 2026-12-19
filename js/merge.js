@@ -90,7 +90,7 @@ const pregFolder = r => `${r.cona} ${fazaTok(r)}`;
 /* pregledi iz uvoženega projekta */
 async function applyRemotePregs(P, list) {
   const all = await pregledi(P.id);
-  let nNew = 0, nUpd = 0;
+  let nNew = 0, nUpd = 0, miss = [];
   for (let R0 of list) {
     const loc = all.find(x => x.id === R0.id) || all.filter(x => x.cona === R0.cona && fazaId(x) === fazaId(R0)).sort((a, b) => a.created < b.created ? 1 : -1)[0];
     if (!P.cone.some(c => c.ime === R0.cona)) continue;
@@ -106,14 +106,16 @@ async function applyRemotePregs(P, list) {
       await DB.put('preg', r.id, r); nNew++;
     } else {
       const m = mergePreg(loc, R0);
-      if (!m.n) continue;
+      if (!m.n) { R0 = null; imgTrim(); continue; }
       m.r.dirty = loc.dirty;
       await fetchMissingPhotos(m.r);
       await DB.put('preg', m.r.id, m.r); nUpd++;
     }
+    // preverjanje: vse fotografije iz datoteke so res zapisane na napravi
+    for (const id in (R0.fotoData || {})) if (!(await imgHas(id))) miss.push(R0.cona);
     R0 = null; imgTrim();
   }
-  return { nNew, nUpd };
+  return { nNew, nUpd, miss };
 }
 async function countRemotePregs(P, list) {
   const all = await pregledi(P.id); let n = 0;
