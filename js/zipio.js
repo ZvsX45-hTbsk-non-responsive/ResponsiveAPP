@@ -26,44 +26,94 @@ function stampProj(P) {
 function snapProj(P) { S.projSnap = projKeys(P); S.projSnapId = P.id; }
 
 /* ---------------- izvoz */
+/* Velik projekt se razdeli na več samostojnih zipov (do ~190 MB), da telefon ne ostane brez pomnilnika.
+   Vsak del ima projekt (tlorise, cone, predloge) in svoje preglede s fotografijami – lahko se uvozi sam ali vsi skupaj.
+   Fotografije gredo v zip bajt za bajtom (brez ponovnega stiskanja, brez izgube kakovosti). */
+const ZIP_PART_MAX = 190 * 1048576;
+const zsize = d => d == null ? 0 : (d.byteLength != null ? d.byteLength : d.size != null ? d.size : d.length || 0);
+async function pregZipFiles(r, P) {
+  const dir = 'Pregledi/' + safeName(pregFolder(r)) + '/', out = [];
+  const data = Object.assign(clone(r), { projekt: P.ime, fotoFiles: {} });
+  delete data.merged;
+  for (const n of r.opombe) for (let j = 0; j < n.foto.length; j++) {
+    const f = n.foto[j], s = await imgRaw(f.a); if (!s) continue;
+    loading(true, `${r.cona}: fotografija ${n.oznaka} …`);
+    const fn = 'Fotografije/' + safeName(`${n.oznaka}_${n.st}_${j + 1}_${f.a.slice(-4)}`) + '.jpg';
+    out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[f.a] = fn;
+  }
+  for (const who in (r.podpisi || {})) { const s = await imgRaw(r.podpisi[who]); if (!s) continue; const fn = 'Podpisi/' + safeName(who) + '.jpg'; out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[r.podpisi[who]] = fn; }
+  out.push([dir + 'pregled.json', JSON.stringify(data, null, 1)]);
+  if (r.stanje === 'Zaključeno') {
+    loading(true, `${r.cona}: PDF zapisnik …`);
+    const kp = S.preg, kj = S.proj; S.preg = r; S.proj = P;
+    try { out.push([dir + pdfName(r), await buildPdf(r)]); } finally { S.preg = kp; S.proj = kj; }
+  }
+  return out;
+}
 async function exportZip() {
   const P = S.proj;
   await saveProj(P);
-  const blob = await run(async () => {
-    const z = new JSZip(), root = safeName(P.ime) + '/';
-    const keep = S.proj, keepPreg = S.preg; S.proj = P;
-    const def = projectDef(P, e => 'Tlorisi/' + safeName(pad2n(P.etaze.indexOf(e)) + ' ' + e.ime) + '.jpg');
-    def.verzija = 2; def.ts = P.ts || {};
-    for (const e of P.etaze) { loading(true, 'Tloris ' + e.ime + ' …'); z.file(root + def.etaze.find(x => x.id === e.id).file, b64of(await imgGet(e.img)), { base64: true }); }
-    z.file(root + 'Projekt.xlsx', await projToXlsx(P), { base64: true });
-    for (const t of P.predloge) z.file(root + 'Predloge/' + safeName('Predloga ' + t.naziv) + '.xlsx', await tplToXlsx(t), { base64: true });
-    if (P.cone.length) z.file(root + 'Cone/Cone.xlsx', await zonesToXlsx(), { base64: true });
-    const list = await pregledi(P.id);
-    for (const r of list) {
-      const dir = root + 'Pregledi/' + safeName(pregFolder(r)) + '/';
-      const data = Object.assign(clone(r), { projekt: P.ime, fotoFiles: {} });
-      delete data.merged;
-      for (const n of r.opombe) for (let j = 0; j < n.foto.length; j++) {
-        const f = n.foto[j], s = await imgGet(f.a); if (!s) continue;
-        loading(true, `${r.cona}: fotografija ${n.oznaka} …`);
-        const fn = 'Fotografije/' + safeName(`${n.oznaka}_${n.st}_${j + 1}_${f.a.slice(-4)}`) + '.jpg';
-        z.file(dir + fn, b64of(s), { base64: true }); data.fotoFiles[f.a] = fn;
-      }
-      for (const who in (r.podpisi || {})) { const s = await imgGet(r.podpisi[who]); if (!s) continue; const fn = 'Podpisi/' + safeName(who) + '.jpg'; z.file(dir + fn, b64of(s), { base64: true }); data.fotoFiles[r.podpisi[who]] = fn; }
-      z.file(dir + 'pregled.json', JSON.stringify(data, null, 1));
-      if (r.stanje === 'Zaključeno') { loading(true, `${r.cona}: PDF zapisnik …`); S.preg = r; z.file(dir + pdfName(r), await buildPdf(r)); }
-    }
-    S.preg = keepPreg; S.proj = keep;
-    z.file(root + '_aplikacija/projekt.json', JSON.stringify(def));
-    z.file(root + 'PREBERI.txt', 'Projekt aplikacije QI pregledi.\n\nV aplikaciji: »Uvozi projekt« in izberi ta zip.\nČe projekt na napravi že obstaja, izberi »Združi« – za vsako cono, predlogo, točko in opombo obvelja zadnja sprememba.\n\nExcel datoteke (Projekt, Predloge, Cone) lahko urejaš in jih ponovno uvoziš.\nOpis zgradbe: https://github.com/ZvsX45-hTbsk-non-responsive/ResponsiveAPP/blob/main/FORMAT.md\n');
-    loading(true, 'Pakiram …');
-    return z.generateAsync({ type: 'blob', mimeType: 'application/zip' });
-  }, 'Pripravljam zip …');
-  const ok = await shareFile(blob, safeName(`${P.ime} ${today()}`) + '.zip', `Projekt »${P.ime}« je pripravljen (${(blob.size / 1048576).toFixed(1)} MB).`);
-  if (ok) {
+  const root = safeName(P.ime) + '/', base = safeName(`${P.ime} ${today()}`);
+  let def, common;
+  try {
+    common = await run(async () => {
+      const out = [], keep = S.proj; S.proj = P;
+      try {
+        def = projectDef(P, e => 'Tlorisi/' + safeName(pad2n(P.etaze.indexOf(e)) + ' ' + e.ime) + '.jpg');
+        def.verzija = 2; def.ts = P.ts || {};
+        for (const e of P.etaze) { loading(true, 'Tloris ' + e.ime + ' …'); const s = await imgRaw(e.img); if (s) out.push([def.etaze.find(x => x.id === e.id).file, dataUrlBytes(s)]); }
+        out.push(['Projekt.xlsx', await projToXlsx(P), { base64: true }]);
+        for (const t of P.predloge) out.push(['Predloge/' + safeName('Predloga ' + t.naziv) + '.xlsx', await tplToXlsx(t), { base64: true }]);
+        if (P.cone.length) out.push(['Cone/Cone.xlsx', await zonesToXlsx(), { base64: true }]);
+      } finally { S.proj = keep; }
+      return out;
+    }, 'Pripravljam zip …');
+  } catch (e) { return; }
+  const list = await pregledi(P.id);
+  let idx = 0, part = 0, allOk = true, totalMB = 0;
+  while (true) {
+    part++;
+    let res;
+    try {
+      res = await run(async () => {
+        const z = new JSZip(); let size = 0, i = idx, nPreg = 0;
+        for (const [p, d, o] of common) { z.file(root + p, d, o); size += zsize(d); }
+        for (; i < list.length; i++) {
+          const files = await pregZipFiles(list[i], P); imgTrim();
+          const sz = files.reduce((a, f) => a + zsize(f[1]), 0);
+          if (nPreg && size + sz > ZIP_PART_MAX) break;      // ta pregled gre v naslednji del
+          for (const [p, d] of files) z.file(root + p, d);
+          size += sz; nPreg++;
+        }
+        const more = i < list.length;
+        z.file(root + '_aplikacija/projekt.json', JSON.stringify(def));
+        z.file(root + '_aplikacija/del.json', JSON.stringify({ del: part, zadnji: !more, pregledov: nPreg }));
+        z.file(root + 'PREBERI.txt', 'Projekt aplikacije QI pregledi.\n\nV aplikaciji: »Uvozi projekt« in izberi ta zip.\nČe projekt na napravi že obstaja, izberi »Združi« – za vsako cono, predlogo, točko in opombo obvelja zadnja sprememba.\n\nExcel datoteke (Projekt, Predloge, Cone) lahko urejaš in jih ponovno uvoziš.\nOpis zgradbe: https://github.com/ZvsX45-hTbsk-non-responsive/ResponsiveAPP/blob/main/FORMAT.md\n' + (part > 1 || more ? '\nTa projekt je razdeljen na več delov (zip). Pri uvozu izberi vse dele hkrati ali enega za drugim – vsak del je samostojen.\n' : ''));
+        loading(true, part > 1 || more ? `Pakiram del ${part} …` : 'Pakiram …');
+        const blob = await z.generateAsync({ type: 'blob', mimeType: 'application/zip', compression: 'STORE', streamFiles: true },
+          m => loading(true, `Pakiram${part > 1 || more ? ' del ' + part : ''} … ${Math.round(m.percent)} %`));
+        return { blob, next: i, more };
+      }, part > 1 ? `Pripravljam del ${part} …` : 'Pripravljam zip …');
+    } catch (e) { allOk = false; break; }
+    const multi = part > 1 || res.more;
+    const name = multi ? `${base} del ${part}.zip` : `${base}.zip`;
+    const mb = (res.blob.size / 1048576).toFixed(1); totalMB += +mb;
+    const msg = multi
+      ? `Projekt »${P.ime}« – del ${part} je pripravljen (${mb} MB).` + (res.more ? '\nPo shranjevanju pripravim naslednji del.' : '\nTo je zadnji del.')
+      : `Projekt »${P.ime}« je pripravljen (${mb} MB).`;
+    const ok = await shareFile(res.blob, name, msg);
+    res.blob = null;
+    if (!ok) { allOk = false; if (multi) toast(`Del ${part} ni bil shranjen – izvoz prekinjen. Poskusi znova.`, 7000); break; }
+    idx = res.next;
+    if (!res.more) break;
+  }
+  imgTrim();
+  if (allOk) {
     for (const r of await pregledi(P.id)) if (r.dirty) { r.dirty = false; await DB.put('preg', r.id, r); }
     P.lastExport = Date.now(); P.dirty = false; await DB.put('proj', P.id, P);
-    if (S.view === 'proj') renderProj(S.tab); toast('Projekt izvožen.', 3000); }
+    if (S.view === 'proj') renderProj(S.tab);
+    toast(part > 1 ? `Projekt izvožen v ${part} delih (${totalMB.toFixed(0)} MB).` : 'Projekt izvožen.', 4000);
+  }
 }
 
 /* ---------------- vhod: zip ali mapa → seznam datotek {path, name, get()} */
@@ -91,12 +141,23 @@ function stripRoot(list) {
 const txt = async e => new TextDecoder().decode(await e.get());
 
 /* ---------------- gumbi */
+/* en ali več zipov (deli velikega izvoza »… del 1.zip«, »… del 2.zip«) – uvozijo se po vrsti, en naenkrat */
 async function openZipInput(input, target) {
-  const f = input.files && input.files[0]; input.value = '';
-  if (!f) return;
-  let ents;
-  try { ents = await run(() => entriesFromZip(f), 'Berem zip …'); } catch (e) { return toast('To ni veljaven zip: ' + errMsg(e), 6000); }
-  await openEntries(ents, target, f.name.replace(/\.zip$/i, ''));
+  const fs = [...(input.files || [])].sort((a, b) => a.name.localeCompare(b.name, 'sl', { numeric: true })); input.value = '';
+  if (!fs.length) return;
+  S.zipBatch = fs.length > 1 ? { i: 0, n: fs.length, st: 0, nNew: 0, nUpd: 0, pid: null } : null;
+  try {
+    for (let i = 0; i < fs.length; i++) {
+      const f = fs[i]; let ents;
+      if (S.zipBatch) S.zipBatch.i = i;
+      try { ents = await run(() => entriesFromZip(f), fs.length > 1 ? `Berem del ${i + 1} od ${fs.length} …` : 'Berem zip …'); }
+      catch (e) { return toast(`${f.name}: to ni veljaven zip – ${errMsg(e)}` + (i ? `\nDeli 1–${i} so že uvoženi; uvozi preostale.` : ''), 8000); }
+      const ok = await openEntries(ents, target, f.name.replace(/(\s+del\s+\d+)?\.zip$/i, ''));
+      ents = null; imgTrim();
+      if (!ok) { if (i) toast(`Uvoz se je ustavil pri ${f.name}. Deli 1–${i} so uvoženi; ponovno izberi preostale.`, 8000); return; }
+      if (S.zipBatch && S.zipBatch.pid) target = S.zipBatch.pid;
+    }
+  } finally { S.zipBatch = null; }
 }
 async function openFolderInput(input, target) {
   const files = [...(input.files || [])]; input.value = '';
@@ -112,7 +173,7 @@ async function openEntries(ents, target, guessName) {
     if (pj) {
       const def = JSON.parse(await txt(pj));
       if (def.format !== 'qi-projekt') throw new Error('To ni projekt aplikacije QI pregledi.');
-      return await importDef(def, ents, target);
+      await importDef(def, ents, target); return true;
     }
     // samo mapa z Excel datotekami in tlorisi (pripravljena ročno)
     const items = ents.filter(e => !/^_aplikacija\//.test(e.path)).map(e => ({ name: e.name, mime: '', get: /pregled\.json$/i.test(e.name) ? () => withPhotos(e, ents) : e.get }));
@@ -128,7 +189,8 @@ async function openEntries(ents, target, guessName) {
       else return runImport(emptyProject(ex ? ime + ' (2)' : ime), items, true);
     }
     await runImport(P, items, false);
-  } catch (e) { if (e && e.message === 'preklicano') return; toast('Uvoz ni uspel: ' + errMsg(e), 7000); }
+    return true;
+  } catch (e) { if (e && e.message === 'preklicano') return false; toast('Uvoz ni uspel: ' + errMsg(e), 7000); return false; }
 }
 async function withPhotos(e, ents) {
   const j = JSON.parse(await txt(e)), dir = e.path.replace(/[^/]*$/, '');
@@ -152,7 +214,7 @@ async function importDef(def, ents, target) {
   const getPlan = async e => { const f = get(e.file) || get('tlorisi/' + e.file.split('/').pop()); if (!f) throw new Error('Manjka tloris ' + e.file); return 'data:image/jpeg;base64,' + b64ofBuf(await f.get()); };
   // pregledi: nov format (Pregledi/*/pregled.json) ali star (pregledi.json + slike/)
   let pregs = [];
-  for (const e of ents.filter(e => /^Pregledi\/.+\/pregled\.json$/.test(e.path))) pregs.push(JSON.parse(new TextDecoder().decode(await withPhotos(e, ents))));
+  for (const e of ents.filter(e => /^Pregledi\/.+\/pregled\.json$/.test(e.path))) { const j = JSON.parse(await txt(e)); Object.defineProperty(j, '_load', { value: () => withPhotos(e, ents), enumerable: false }); pregs.push(j); }
   const old = get('pregledi.json');
   if (old) {
     pregs = JSON.parse(await txt(old));
@@ -167,13 +229,17 @@ async function importDef(def, ents, target) {
     const res = await run(() => applyRemotePregs(P, pregs), 'Uvažam preglede …');
     await skomApplyProject(P);
     await loadProjects();
-    await dialog(`Projekt »${P.ime}« je na tej napravi.\n\n• etaž: ${P.etaze.length}\n• con: ${P.cone.length}\n• predlog: ${P.predloge.length}\n• pregledov: ${res.nNew}`, { ok: 'V redu' });
+    const B = S.zipBatch;
+    if (B) { B.pid = P.id; B.nNew += res.nNew; B.nUpd += res.nUpd; if (B.i < B.n - 1) return true; res.nNew = B.nNew; }
+    await dialog(`Projekt »${P.ime}« je na tej napravi.\n\n• etaž: ${P.etaze.length}\n• con: ${P.cone.length}\n• predlog: ${P.predloge.length}\n• pregledov: ${res.nNew}` + (B ? `\n\nUvoženih delov: ${B.n}` : ''), { ok: 'V redu' });
     return openProject(P.id, P.cone.length ? 'pregledi' : 'tlorisi');
   }
   const st = await run(() => mergeProjDef(L, def, getPlan), 'Združujem projekt …');
   const res = await run(() => applyRemotePregs(L, pregs), 'Združujem preglede …');
   await skomApplyProject(await DB.get('proj', L.id) || L);
   await loadProjects();
+  const B = S.zipBatch;
+  if (B) { B.pid = L.id; B.st += st.n; B.nNew += res.nNew; B.nUpd += res.nUpd; if (B.i < B.n - 1) return true; st.n = B.st; res.nNew = B.nNew; res.nUpd = B.nUpd; }
   const ch = st.n + res.nNew + res.nUpd;
   await dialog(ch ? `Projekt »${L.ime}« združen. Obveljale so zadnje spremembe.\n\n• spremembe projekta (etaže, cone, predloge): ${st.n}\n• pregledov novih: ${res.nNew}\n• pregledov posodobljenih: ${res.nUpd}`
     : `Ni novosti – projekt »${L.ime}« je že posodobljen.`, { ok: 'V redu' });

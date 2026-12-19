@@ -77,7 +77,7 @@ function renumber(r) {
 }
 /* fotografije, vgrajene v pregled.json */
 async function putEmbedded(R0) {
-  for (const id in (R0.fotoData || {})) if (!(await imgGet(id))) await imgPut('data:image/jpeg;base64,' + R0.fotoData[id], id);
+  for (const id in (R0.fotoData || {})) if (!(await imgHas(id))) await imgPutRaw('data:image/jpeg;base64,' + R0.fotoData[id], id);
 }
 async function fetchMissingPhotos(r) {
   for (const n of r.opombe) for (const f of n.foto) {
@@ -91,10 +91,11 @@ const pregFolder = r => `${r.cona} ${fazaTok(r)}`;
 async function applyRemotePregs(P, list) {
   const all = await pregledi(P.id);
   let nNew = 0, nUpd = 0;
-  for (const R0 of list) {
+  for (let R0 of list) {
     const loc = all.find(x => x.id === R0.id) || all.filter(x => x.cona === R0.cona && fazaId(x) === fazaId(R0)).sort((a, b) => a.created < b.created ? 1 : -1)[0];
     if (!P.cone.some(c => c.ime === R0.cona)) continue;
     loading(true, 'Pregled ' + R0.cona + ' …');
+    if (R0._load) R0 = JSON.parse(new TextDecoder().decode(await R0._load()));   // fotografije šele zdaj, en pregled naenkrat
     await putEmbedded(R0);
     if (!loc) {
       const r = clone(R0);
@@ -110,6 +111,7 @@ async function applyRemotePregs(P, list) {
       await fetchMissingPhotos(m.r);
       await DB.put('preg', m.r.id, m.r); nUpd++;
     }
+    R0 = null; imgTrim();
   }
   return { nNew, nUpd };
 }
