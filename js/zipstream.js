@@ -7,7 +7,19 @@
    Podpira tudi stisnjene zipe (deflate – npr. ponovno zapakirane na Windows/Mac) in preveri CRC. */
 
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+/* hitri CRC (8 bajtov naenkrat, »slicing-by-8«); crcUpd nadaljuje izračun čez več kosov */
+const CRC_T8 = (() => { const t = new Int32Array(2048); for (let n = 0; n < 256; n++) t[n] = CRC_T[n]; for (let n = 0; n < 256; n++) { let c = t[n]; for (let k = 1; k < 8; k++) { c = t[c & 255] ^ (c >>> 8); t[k * 256 + n] = c; } } return t; })();
+function crcUpd(c, u8) {
+  const T = CRC_T8, L = u8.length; let i = 0;
+  for (const L8 = L - 7; i < L8; i += 8) {
+    const a = c ^ (u8[i] | (u8[i + 1] << 8) | (u8[i + 2] << 16) | (u8[i + 3] << 24));
+    c = T[1792 + (a & 255)] ^ T[1536 + ((a >>> 8) & 255)] ^ T[1280 + ((a >>> 16) & 255)] ^ T[1024 + (a >>> 24)]
+      ^ T[768 + u8[i + 4]] ^ T[512 + u8[i + 5]] ^ T[256 + u8[i + 6]] ^ T[u8[i + 7]];
+  }
+  for (; i < L; i++) c = T[(c ^ u8[i]) & 255] ^ (c >>> 8);
+  return c;
+}
+function crc32(u8) { return (crcUpd(-1, u8) ^ -1) >>> 0; }
 
 async function zipBytes(d, o) {
   if (d == null) return new Uint8Array(0);
@@ -167,15 +179,43 @@ async function zipReadEntry(file, e, check = true) {
   if (u.length !== e.usize || (check && crc32(u) !== e.crc)) throw new Error('Poškodovana datoteka v zipu: ' + e.name);
   return u;
 }
-/* preveri cel zip (po izvozu): kazalo se ujema z zapisanim, vsaka datoteka ima pravilen CRC */
+/* preveri cel zip (po izvozu): kazalo se ujema z zapisanim, vsaka datoteka ima pravilen CRC.
+   Nestisnjen zip (naš izvoz) se prebere zaporedno v velikih kosih (16 MB) – na telefonu je to mnogo hitreje
+   kot tisoče majhnih branj (ena fotografija = eno branje). */
 async function zipVerify(file, written, progress) {
   const ents = await zipReadDir(file);
   if (ents.length !== written.length) throw new Error(`Zip ni popoln (${ents.length} od ${written.length} datotek).`);
-  let done = 0; const total = ents.reduce((a, e) => a + e.csize, 0) || 1;
   for (let i = 0; i < ents.length; i++) {
     const e = ents[i], w = written[i];
     if (e.name !== w.name || e.crc !== w.crc || e.usize !== w.size) throw new Error('Zip se ne ujema z zapisanim: ' + w.name);
-    await zipReadEntry(file, e, true);
-    done += e.csize; if (progress && (i % 20 === 0)) progress(done / total);
   }
+  const total = file.size || 1;
+  let shown = -1;
+  const prog = pos => { if (!progress) return; const p = Math.floor(pos / total * 100); if (p !== shown) { shown = p; progress(pos / total); } };
+  prog(0);
+  if (ents.some(e => e.method !== 0)) {   /* stisnjen zip (ni naš izvoz): datoteko za datoteko */
+    for (const e of ents) { await zipReadEntry(file, e, true); prog(e.off + e.csize); }
+    return;
+  }
+  const CH = 16777216;
+  let bs = 0, buf = new Uint8Array(0);
+  const load = async pos => { bs = pos; buf = await zipSliceBytes(file, pos, Math.min(file.size, pos + CH)); };
+  const order = ents.slice().sort((a, b) => a.off - b.off);
+  for (const e of order) {
+    if (e.off < bs || e.off + 30 > bs + buf.length) await load(e.off);
+    const hv = new DataView(buf.buffer, buf.byteOffset + (e.off - bs), 30);
+    if (hv.getUint32(0, true) !== 0x04034b50) throw new Error('Pokvarjena datoteka v zipu: ' + e.name);
+    const start = e.off + 30 + hv.getUint16(26, true) + hv.getUint16(28, true), end = start + e.csize;
+    if (end > file.size) throw new Error('Zip je nepopoln: ' + e.name);
+    let c = -1, p = start;
+    while (p < end) {
+      if (p < bs || p >= bs + buf.length) await load(p);
+      const b = Math.min(buf.length, end - bs);
+      if (b <= p - bs) throw new Error('Zip je nepopoln: ' + e.name);
+      c = crcUpd(c, buf.subarray(p - bs, b)); p = bs + b;
+      prog(p);
+    }
+    if (((c ^ -1) >>> 0) !== e.crc) throw new Error('Poškodovana datoteka v zipu: ' + e.name);
+  }
+  prog(total);
 }
