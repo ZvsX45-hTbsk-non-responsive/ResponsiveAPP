@@ -745,8 +745,9 @@ async function delNap() {
 
 /* ---------------- fotografije */
 /* vse fotografije so kvadrat (izrez na sredini, največ 1600 px) – predvidljiva oblika v aplikaciji in PDF */
-function sqCrop(src, w, h) {
-  const s = Math.min(w, h), o = Math.min(1600, s), c = document.createElement('canvas');
+/* z > 1: digitalna povečava – izreže sredino (enako, kot je prikazano v iskalu) */
+function sqCrop(src, w, h, z) {
+  const s = Math.min(w, h) / Math.max(1, z || 1), o = Math.min(1600, Math.round(s * Math.max(1, z || 1))), c = document.createElement('canvas');
   c.width = c.height = o;
   c.getContext('2d').drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, o, o);
   return c;
@@ -797,9 +798,9 @@ function camShot() {
     try { stream = await camStart(); } catch (e) { toast('Kamera ni dostopna: ' + errMsg(e), 5000); return resolve(undefined); }
     const ov = $('#ov');
     ov.innerHTML = `<div class="top"><button id="camX">Zavrzi</button><span>${S.nap ? S.nap.foto.length + ' foto' : ''}</span><button id="camOk"><b>Uporabi</b></button></div>
-      <div class="cv"><video id="camV" playsinline autoplay muted style="width:min(100%,100vh - 220px);aspect-ratio:1;object-fit:cover"></video></div>
+      <div class="cv"><div class="camwrap"><video id="camV" playsinline autoplay muted></video><button class="camz" id="camZ">1×</button></div></div>
       <div class="camstrip" id="camStrip"></div>
-      <div class="shut"><button id="camS" aria-label="Fotografiraj"></button><span class="camn"></span></div>`;
+      <div class="shut"><label class="camsys" title="Odpri kamero telefona (najboljši fokus, tudi od blizu)">Kamera<br>telefona<input type="file" accept="image/*" capture="environment"></label><button id="camS" aria-label="Fotografiraj"></button><span class="camn"></span></div>`;
     ov.style.display = 'flex';
     const fly = CAM && CAM.fly; if (CAM) CAM.fly = null;
     const fotos = S.nap ? S.nap.foto.slice(0, fly ? -1 : undefined) : [];
@@ -807,13 +808,106 @@ function camShot() {
     const st = $('#camStrip'); if (st) { st.innerHTML = srcs.filter(Boolean).map(s => `<img src="${s}">`).join(''); st.scrollLeft = 1e6; }
     if (fly) camFly(fly);
     const v = $('#camV'); v.srcObject = stream; try { await v.play(); } catch (e) {}
+    camTrackSetup(v, stream); camZoomBind(v);
+    /* kamera telefona: najboljši samodejni fokus (tudi od blizu, menjava objektivov) – iskalo aplikacije se medtem ustavi */
+    const sys = $('#ov .camsys input');
+    const resume = async () => {
+      if (!sys.isConnected || (CAM && CAM.stream && CAM.stream.active)) return;
+      try { const st = await camStart(); v.srcObject = st; try { await v.play(); } catch (e) {} camTrackSetup(v, st); } catch (e) {}
+    };
+    sys.onclick = () => { camStop(); v.srcObject = null; window.addEventListener('focus', () => setTimeout(() => { if (!sys.files || !sys.files.length) resume(); }, 1200), { once: true }); };
+    sys.addEventListener('cancel', resume);
+    sys.onchange = async () => {
+      const f = sys.files && sys.files[0]; if (!f) return resume();
+      let c; try { c = await readPhoto(f); } catch (e) { toast(errMsg(e)); sys.value = ''; return resume(); }
+      sys.value = ''; resolve(c);
+    };
     $('#camX').onclick = () => { closeOv(); resolve('zavrzi'); };
     $('#camOk').onclick = () => { closeOv(); resolve(null); };
     $('#camS').onclick = () => {
       const w = v.videoWidth, h = v.videoHeight; if (!w) return;
-      resolve(sqCrop(v, w, h));
+      resolve(sqCrop(v, w, h, CAM && !CAM.hw ? CAM.z : 1));
     };
   });
+}
+/* povečava v iskalu: razteg z dvema prstoma ali gumb 1× / 2×.
+   Kjer kamera podpira optično/strojno povečavo (večina telefonov Android), se uporabi ta; sicer digitalna (izrez sredine). */
+const CAMZ_MAX = 8;
+/* zmožnosti kamere: strojna povečava, neprekinjen samodejni fokus, fokus na dotik */
+function camTrackSetup(v, stream) {
+  if (!CAM) return;
+  const tr = stream.getVideoTracks()[0];
+  let caps = {}; try { caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; } catch (e) {}
+  const hz = caps.zoom && caps.zoom.max > caps.zoom.min ? caps.zoom : null;
+  CAM.hw = hz ? { tr, min: hz.min, max: hz.max } : null;
+  CAM.zmax = hz ? Math.max(1, Math.min(CAMZ_MAX, hz.max)) : 5;
+  CAM.z = Math.min(CAM.z || 1, CAM.zmax);
+  camZoom(CAM.z, true);
+  const fm = caps.focusMode || [];
+  CAM.tr = tr;
+  CAM.focusC = fm.includes('continuous');
+  const sc = navigator.mediaDevices.getSupportedConstraints ? navigator.mediaDevices.getSupportedConstraints() : {};
+  CAM.focusTap = !!sc.pointsOfInterest && (fm.includes('single-shot') || CAM.focusC);
+  CAM.focusS = fm.includes('single-shot');
+  if (CAM.focusC) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+}
+function camZoomBind(v) {
+  const cv = $('#ov .cv'); let P = null, tap = null;
+  cv.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) { e.preventDefault(); tap = null; P = { d: tDist(e.touches), z: CAM ? CAM.z : 1 }; }
+    else if (e.touches.length === 1) tap = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: false });
+  cv.addEventListener('touchmove', e => {
+    if (P && e.touches.length === 2) { e.preventDefault(); camZoom(P.z * tDist(e.touches) / P.d); }
+    else if (tap && e.touches.length === 1 && Math.hypot(e.touches[0].clientX - tap.x, e.touches[0].clientY - tap.y) > 12) tap = null;
+  }, { passive: false });
+  cv.addEventListener('touchend', e => {
+    if (e.touches.length < 2) P = null;
+    if (tap && !e.touches.length && e.target === v) camFocusAt(v, tap.x, tap.y);
+    tap = null;
+  });
+  /* računalnik: kolešček miške */
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (CAM) camZoom(CAM.z * Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.01)); }, { passive: false });
+  $('#camZ').onclick = () => { if (CAM) camZoom(CAM.z > 1.05 ? 1 : Math.min(2, CAM.zmax)); };
+}
+/* fokus na mesto dotika (kjer kamera to podpira, npr. Chrome na Androidu); kasneje nazaj na neprekinjen fokus */
+function camFocusAt(v, x, y) {
+  if (!CAM || !CAM.focusTap || !CAM.tr) return;
+  const r = v.parentElement.getBoundingClientRect(), w = v.videoWidth, h = v.videoHeight; if (!w || !h) return;   /* okvir iskala (brez digitalne povečave) */
+  const z = CAM.hw ? 1 : CAM.z || 1;
+  const nx = 0.5 + ((x - r.left) / r.width - 0.5) / z, ny = 0.5 + ((y - r.top) / r.height - 0.5) / z;
+  const sq = Math.min(w, h);
+  const px = Math.max(0, Math.min(1, ((w - sq) / 2 + nx * sq) / w)), py = Math.max(0, Math.min(1, ((h - sq) / 2 + ny * sq) / h));
+  const tr = CAM.tr;
+  tr.applyConstraints({ advanced: [{ pointsOfInterest: [{ x: px, y: py }], focusMode: CAM.focusS ? 'single-shot' : 'continuous' }] }).catch(() => {});
+  const ring = document.createElement('div'); ring.className = 'camfoc';
+  ring.style.left = x + 'px'; ring.style.top = y + 'px'; document.body.appendChild(ring);
+  setTimeout(() => ring.remove(), 900);
+  clearTimeout(CAM.focT);
+  if (CAM.focusS && CAM.focusC) CAM.focT = setTimeout(() => { if (CAM && CAM.tr === tr) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); }, 6000);
+}
+function camZoom(z, force) {
+  if (!CAM) return;
+  z = Math.max(1, Math.min(CAM.zmax || 5, z));
+  if (!force && Math.abs(z - CAM.z) < 0.01) return;
+  CAM.z = z;
+  const b = $('#camZ'); if (b) { b.textContent = (Math.round(z * 10) / 10).toString().replace('.', ',') + '×'; b.classList.toggle('on', z > 1.05); }
+  const v = $('#camV'); if (!v) return;
+  if (CAM.hw) {
+    v.style.transform = '';
+    const val = Math.max(CAM.hw.min, Math.min(CAM.hw.max, z));
+    /* največ ena zahteva hkrati; vmesne vrednosti med raztegom se preskočijo */
+    CAM.hwWant = val;
+    if (CAM.hwBusy) return;
+    const go = () => {
+      if (!CAM || !CAM.hw || CAM.hwWant == null) return;
+      const w = CAM.hwWant; CAM.hwWant = null; CAM.hwBusy = true;
+      CAM.hw.tr.applyConstraints({ advanced: [{ zoom: w }] })
+        .catch(() => { if (CAM) { CAM.hw = null; CAM.zmax = 5; camZoom(CAM.z, true); } })   /* strojna povečava ne dela → digitalna */
+        .finally(() => { if (CAM) { CAM.hwBusy = false; if (CAM.hwWant != null) go(); } });
+    };
+    go();
+  } else v.style.transform = z > 1 ? `scale(${z})` : '';
 }
 /* animacija: posnetek se iz celega zaslona pomanjša v sličico */
 function camFly(src) {

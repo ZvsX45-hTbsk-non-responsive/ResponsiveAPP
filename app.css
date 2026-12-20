@@ -825,3 +825,14 @@ header button.x { font-size:22px !important; font-weight:400 !important; min-wid
 /* zamrznjena faza: trenutno stanje opravila iz kasnejše faze */
 .task .zdaj { margin-left:6px; font-size:11px; font-weight:500; opacity:.85; }
 .zdaj.ok { color:var(--ok); } .zdaj.nok { color:var(--red); } .zdaj.open { color:var(--mut); }
+
+/* kamera: povečava v iskalu */
+#ov .cv { position:relative; touch-action:none; }
+#ov .camwrap { position:relative; width:min(100%, 100vh - 220px); aspect-ratio:1; overflow:hidden; }
+#ov .camwrap video { width:100%; height:100%; object-fit:cover; display:block; transform-origin:50% 50%; }
+#ov .camz { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); min-width:46px; height:34px; padding:0 10px; border-radius:17px; border:0; background:rgba(0,0,0,.5); color:#fff; font:600 14px -apple-system, system-ui, sans-serif; }
+#ov .camz.on { color:#ffd60a; }
+#ov .camsys { position:absolute; left:16px; color:#fff; font-size:12px; line-height:1.25; text-align:center; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.14); cursor:pointer; }
+#ov .camsys input { display:none; }
+.camfoc { position:fixed; z-index:60; width:64px; height:64px; margin:-32px 0 0 -32px; border:2px solid #ffd60a; border-radius:6px; pointer-events:none; animation:camfoc .9s ease-out forwards; }
+@keyframes camfoc { 0% { transform:scale(1.4); opacity:1; } 30% { transform:scale(1); } 80% { opacity:1; } 100% { opacity:0; } }
