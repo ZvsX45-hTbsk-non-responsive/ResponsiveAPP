@@ -101,6 +101,7 @@ async function dxPregled(D, r, first, zb) {
     if (meta) D.text(meta, { sz: 8.5, color: '555555', after: 40 });
     if (n.opis) D.text(n.opis, { sz: 10 });
     if (n.kom) D.text('Komentar ob preverjanju: ' + n.kom, { sz: 9.5 });
+    for (const k of (n.komentarji || [])) D.text('Komentar ' + fmtDate(k.d) + (k.avtor ? ' (' + k.avtor + ')' : '') + ': ' + k.t, { sz: 9.5 });
     const ph = []; for (const f of n.foto) { const src = await imgGet(f.a); if (src) ph.push(src); }
     for (let k = 0; k < ph.length; k += 2) {
       const cells = [];

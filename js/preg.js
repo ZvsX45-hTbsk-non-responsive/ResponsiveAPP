@@ -193,6 +193,7 @@ function koncniHtml() {
         ${n.opis ? `<div class="oo">${esc(n.opis)}</div>` : ''}
         ${n.foto.length ? `<div class="om">${n.foto.length} foto</div>` : ''}
         ${n.kom ? `<div class="kkom">Komentar: ${esc(n.kom)}</div>` : ''}
+        ${komList(n).map(k => `<div class="kkom">${esc(fmtDate(k.d))}: ${esc(k.t)}</div>`).join('')}
         ${zdajOf(n) ? `<div class="kkom zdaj ${OPR_CLS[zdajOf(n).st]}">Zdaj: ${esc(zdajOf(n).st)} v ${esc(zdajOf(n).kr)}</div>` : ''}
         <div class="kact">
           <div class="seg" style="margin:0">${['Odpravljeno', 'Ni odpravljeno'].map(v => `<button class="${n.stanje === v ? 'on ' + (v === 'Odpravljeno' ? 'ok' : 'nok') : ''}" ${ro} onclick="setTaskSt('${esc(n.id)}','${v}')">${v}</button>`).join('')}</div>
@@ -567,6 +568,7 @@ function renderNap() {
       <div class="lbl">Opis pomanjkljivosti</div>
       <div class="pad"><textarea id="napOpis" ${ro} oninput="S.nap.opis=this.value;napSug()" placeholder="Kaj je narobe?">${esc(N.opis)}</textarea></div><div id="napSug"></div>${ro ? '' : histChips(hk(r.predloga.id, 'opis', N.st), "S.nap.opis=v;$('#napOpis').value=v")}
     </div>
+    <div class="sec" id="napKom">${komHtml(N)}</div>
     ${S.cropSrc ? `<div class="sec">${shead('plan', 'Lokacija')}<div class="pad"><div class="ovw" id="napOvw"></div>${zoneHtml(N, !closed())}</div></div>` : ''}
     ${!S.napNew && !closed() && !N.izvor ? `<div class="pad"><button class="btn dan full" onclick="delNap()">Izbriši opombo</button></div>` : ''}
     ${N.izvor && !closed() ? `<div class="hint" style="padding:4px 16px 12px">Prevzeto opravilo ni mogoče izbrisati. Če napake ni, ga označi kot Odpravljeno (po potrebi s komentarjem).</div>` : ''}
@@ -595,6 +597,27 @@ function stSuggest(r, text) {
     if (/drugo/i.test(p.besedilo)) sc -= 0.5;
     return { p, sc };
   }).filter(x => x.sc >= 2).sort((a, b) => b.sc - a.sc).slice(0, 3).map(x => x.p);
+}
+/* ================================================================ naknadni komentarji opravila
+   n.komentarji = [{ id, t, d, avtor }] – dodajanje je mogoče kadarkoli, tudi v zaključenem pregledu */
+const komList = n => n.komentarji || [];
+function komHtml(N) {
+  const L = komList(N);
+  return `<div class="lbl">Komentarji${L.length ? ' (' + L.length + ')' : ''}</div>
+    ${L.map(k => `<div class="kkom" style="margin:0 16px 8px"><small style="color:var(--mut)">${esc(fmtDate(k.d))}${k.d && k.d.length > 10 ? ' ' + esc(k.d.slice(11, 16)) : ''}${k.avtor ? ' · ' + esc(k.avtor) : ''}</small><br>${esc(k.t)}</div>`).join('')}
+    <div class="pad"><button class="btn" onclick="addKom()">+ Dodaj komentar</button></div>`;
+}
+async function addKom() {
+  const N = S.nap; if (!N) return;
+  const t = await ask('Komentar k ' + N.oznaka, '', true);
+  if (t === null || !t.trim()) return;
+  const k = { id: uid(), t: t.trim(), d: nowStr(), avtor: CFG.user || '' };
+  N.komentarji = komList(N).concat(k);
+  /* obstoječe opravilo: shrani takoj (tudi v zaključenem pregledu), drugo urejanje ostane nespremenjeno */
+  const n = !S.napNew && R().opombe.find(x => x.id === N.id);
+  if (n) { n.komentarji = komList(n).concat(k); await savePreg(true); S.nap0 = JSON.stringify(Object.assign(JSON.parse(S.nap0), { komentarji: n.komentarji })); }
+  $('#napKom').innerHTML = komHtml(N);
+  if (n) toast('Komentar dodan.', 1500);
 }
 function napSug() {
   const el = $('#napSug'), N = S.nap, r = R(); if (!el || !S.napNew || closed()) return;
