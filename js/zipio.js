@@ -50,7 +50,7 @@ async function pregZipFiles(r, P) {
 async function exportZip() {
   const P = S.proj;
   await saveProj(P);
-  const root = safeName(P.ime) + '/', name = safeName(`${P.ime} ${today()}`) + '.zip';
+  const root = safeName(P.ime) + '/', name = safeName(`${P.ime} ${stampName()}`) + '.zip';
   await zipTmpClean();
   let file;
   try {

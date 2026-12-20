@@ -50,7 +50,7 @@ async function exportProject() {
     loading(true, 'Pakiram …');
     return z.generateAsync({ type: 'blob', mimeType: 'application/zip' });
   }, 'Pripravljam datoteko …');
-  const name = safeName(`${P.ime} ${full ? 'varnostna kopija' : 'projekt'} ${today()}`) + '.zip';
+  const name = safeName(`${P.ime} ${full ? 'varnostna kopija' : 'projekt'} ${stampName()}`) + '.zip';
   await shareFile(blob, name, 'Datoteka projekta je pripravljena.');
 }
 
