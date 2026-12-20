@@ -76,9 +76,11 @@ async function exportZip() {
         await zw.add(root + 'PREBERI.txt', 'Projekt aplikacije QI pregledi.\n\nV aplikaciji: »Uvozi projekt« in izberi ta zip.\nČe projekt na napravi že obstaja, izberi »Združi« – za vsako cono, predlogo, točko in opombo obvelja zadnja sprememba.\n\nExcel datoteke (Projekt, Predloge, Cone) lahko urejaš in jih ponovno uvoziš.\nOpis zgradbe: https://github.com/ZvsX45-hTbsk-non-responsive/ResponsiveAPP/blob/main/FORMAT.md\n');
         loading(true, 'Zaključujem zip …');
         await zw.finish();
+        const pr = x => loading(true, `Preverjam zip … ${Math.round(x * 100)} %`);
+        pr(0);
+        if (sink.verify) await sink.verify(zw.entries, pr);   /* na disku: preveri delavec */
         const f = await sink.file('application/zip');
-        loading(true, 'Preverjam zip …');
-        await zipVerify(f, zw.entries, x => loading(true, `Preverjam zip … ${Math.round(x * 100)} %`));
+        if (!sink.verify) await zipVerify(f, zw.entries, pr);
         return f;
       } catch (e) { await sink.abort(); throw e; }
     }, 'Pripravljam zip …');
@@ -185,6 +187,17 @@ async function withPhotos(e, ents) {
   }
   return new TextEncoder().encode(JSON.stringify(j)).buffer;
 }
+/* fotografije pregleda iz zipa naravnost v shrambo, ena naenkrat (brez velikega JSON z vsemi fotografijami v pomnilniku) */
+async function zipPhotosToDb(j, e, ents) {
+  const dir = e.path.replace(/[^/]*$/, ''), ids = Object.keys(j.fotoFiles || {});
+  const byPath = new Map(ents.map(x => [x.path, x]));
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i]; if (await imgHas(id)) continue;
+    const f = byPath.get(dir + j.fotoFiles[id]); if (!f) continue;
+    if (i % 5 === 0) loading(true, `Pregled ${j.cona}: fotografija ${i + 1} od ${ids.length} …`);
+    try { await imgPutRaw('data:image/jpeg;base64,' + b64ofBuf(await f.get()), id); } catch (err) { /* manjkajoče sporoči preverjanje po uvozu */ }
+  }
+}
 function b64ofBuf(buf) { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); }
 async function zipMissWarn(miss) {
   if (!miss || !miss.length) return;
@@ -203,7 +216,7 @@ async function importDef(def, ents, target) {
   const getPlan = async e => { const f = get(e.file) || get('tlorisi/' + e.file.split('/').pop()); if (!f) throw new Error('Manjka tloris ' + e.file); return 'data:image/jpeg;base64,' + b64ofBuf(await f.get()); };
   // pregledi: nov format (Pregledi/*/pregled.json) ali star (pregledi.json + slike/)
   let pregs = [];
-  for (const e of ents.filter(e => /^Pregledi\/.+\/pregled\.json$/.test(e.path))) { const j = JSON.parse(await txt(e)); Object.defineProperty(j, '_load', { value: () => withPhotos(e, ents), enumerable: false }); pregs.push(j); }
+  for (const e of ents.filter(e => /^Pregledi\/.+\/pregled\.json$/.test(e.path))) { const j = JSON.parse(await txt(e)); Object.defineProperty(j, '_photos', { value: () => zipPhotosToDb(j, e, ents), enumerable: false }); pregs.push(j); }
   const old = get('pregledi.json');
   if (old) {
     pregs = JSON.parse(await txt(old));

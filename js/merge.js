@@ -95,11 +95,12 @@ async function applyRemotePregs(P, list) {
     const loc = all.find(x => x.id === R0.id) || all.filter(x => x.cona === R0.cona && fazaId(x) === fazaId(R0)).sort((a, b) => a.created < b.created ? 1 : -1)[0];
     if (!P.cone.some(c => c.ime === R0.cona)) continue;
     loading(true, 'Pregled ' + R0.cona + ' …');
-    if (R0._load) R0 = JSON.parse(new TextDecoder().decode(await R0._load()));   // fotografije šele zdaj, en pregled naenkrat
+    if (R0._photos) await R0._photos();                                         // fotografije iz zipa naravnost v shrambo, ena naenkrat
+    else if (R0._load) R0 = JSON.parse(new TextDecoder().decode(await R0._load()));
     await putEmbedded(R0);
     if (!loc) {
       const r = clone(R0);
-      delete r.projekt; delete r.fotoDrive; delete r.fotoData;
+      delete r.projekt; delete r.fotoDrive; delete r.fotoData; delete r.fotoFiles;
       if (all.some(x => x.id === r.id)) r.id = 'r_' + uid();
       Object.assign(r, { proj: P.id, dirty: false, sync: { folder: pregFolder(R0), files: Object.assign({}, R0.fotoDrive || {}) }, ts: R0.ts || {} });
       await fetchMissingPhotos(r);
@@ -112,7 +113,7 @@ async function applyRemotePregs(P, list) {
       await DB.put('preg', m.r.id, m.r); nUpd++;
     }
     // preverjanje: vse fotografije iz datoteke so res zapisane na napravi
-    for (const id in (R0.fotoData || {})) if (!(await imgHas(id))) miss.push(R0.cona);
+    for (const id of new Set([...Object.keys(R0.fotoData || {}), ...Object.keys(R0.fotoFiles || {})])) if (!(await imgHas(id))) miss.push(R0.cona);
     R0 = null; imgTrim();
   }
   return { nNew, nUpd, miss };

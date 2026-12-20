@@ -35,31 +35,107 @@ const u64 = (v, at, n) => { v.setUint32(at, n % 4294967296, true); v.setUint32(a
 const rd64 = (v, at) => v.getUint32(at, true) + v.getUint32(at + 4, true) * 4294967296;
 
 /* ---------------- ponori: disk (OPFS) ali pomnilnik */
-const ZIP_WORKER_SRC = `let h=null,pos=0;onmessage=async e=>{const m=e.data;try{
-if(m.op==='open'){const r=await navigator.storage.getDirectory();const fh=await r.getFileHandle(m.name,{create:true});h=await fh.createSyncAccessHandle();h.truncate(0);pos=0;}
-else if(m.op==='write'){const u=new Uint8Array(m.buf);let w=0;while(w<u.length){const n=h.write(u.subarray(w),{at:pos+w});if(!n)throw new Error('Na napravi ni dovolj prostora.');w+=n;}pos+=u.length;}
-else if(m.op==='close'){h.flush();h.close();h=null;}
-else if(m.op==='abort'){if(h){try{h.close()}catch(x){}h=null;}}
-postMessage({id:m.id,ok:true});}catch(err){postMessage({id:m.id,ok:false,err:String(err&&err.message||err)});}};`;
+/* delavec: zapis na disk prek FileSystemSyncAccessHandle; ISTI delavec zip tudi prebere in preveri (CRC),
+   ker je branje velike datoteke iz glavne niti na iPhonu (Safari) lahko zelo počasno ali se zatakne */
+function zipWorkerMain() {
+  const T = new Int32Array(2048);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c; }
+  for (let n = 0; n < 256; n++) { let c = T[n]; for (let k = 1; k < 8; k++) { c = T[c & 255] ^ (c >>> 8); T[k * 256 + n] = c; } }
+  const crcUpd = (c, u8) => {
+    const L = u8.length; let i = 0;
+    for (const L8 = L - 7; i < L8; i += 8) {
+      const a = c ^ (u8[i] | (u8[i + 1] << 8) | (u8[i + 2] << 16) | (u8[i + 3] << 24));
+      c = T[1792 + (a & 255)] ^ T[1536 + ((a >>> 8) & 255)] ^ T[1280 + ((a >>> 16) & 255)] ^ T[1024 + (a >>> 24)] ^ T[768 + u8[i + 4]] ^ T[512 + u8[i + 5]] ^ T[256 + u8[i + 6]] ^ T[u8[i + 7]];
+    }
+    for (; i < L; i++) c = T[(c ^ u8[i]) & 255] ^ (c >>> 8);
+    return c;
+  };
+  let fh = null, h = null, pos = 0;
+  const rd = (at, n) => { const u = new Uint8Array(n); let r = 0; while (r < n) { const k = h.read(u.subarray(r), { at: at + r }); if (!k) break; r += k; } return r === n ? u : u.subarray(0, r); };
+  onmessage = async e => {
+    const m = e.data;
+    try {
+      let out;
+      if (m.op === 'open') { const root = await navigator.storage.getDirectory(); fh = await root.getFileHandle(m.name, { create: true }); h = await fh.createSyncAccessHandle(); h.truncate(0); pos = 0; }
+      else if (m.op === 'write') { const u = new Uint8Array(m.buf); let w = 0; while (w < u.length) { const n = h.write(u.subarray(w), { at: pos + w }); if (!n) throw new Error('Na napravi ni dovolj prostora.'); w += n; } pos += u.length; }
+      else if (m.op === 'verify') {
+        h.flush();
+        const size = h.getSize(); if (size !== m.size) throw new Error(`Zip ni v celoti zapisan (${size} od ${m.size} bajtov). Je na napravi dovolj prostora?`);
+        const tail = rd(size - 22, 22); if (new DataView(tail.buffer).getUint32(0, true) !== 0x06054b50) throw new Error('Zip je nepopoln (manjka kazalo na koncu).');
+        const CH = 16777216; let bs = 0, buf = new Uint8Array(0), shown = -1;
+        const load = p => { bs = p; buf = rd(p, Math.min(CH, size - p)); };
+        const prog = p => { const k = Math.floor(p / size * 100); if (k !== shown) { shown = k; postMessage({ id: m.id, prog: p / size }); } };
+        for (const en of m.ents) {
+          if (en.off < bs || en.off + 30 > bs + buf.length) load(en.off);
+          const hv = new DataView(buf.buffer, buf.byteOffset + (en.off - bs), 30);
+          if (hv.getUint32(0, true) !== 0x04034b50) throw new Error('Pokvarjena datoteka v zipu: ' + en.name);
+          const start = en.off + 30 + hv.getUint16(26, true) + hv.getUint16(28, true), end = start + en.size;
+          if (end > size) throw new Error('Zip je nepopoln: ' + en.name);
+          let c = -1, p = start;
+          while (p < end) {
+            if (p < bs || p >= bs + buf.length) load(p);
+            const b = Math.min(buf.length, end - bs); if (b <= p - bs) throw new Error('Zip je nepopoln: ' + en.name);
+            c = crcUpd(c, buf.subarray(p - bs, b)); p = bs + b; prog(p);
+          }
+          if (((c ^ -1) >>> 0) !== en.crc) throw new Error('Poškodovana datoteka v zipu: ' + en.name + '. Izvozi še enkrat.');
+        }
+      }
+      else if (m.op === 'close') { if (h) { h.flush(); h.close(); h = null; } }
+      else if (m.op === 'reopen') { h = await fh.createSyncAccessHandle(); out = h.getSize(); }
+      else if (m.op === 'read') { const u = rd(m.at, m.len); out = u.buffer; postMessage({ id: m.id, ok: true, out }, [out]); return; }
+      else if (m.op === 'abort') { if (h) { try { h.close(); } catch (x) {} h = null; } }
+      postMessage({ id: m.id, ok: true, out });
+    } catch (err) { postMessage({ id: m.id, ok: false, err: String(err && err.message || err) }); }
+  };
+}
+const ZIP_WORKER_SRC = '(' + zipWorkerMain.toString() + ')();';
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
 async function opfsSink(name) {
   if (!(navigator.storage && navigator.storage.getDirectory && window.Worker)) return null;
   let w, url;
   try { url = URL.createObjectURL(new Blob([ZIP_WORKER_SRC], { type: 'text/javascript' })); w = new Worker(url); } catch (e) { if (url) URL.revokeObjectURL(url); return null; }
   let seq = 0; const wait = {};
-  w.onmessage = e => { const p = wait[e.data.id]; delete wait[e.data.id]; if (p) e.data.ok ? p.res() : p.rej(new Error(e.data.err)); };
+  w.onmessage = e => {
+    const d = e.data, p = wait[d.id]; if (!p) return;
+    if ('prog' in d) { if (p.prog) p.prog(d.prog); return; }
+    delete wait[d.id]; d.ok ? p.res(d.out) : p.rej(new Error(d.err));
+  };
   w.onerror = e => { for (const k in wait) { wait[k].rej(new Error('Zapis na disk ni uspel.')); delete wait[k]; } };
-  const call = (op, extra, tr) => new Promise((res, rej) => { const id = ++seq; wait[id] = { res, rej }; w.postMessage(Object.assign({ op, id }, extra), tr || []); });
+  const call = (op, extra, tr, prog) => new Promise((res, rej) => { const id = ++seq; wait[id] = { res, rej, prog }; w.postMessage(Object.assign({ op, id }, extra), tr || []); });
   const done = () => { try { w.terminate(); } catch (e) {} URL.revokeObjectURL(url); };
-  try { await Promise.race([call('open', { name }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000))]); }
+  try { await withTimeout(call('open', { name }), 5000); }
   catch (e) { done(); return null; }
+  let size = 0;
   return {
     kind: 'disk',
     async write(u8) {
       const buf = (u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength) ? u8.buffer : u8.slice().buffer;
+      size += buf.byteLength;
       await call('write', { buf }, [buf]);
     },
-    async file(type) { await call('close'); done(); const r = await navigator.storage.getDirectory(); const f = await (await r.getFileHandle(name)).getFile(); return new File([f], name, { type }); },
+    /* preverjanje v delavcu (brez branja iz glavne niti) */
+    verify(entries, progress) {
+      const ents = entries.map(e => ({ name: e.name, off: e.off, crc: e.crc, size: e.size })).sort((a, b) => a.off - b.off);
+      return call('verify', { ents, size }, null, progress);
+    },
+    async file(type) {
+      await call('close');
+      const r = await navigator.storage.getDirectory(), f = await (await r.getFileHandle(name)).getFile();
+      /* poskusno branje: če datoteke z diska glavna nit ne more prebrati (Safari), naredimo kopijo v pomnilniku */
+      let ok = false;
+      try { const t = await withTimeout(zipSliceBytes(f, f.size - 22, f.size), 15000); ok = f.size === size && new DataView(t.buffer).getUint32(0, true) === 0x06054b50; } catch (e) {}
+      if (ok) { done(); return new File([f], name, { type }); }
+      try {
+        const n = await call('reopen'), parts = [], CH = 8388608;
+        for (let at = 0; at < n; at += CH) {
+          loading(true, `Pripravljam zip … ${Math.round(at / n * 100)} %`);
+          parts.push(new Blob([await call('read', { at, len: Math.min(CH, n - at) })]));
+        }
+        await call('close');
+        return new File(parts, name, { type });
+      } finally { done(); }
+    },
     async abort() { try { await call('abort'); } catch (e) {} done(); zipTmpClean(name); }
   };
 }
@@ -92,8 +168,8 @@ class ZipWriter {
     v.setUint16(10, time, true); v.setUint16(12, date, true); v.setUint32(14, crc, true);
     v.setUint32(18, u.length, true); v.setUint32(22, u.length, true); v.setUint16(26, nb.length, true); v.setUint16(28, 0, true);
     h.set(nb, 30);
-    const off = this.pos;
-    await this.sink.write(h); this.pos += h.length;
+    const off = this.pos, hl = h.length;   /* dolžino preberi pred zapisom: ponor na disk medpomnilnik preda delavcu (po tem je prazen) */
+    await this.sink.write(h); this.pos += hl;
     const size = u.length;
     if (size) { await this.sink.write(u); this.pos += size; }
     this.entries.push({ nb, name, crc, size, off, time, date });
@@ -121,7 +197,7 @@ class ZipWriter {
       v.setUint32(0, 0x06064b50, true); u64(v, 4, 44); v.setUint16(12, 45, true); v.setUint16(14, 45, true);
       u64(v, 24, n); u64(v, 32, n); u64(v, 40, cdSize); u64(v, 48, cdStart);
       v.setUint32(56, 0x07064b50, true); u64(v, 64, at); v.setUint32(72, 1, true);
-      await this.sink.write(z); this.pos += z.length;
+      const zl = z.length; await this.sink.write(z); this.pos += zl;
     }
     const e = new Uint8Array(22), v = new DataView(e.buffer);
     v.setUint32(0, 0x06054b50, true);
