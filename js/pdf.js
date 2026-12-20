@@ -283,6 +283,7 @@ async function pdfPages(r, zb) {
     }
     if (n.opis) pdfText(D, n.opis, { pt: 10, x: PG.M + 24, w: W - 24, after: 10 });
     if (n.kom) pdfText(D, 'Komentar ob preverjanju: ' + n.kom, { pt: 9.5, x: PG.M + 24, w: W - 24, after: 10 });
+    for (const k of (n.komentarji || [])) pdfText(D, 'Komentar ' + fmtDate(k.d) + (k.avtor ? ' (' + k.avtor + ')' : '') + ': ' + k.t, { pt: 9.5, x: PG.M + 24, w: W - 24, after: 10 });
     /* lokacija (povečava cone s točko) + fotografije: tri po širini */
     const tiles = [];
     if (ptsOf(n).length) { const l = await locCrop(r, n); if (l) tiles.push({ src: l, cap: `${n.oznaka} – lokacija` }); }
