@@ -570,6 +570,7 @@ function renderNap() {
     </div>
     <div class="sec" id="napKom">${komHtml(N)}</div>
     ${S.cropSrc ? `<div class="sec">${shead('plan', 'Lokacija')}<div class="pad"><div class="ovw" id="napOvw"></div>${zoneHtml(N, !closed())}</div></div>` : ''}
+    ${!S.napNew && !closed() && !N.izvor ? `<div class="pad"><button class="btn full" onclick="moveOpr()">Premakni v drugo cono</button></div>` : ''}
     ${!S.napNew && !closed() && !N.izvor ? `<div class="pad"><button class="btn dan full" onclick="delNap()">Izbriši opombo</button></div>` : ''}
     ${N.izvor && !closed() ? `<div class="hint" style="padding:4px 16px 12px">Prevzeto opravilo ni mogoče izbrisati. Če napake ni, ga označi kot Odpravljeno (po potrebi s komentarjem).</div>` : ''}
   </main>
@@ -645,6 +646,7 @@ async function cancelNap() {
   await closeEdit(JSON.stringify(S.nap) !== S.nap0, saveNap, napLeave);
 }
 async function napLeave() {
+  if (S.moveFrom && await cancelMove()) return;
   if (S.obhod) { const e = S.obhod; S.obhod = null; await savePreg(true); return renderStanje(e); }
   if (napBack()) return;
   renderPregKeep();
@@ -662,7 +664,8 @@ async function saveNap() {
   else { const i = r.opombe.findIndex(n => n.id === N.id); r.opombe[i] = N; }
   if (N.izvor) tockaSledi(r, N.st);
   await savePreg(true);
-  toast('Opomba ' + N.oznaka + ' shranjena na telefonu.');
+  if (S.moveFrom) await finishMove(N);
+  else toast('Opomba ' + N.oznaka + ' shranjena na telefonu.');
   if (S.obhod) { const e = S.obhod; S.obhod = null; return renderStanje(e); }   /* obhod: nazaj na tloris */
   if (napBack()) return;
   renderPreg();
@@ -684,6 +687,53 @@ async function delOpr(rid, nid) {
   else { r.dirty = true; await DB.put('preg', r.id, r); }
   toast(n.oznaka + ' izbrisano.', 1800);
   if (S.oprCona && !cur) renderOpravila(S.oprCona);
+}
+/* ================================================================ premik opravila v drugo cono (napačna cona)
+   Opravilo (fotografije, komentarji, opis) gre v pregled iste faze izbrane cone; tam dobi novo oznako.
+   Lokacija na tlorisu se izbriše (vezana je na staro cono) – označiš jo znova. */
+async function moveOpr() {
+  const r = R(), P = S.proj, N = S.nap;
+  if (closed() || S.napNew || N.izvor) return;
+  if (JSON.stringify(N) !== S.nap0) return toast('Najprej shrani spremembe opombe.');
+  const cone = P.cone.filter(c => c.ime !== r.cona && (c.tip || '') === (r.tip || '')).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true }));
+  if (!cone.length) return toast('Ni drugih con istega tipa.');
+  const i = await choose('Premakni ' + N.oznaka + ' v cono', cone.map(c => c.ime + (c.naziv ? ' · ' + c.naziv : ''))); if (i == null) return;
+  const cona = cone[i].ime, F = fazaOf(r);
+  const prs = (await pregledi(P.id)).filter(x => x.cona === cona);
+  let t = prs.find(x => fazaId(x) === F.id);
+  if (t && t.stanje === 'Zaključeno') return toast(`${F.kr} cone ${cona} je zaključen – premik ni mogoč.`, 4000);
+  if (!t && prs.length) return toast(`Cona ${cona} nima ${F.kr}, ima pa druge faze – najprej v njej ustvari ${F.kr}.`, 4500);
+  if (!await sure(`Premaknem ${N.oznaka} iz cone ${r.cona} v cono ${cona}?${t ? '' : `\n\nCona ${cona} še nima pregleda – ustvaril se bo ${F.kr}.`}\n\nV novi coni moraš označiti lokacijo na tlorisu – premik se izvede šele ob Shrani.`, 'Naprej')) return;
+  const tNew = !t;
+  if (!t) { t = { id: 'r_' + uid(), proj: P.id, cona, tip: r.tip, vrsta: r.vrsta, faza: F.id, stanje: 'Odprto', predloga: clone(r.predloga),
+    datum: today(), rok: r.rok || '', prisotni: clone(r.prisotni || {}), odg: {}, opombe: [], izvor: '', created: nowStr(), avtor: CFG.user, dirty: true, sync: {}, ts: {} };
+    await DB.put('preg', t.id, t); }
+  const n = clone(r.opombe.find(x => x.id === N.id));
+  S.moveFrom = { rid: r.id, nid: n.id, cona: r.cona, staro: n.oznaka, tid: t.id, tNew };
+  await openPreg(t.id);
+  n.id = ''; n.oznaka = nextOznaka(); n.x = ''; n.y = ''; n.tocke = [];
+  if (!R().predloga.postavke.some(p => p.st === n.st)) n.st = SPL;
+  S.napBack = null; S.nap = n; S.napNew = true; renderNap();
+  toast(`Označi lokacijo v coni ${cona} in shrani – šele takrat se ${S.moveFrom.staro} premakne.`, 5000);
+}
+/* po Shrani premaknjenega opravila: odstrani ga iz stare cone */
+async function finishMove(N) {
+  const m = S.moveFrom; S.moveFrom = null; if (!m) return;
+  const r = R(), now = Date.now();
+  N.komentarji = komList(N).concat({ id: uid(), t: `Premaknjeno iz cone ${m.cona} (prej ${m.staro}).`, d: nowStr(), avtor: CFG.user || '' });
+  if (imaTocke(r) && N.st !== SPL && !isNok((r.odg[N.st] || {}).o)) r.odg[N.st] = Object.assign(r.odg[N.st] || {}, { o: 'Neustrezno' });
+  await savePreg(true);
+  const src = await DB.get('preg', m.rid);
+  if (src) { src.opombe = src.opombe.filter(x => x.id !== m.nid); src.ts = src.ts || {}; src.ts['n.' + m.nid] = now; src.updated = nowStr(); src.dirty = true; await DB.put('preg', src.id, src); }
+  toast(`${m.staro} premaknjeno v ${r.cona} kot ${N.oznaka}.`, 3500);
+}
+/* preklic premika: nič se ne premakne; na novo ustvarjen prazen pregled se odstrani */
+async function cancelMove() {
+  const m = S.moveFrom; S.moveFrom = null; if (!m) return false;
+  if (m.tNew) { const t = await DB.get('preg', m.tid); if (t && !t.opombe.length) await DB.del('preg', m.tid); }
+  await openPreg(m.rid); openNap(m.nid);
+  toast('Premik preklican.', 1800);
+  return true;
 }
 async function delNap() {
   if (S.nap.izvor) return toast('Prevzetega opravila ni mogoče izbrisati – označi ga kot Odpravljeno.', 4000);
