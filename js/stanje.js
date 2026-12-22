@@ -79,6 +79,10 @@ async function renderStanje(etazaId) {
     return ''; };   /* seznam nima lokacije – na tlorisu ga ne kažemo */
   const labs = zs.filter(c => !info[c.ime].skip).map(lab).join('');
   let sheet;
+  if (SEZ) {   /* izvoz s tlorisa: vsi seznami projekta; omejijo ga le vklopljeni filtri, ne staro iskanje iz seznama ali izbrana cona */
+    const f = S.tlFaza || S.tlPred || S.tlSt || S.tlDat || S.tlAvt, iz = S.tlSel; S.tlSel = null;
+    S.sezShown = f ? pgFilterPreg(all).map(r => r.id) : null; S.tlSel = iz;
+  }
   S.oprShown = SEZ ? null : zs.flatMap(c => (info[c.ime].L || []).map(x => Object.assign(x, { cona: c.ime })));
   if (SEZ && sel) {
     const i = info[sel.ime];
