@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.12.0';
+const APP_VERSION = '6.12.1';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -89,7 +89,7 @@ function dialog(q, opt) {
       else if (opt.checks) done([...d.querySelectorAll('[data-c]')].filter(c => c.checked).map(c => Number(c.dataset.c)));
       else done(opt.input ? $('#dlgIn').value : true);
     };
-    const inp = opt.checks ? null : d.querySelector('input,textarea'); const fo = inp && !opt.noFocus ? inp : d.querySelector('select,.box'); if (fo) setTimeout(() => { if (fo.isConnected) fo.focus({ preventScroll: fo !== inp }); }, 60);
+    const inp = opt.checks ? null : d.querySelector('input,textarea'); const fo = inp && !opt.noFocus ? inp : d.querySelector(matchMedia('(pointer:coarse)').matches ? '.box' : 'select,.box'); if (fo) setTimeout(() => { if (fo.isConnected) fo.focus({ preventScroll: fo !== inp }); }, 60);
   });
 }
 const ask = (q, value, multi) => dialog(q, { input:true, value, multi });
@@ -481,22 +481,32 @@ function histChips() { return ''; }   /* predlogi iz zgodovine izklopljeni */
    Sliko načrta pretvorimo v prozoren PNG: alfa = temnost piksla (bel papir → povsem prozoren, črte ostanejo).
    Izračuna se enkrat na sliko (predpomnjeno), slike z razredom .plan-t se zamenjajo samodejno. */
 const PLAN_T = new Map();
+/* je bila slika res narisana? (tloris je neprosojen; preveri vzorec pikslov) */
+const platnoOk = a => { const k = Math.max(1, Math.floor(a.length / 240)); let n = 0; for (let i = 0; i < 60 && i * k * 4 + 3 < a.length; i++) if (a[i * k * 4 + 3]) n++; return n > 3; };
 function planTransparent(src) {
   if (PLAN_T.has(src)) return PLAN_T.get(src);
   const p = new Promise((res, rej) => {
     const im = new Image();
-    im.onload = () => {
-      const sc = Math.min(1, Math.sqrt(16e6 / (im.naturalWidth * im.naturalHeight)));   /* polna ločljivost, a pod mejo platna v iOS (16,7 Mpx) */
-      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc);
-      const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
-      const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+    im.onload = async () => {
+      try { await im.decode(); } catch (e) {}
+      /* iPhone ob pomanjkanju pomnilnika vrne prazno platno (prozorno = »črno«, tloris je bil enobarvno siv): poskusi znova z manjšim */
+      let c, g, d, a;
+      for (const mpx of [16e6, 8e6, 4e6, 2e6]) {   /* polna ločljivost, a pod mejo platna v iOS (16,7 Mpx) */
+        const sc = Math.min(1, Math.sqrt(mpx / (im.naturalWidth * im.naturalHeight)));
+        c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc);
+        g = c.getContext('2d'); d = null;
+        try { g.drawImage(im, 0, 0, c.width, c.height); d = g.getImageData(0, 0, c.width, c.height); a = d.data; } catch (e) {}
+        if (d && platnoOk(a)) break;
+        c.width = c.height = 0; d = null; await new Promise(r => setTimeout(r, 120));
+      }
+      if (!d) return rej(new Error('platno'));
       for (let i = 0; i < a.length; i += 4) {
         const l = (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255;
         let al = (1 - l) * 1.25; al = al < 0.06 ? 0 : al > 1 ? 1 : al;   /* skoraj bel papir → 0 */
         a[i] = a[i + 1] = a[i + 2] = 0; a[i + 3] = Math.round(al * 255);
       }
       g.putImageData(d, 0, 0);
-      c.toBlob(b => b ? res(URL.createObjectURL(b)) : rej(new Error('png')), 'image/png');
+      c.toBlob(b => { c.width = c.height = 0; b ? res(URL.createObjectURL(b)) : rej(new Error('png')); }, 'image/png');
     };
     im.onerror = rej; im.src = src;
   });
@@ -547,7 +557,7 @@ function planSharpBind(img) {
     /* papir → barva ozadja, črte → barva črt (kot prozorna slika s prosojnostjo) */
     const dark = document.documentElement.classList.contains('dark');
     const bg = (bgOf(sc).match(/\d+/g) || [255, 255, 255]).map(Number), ln = dark ? [255, 255, 255] : [0, 0, 0], op = dark ? 0.5 : 0.6;
-    const d = g.getImageData(0, 0, W, H), a = d.data;
+    const d = g.getImageData(0, 0, W, H), a = d.data; if (!platnoOk(a)) { c.width = c.height = 0; return; }   /* ni pomnilnika: ostane hitra slika */
     for (let i = 0; i < a.length; i += 4) {
       const l = (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255; let al = (1 - l) * 1.25; al = (al < 0.06 ? 0 : al > 1 ? 1 : al) * op;
       a[i] = bg[0] + (ln[0] - bg[0]) * al; a[i + 1] = bg[1] + (ln[1] - bg[1]) * al; a[i + 2] = bg[2] + (ln[2] - bg[2]) * al; a[i + 3] = 255;
@@ -556,7 +566,7 @@ function planSharpBind(img) {
     const par = img.parentNode, pr = par.getBoundingClientRect();
     c.className = 'psharp';
     Object.assign(c.style, { left: (L - pr.left) / pr.width * 100 + '%', top: (T - pr.top) / pr.height * 100 + '%', width: (R - L) / pr.width * 100 + '%', height: (B - T) / pr.height * 100 + '%' });
-    par.querySelectorAll('canvas.psharp').forEach(x => x.remove());
+    par.querySelectorAll('canvas.psharp').forEach(x => { x.remove(); x.width = x.height = 0; });
     img.after(c);
   };
   sc.addEventListener('scroll', go, { passive: true });

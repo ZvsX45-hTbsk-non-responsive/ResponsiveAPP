@@ -3,6 +3,9 @@
 const STK = { x: 0, y: 0, ms: 0, zapri: null };   /* zadnji dotik: tam se odpre meni z dejanji */
 addEventListener('pointerdown', e => { STK.x = e.clientX; STK.y = e.clientY; STK.ms = Date.now(); }, true);
 
+/* na dotik se select nikoli ne fokusira: iPhone bi ob fokusu odprl še svoj sistemski seznam */
+const naDotik = () => matchMedia('(pointer:coarse)').matches;
+
 /* L: [{ t, rdec }]; izb: indeks izbrane (kljukica) ali -1; r: okvir, ob katerem se odpre. Vrne indeks ali null. */
 function stekloMeni(L, izb, r, naslov) {
   if (STK.zapri) STK.zapri(null);
@@ -23,7 +26,7 @@ function stekloMeni(L, izb, r, naslov) {
     let n = -1; const na = (i, vidna) => { n = i; const el = V[i]; gp.style.display = el ? '' : 'none'; if (!el) return; gp.style.top = el.offsetTop + 'px'; gp.style.height = el.offsetHeight + 'px';
       V.forEach((x, k) => x.classList.toggle('na', k === i)); if (vidna) el.scrollIntoView({ block: 'nearest' }); };
     const konec = v => { if (STK.zapri !== konec) return; STK.zapri = null; document.removeEventListener('keydown', kd, true); gl.classList.add('bye'); setTimeout(() => gl.remove(), 190);
-      if (prej && prej.isConnected && prej !== document.body) prej.focus({ preventScroll: true }); res(v); };
+      if (prej && prej.isConnected && prej !== document.body && !(prej.tagName === 'SELECT' && naDotik())) prej.focus({ preventScroll: true }); res(v); };
     const kd = e => { const k = e.key; e.stopPropagation();
       if (k === 'Escape' || k === 'Tab') { e.preventDefault(); konec(null); }
       else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); na((n + (k === 'ArrowDown' ? 1 : n < 0 ? 0 : -1) + V.length) % V.length, true); }
@@ -58,6 +61,6 @@ async function stekloSelect(s) {
 document.addEventListener('click', e => {
   const p = e.target.closest && !e.target.closest('.gl') && e.target; if (!p) return;
   const s = p.tagName === 'SELECT' ? p : [...(p.closest('label') || p).querySelectorAll(':scope > select')].find(x => p.closest('label') === x.parentElement || (q => e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom)(x.getBoundingClientRect()));
-  if (!s) return; e.preventDefault(); e.stopPropagation(); s.focus({ preventScroll: true }); stekloSelect(s);
+  if (!s) return; e.preventDefault(); e.stopPropagation(); if (naDotik()) { if (document.activeElement) document.activeElement.blur(); } else s.focus({ preventScroll: true }); stekloSelect(s);
 }, true);
 document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT' && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); stekloSelect(e.target); } }, true);
