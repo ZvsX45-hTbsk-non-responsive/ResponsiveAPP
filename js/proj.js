@@ -154,6 +154,8 @@ async function ustvari() {
   const P = S.proj, sel = $$('.ce:checked').map(c => c.value).slice(0, 1);
   if (!sel.length) return toast('Izberi cono.');
   const tpl = P.predloge.find(t => t.id === S.novPred);
+  await poveziProjekt(P);
+  if (!await potrdiPovezave(P, tpl)) return;   /* sicer bi se opravila lahko prenesla k napačni točki */
   const all = await pregledi(P.id);
   let novi = null;
   for (const cona of sel) {
@@ -165,7 +167,7 @@ async function ustvari() {
     if (kasn) return toast(`Cona ${cona} že ima kasnejšo fazo ${fazaKr(kasn)} – ${F.kr} ne more priti za njo.`, 4500);
     const r = {
       id: 'r_' + uid(), proj: P.id, cona, tip: c.tip, vrsta: F.vrsta, faza: F.id, stanje: 'Odprto',
-      predloga: { id: tpl.id, naziv: tpl.naziv, verzija: tpl.verzija, uvod: tpl.uvod, postavke: clone(tpl.postavke) },
+      predloga: { id: tpl.id, naziv: tpl.naziv, verzija: tpl.verzija, uvod: tpl.uvod, postavke: clone(tpl.postavke) }, idv: 1,
       datum: today(), rok: '', prisotni: {}, odg: {}, opombe: [], izvor: '', created: nowStr(), avtor: CFG.user, dirty: true, sync: {}, ts: {}
     };
     /* prevzem iz zadnje faze cone; ta se zaključi in zaklene (ostane kot zapisnik) */
@@ -175,7 +177,7 @@ async function ustvari() {
         if (!await sure(`${fazaKr(prej)} cone ${cona} se zaključi in zaklene.\n\nOd zdaj urejaš samo v ${F.kr}, ${fazaKr(prej)} ostane kot zapisnik.`, 'Nadaljuj')) return;
         prej.stanje = 'Zaključeno'; prej.zakljucil = (CFG.user || '') + ', ' + nowStr(); stampPreg(prej); prej.dirty = true; await DB.put('preg', prej.id, prej);
       }
-      r.izvor = prej.id; carryPrej(r, prej); prefillOdg(r, prs);
+      r.izvor = prej.id; carryPrej(r, prej); dopolniPostavke(r, [prej].concat(prs)); prefillOdg(r, prs);
       if (prej.prisotni) r.prisotni = clone(prej.prisotni);
     }
     await DB.put('preg', r.id, r); novi = r.id;

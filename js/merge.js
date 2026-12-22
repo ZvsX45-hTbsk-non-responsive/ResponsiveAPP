@@ -49,6 +49,7 @@ const same = (a, b) => JSON.stringify(a == null ? '' : a) === JSON.stringify(b =
 
 /* vrne {r: združen pregled, n: število prevzetih sprememb z druge strani} */
 function mergePreg(L, R) {
+  L = clone(L); R = clone(R); poravnajKljuce(L, R); poravnajKljuce(R, L);
   const res = clone(L), LT = L.ts || {}, RT = R.ts || {};
   res.ts = Object.assign({}, LT);
   const keys = new Set([...Object.keys(pregKeys(L)), ...Object.keys(pregKeys(R)), ...Object.keys(LT), ...Object.keys(RT)]);
@@ -59,6 +60,7 @@ function mergePreg(L, R) {
     else if (!tl && !tr && k[0] === 'n' && vl === undefined && vr !== undefined) { setVal(res, k, vr); n++; }   // stara opomba brez žiga
     else if (!tl && !tr && (vl === '' || vl == null) && vr) { setVal(res, k, vr); n++; }                     // prazno ← izpolnjeno
   }
+  n += zdruziPostavke(res, L, R);
   renumber(res);
   res.sync = Object.assign({}, L.sync || {});
   res.sync.files = Object.assign({}, R.fotoDrive || {}, (L.sync || {}).files || {});
@@ -89,6 +91,7 @@ const pregFolder = r => `${r.cona} ${fazaTok(r)}`;
 
 /* pregledi iz uvoženega projekta */
 async function applyRemotePregs(P, list) {
+  await poveziProjekt(P);
   const all = await pregledi(P.id);
   let nNew = 0, nUpd = 0, miss = [];
   for (let R0 of list) {

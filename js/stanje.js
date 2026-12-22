@@ -87,10 +87,10 @@ async function renderStanje(etazaId) {
   } else if (SEZ) sheet = `<div class="tlleg"><span><i class="g"></i>brez seznama</span><span><i class="y"></i>odprt</span><span><i class="z"></i>zaključen</span></div><div class="hint" style="padding:4px 16px 10px">Tapni cono – spodaj se pokažejo njeni seznami.</div>`;
   else if (sel) {
     const i = info[sel.ime], r = i.r, L = i.L.filter(x => x.n.oznaka).sort((a, b) => OPR_ORDER[a.status] - OPR_ORDER[b.status] || oznN(a.n) - oznN(b.n));
-    const brez = i.L.filter(x => !x.n.oznaka).map(x => x.n.st);   /* neustrezne točke brez opravila */
+    const brez = i.L.filter(x => !x.n.oznaka).map(x => stLabel(x.n.st, x.r));   /* neustrezne točke brez opravila */
     sheet = `<div class="sec tlsheet">
       <div class="tlh"><div><b>${esc(sel.ime)}</b>${sel.naziv ? ' · ' + esc(sel.naziv) : ''}<small>${esc(tipNaziv(sel.tip))} · ${r ? `${fazaKr(r)} · ${esc(stanjeTxt(r))}${r.updated ? ' · ' + esc(fmtDate(r.updated) + r.updated.slice(10)) : ''}` : 'še brez seznama'}</small></div><button class="btn mini" onclick="tlSelect(null)">✕</button></div>
-      ${L.length ? L.map(x => `<div class="tlr" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')"><i style="background:${PIN[x.status]}"></i><b>${esc(x.n.oznaka)}</b><span>${esc(x.n.st === SPL ? 'Splošno' : x.n.st)} ${esc(x.n.opis || '')}</span></div>`).join('') : '<div class="hint" style="padding:8px 0">Ni opravil.</div>'}
+      ${L.length ? L.map(x => `<div class="tlr" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')"><i style="background:${PIN[x.status]}"></i><b>${esc(x.n.oznaka)}</b><span>${esc(stLabel(x.n.st, x.r))} ${esc(x.n.opis || '')}</span></div>`).join('') : '<div class="hint" style="padding:8px 0">Ni opravil.</div>'}
       ${brez.length ? `<div class="tlr" style="cursor:default"><i style="background:var(--opn)"></i><span>Neustrezno brez opravila: ${esc(brez.join(', '))}</span></div>` : ''}
       <div class="acts" style="padding-top:10px">${r ? `<button class="btn pri" onclick="openPreg('${esc(r.id)}')">Odpri seznam</button>` : ''}<button class="btn" onclick="S.tlAdd=true;renderStanje()">+ Opravilo v coni</button></div></div>`;
   } else if (S.tlNear) {
@@ -100,7 +100,7 @@ async function renderStanje(etazaId) {
     const zc = zs.filter(c => inPoly(S.tlNear.x, S.tlNear.y, c.pts)).sort((a, b) => polyArea(a.pts) - polyArea(b.pts))[0], zi = zc && info[zc.ime];
     sheet = `<div class="sec tlsheet"><div class="tlh"><div><b>Najbližje</b><small>po oddaljenosti od mesta, kamor si tapnil</small></div><button class="btn mini" onclick="S.tlNear=null;renderStanje()">✕</button></div>
       ${L.map(q => q.r ? `<div class="tlr" onclick="openPreg('${esc(q.r.id)}')"><i class="sq ${q.r.stanje === 'Zaključeno' ? 'z' : ''}"></i><b>${esc(q.c.ime)}</b><span>${fazaKr(q.r)} seznam · ${esc(stanjeTxt(q.r))}${q.i.open ? ' · ' + q.i.open + ' odprtih' : ''}</span></div>`
-        : `<div class="tlr" onclick="openOpravilo('${esc(q.o.r.id)}','${esc(q.o.n.id)}')"><i style="background:${PIN[q.o.status]}"></i><b>${esc(q.o.n.oznaka)}</b><span>${esc(q.c.ime)} · ${esc(q.o.n.st === SPL ? 'Splošno' : q.o.n.st)} ${esc(q.o.n.opis || '')}</span></div>`).join('') || '<div class="hint">Nič v bližini.</div>'}</div>`;
+        : `<div class="tlr" onclick="openOpravilo('${esc(q.o.r.id)}','${esc(q.o.n.id)}')"><i style="background:${PIN[q.o.status]}"></i><b>${esc(q.o.n.oznaka)}</b><span>${esc(q.c.ime)} · ${esc(stLabel(q.o.n.st, q.o.r))} ${esc(q.o.n.opis || '')}</span></div>`).join('') || '<div class="hint">Nič v bližini.</div>'}</div>`;
   } else sheet = `<div class="hint" style="padding:10px 16px">Tapni piko ali mesto na tlorisu – spodaj se pokažejo najbližja opravila · <b>+</b> za novo opravilo.</div>`;
   const zcls = c => { const i = info[c.ime]; if (!i || i.skip) return 'skip'; const p = i.prs || []; return !p.length ? 'g' : p.every(r => r.stanje === 'Zaključeno') ? 'z' : 'y'; };
   const polys = SEZ ? zs.filter(c => zcls(c) !== 'skip').map(c => `<polygon points="${poly(c)}" class="st ${zcls(c)}${sel === c ? ' sel' : ''}"></polygon>`).join('')
@@ -222,7 +222,7 @@ async function obhodAt(fx, fy, etazaId) {
     const F0 = fazeP(P)[0];
     if (!await sure(`Cona ${c.ime}${c.naziv ? ' – ' + c.naziv : ''} še nima seznama.\n\nUstvarim ${F0.kr}?`, 'Ustvari')) return renderStanje(etazaId);
     r = { id: 'r_' + uid(), proj: P.id, cona: c.ime, tip: c.tip, vrsta: F0.vrsta, faza: F0.id, stanje: 'Odprto',
-      predloga: { id: tpl.id, naziv: tpl.naziv, verzija: tpl.verzija, uvod: tpl.uvod, postavke: clone(tpl.postavke) },
+      predloga: { id: tpl.id, naziv: tpl.naziv, verzija: tpl.verzija, uvod: tpl.uvod, postavke: clone(tpl.postavke) }, idv: 1,
       datum: today(), rok: '', prisotni: {}, odg: {}, opombe: [], izvor: '', created: nowStr(), avtor: CFG.user, dirty: true, sync: {}, ts: {} };
     await DB.put('preg', r.id, r);
   }

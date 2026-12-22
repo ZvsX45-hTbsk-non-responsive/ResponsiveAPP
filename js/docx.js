@@ -52,7 +52,7 @@ function dxSkom(D, r, title) {
   const skom = skomNum(r); if (!skom.length) return;
   D.h(title || 'Splošni komentarji');
   skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();
-    D.text(k.oz + (it ? '   ' + it.sklop + ' › ' + k.st + ' ' + it.besedilo : ''), { sz: 9.5, b: !op, after: op ? 0 : 120 });
+    D.text(k.oz + (it ? '   ' + it.sklop + ' › ' + ozP(it) + ' ' + it.besedilo : ''), { sz: 9.5, b: !op, after: op ? 0 : 120 });
     if (op) D.text(op, { sz: 10, b: true }); });
 }
 async function dxPregled(D, r, first, zb) {
@@ -81,7 +81,7 @@ async function dxPregled(D, r, first, zb) {
     r.predloga.postavke.forEach(it => {
       if (it.sklop !== sk) { sk = it.sklop; rows.push({ span: 1, shade: 'F3F3F3', cells: [D.cell(sk, { b: 1 })] }); }
       const a = r.odg[it.st] || {}, op = r.opombe.filter(n => n.st === it.st).map(n => n.oznaka).join(', ');
-      rows.push({ cells: [D.cell(it.st), D.cell(it.besedilo), D.cell(a.o && !isNok(a.o) ? '✓' : '', { jc: 'center', b: 1 }), D.cell(isNok(a.o) ? '✗' : '', { jc: 'center', b: 1 }), D.cell([op, a.k || ''].filter(Boolean).join(' – '))] });
+      rows.push({ cells: [D.cell(ozP(it)), D.cell(it.besedilo), D.cell(a.o && !isNok(a.o) ? '✓' : '', { jc: 'center', b: 1 }), D.cell(isNok(a.o) ? '✗' : '', { jc: 'center', b: 1 }), D.cell([op, a.k || ''].filter(Boolean).join(' – '))] });
     });
     D.table([9, 46, 11, 14, 20], rows);
   }
@@ -95,7 +95,7 @@ async function dxPregled(D, r, first, zb) {
   if (!ops.length) D.text('Ni pomanjkljivosti.');
   for (const n of ops) {
     const it = r.predloga.postavke.find(p => p.st === n.st) || {};
-    const title = n.st === SPL ? 'Splošna pomanjkljivost' : `${it.sklop || ''} › ${n.st} ${it.besedilo || ''}`;
+    const title = n.st === SPL ? 'Splošna pomanjkljivost' : `${it.sklop || ''} › ${stOz(r, n.st)} ${it.besedilo || ''}`;
     D.body.push(D.p(D.run(n.oznaka + '   ', { b: 1, sz: 11 }) + D.run(title, { b: 1, sz: 10 }), { shade: 'F2F2F2', keep: true, before: 120, after: 60 }));
     const meta = [n.datum ? 'Ugotovljeno: ' + fmtDate(n.datum) : '', koncni || n.izvor ? 'Stanje: ' + (n.stanje || 'ni preverjeno') : ''].filter(Boolean).join('    ');
     if (meta) D.text(meta, { sz: 8.5, color: '555555', after: 40 });

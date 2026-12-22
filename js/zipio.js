@@ -35,7 +35,7 @@ async function pregZipFiles(r, P) {
   for (const n of r.opombe) for (let j = 0; j < n.foto.length; j++) {
     const f = n.foto[j], s = await imgRaw(f.a); if (!s) continue;
     loading(true, `${r.cona}: fotografija ${n.oznaka} …`);
-    const fn = 'Fotografije/' + safeName(`${n.oznaka}_${n.st}_${j + 1}_${f.a.slice(-4)}`) + '.jpg';
+    const fn = 'Fotografije/' + safeName(`${n.oznaka}_${stOz(r, n.st)}_${j + 1}_${f.a.slice(-4)}`) + '.jpg';
     out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[f.a] = fn;
   }
   for (const who in (r.podpisi || {})) { const s = await imgRaw(r.podpisi[who]); if (!s) continue; const fn = 'Podpisi/' + safeName(who) + '.jpg'; out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[r.podpisi[who]] = fn; }
@@ -237,6 +237,7 @@ async function importDef(def, ents, target) {
     await dialog(`Projekt »${P.ime}« je na tej napravi.\n\n• etaž: ${P.etaze.length}\n• con: ${P.cone.length}\n• predlog: ${P.predloge.length}\n• pregledov: ${res.nNew}` + (B ? `\n\nUvoženih delov: ${B.n}` : ''), { ok: 'V redu' });
     return openProject(P.id, P.cone.length ? 'pregledi' : 'tlorisi');
   }
+  await poveziProjekt(L);
   const st = await run(() => mergeProjDef(L, def, getPlan), 'Združujem projekt …');
   const res = await run(() => applyRemotePregs(L, pregs), 'Združujem preglede …');
   await skomApplyProject(await DB.get('proj', L.id) || L);
@@ -247,7 +248,8 @@ async function importDef(def, ents, target) {
   const ch = st.n + res.nNew + res.nUpd;
   await dialog(ch ? `Projekt »${L.ime}« združen. Obveljale so zadnje spremembe.\n\n• spremembe projekta (etaže, cone, predloge): ${st.n}\n• pregledov novih: ${res.nNew}\n• pregledov posodobljenih: ${res.nUpd}`
     : `Ni novosti – projekt »${L.ime}« je že posodobljen.`, { ok: 'V redu' });
-  openProject(L.id, S.tab || 'pregledi');
+  await openProject(L.id, S.tab || 'pregledi');
+  if (st.n) for (const t of S.proj.predloge.slice()) if (await ponudiUskladitev(S.proj, t)) renderProj();   /* predloge s kolegove naprave → moji odprti seznami */
 }
 
 async function mergeProjDef(L, def, getPlan) {

@@ -29,7 +29,7 @@ async function opravilaCone(P, cona, all) {
     }
   }
   /* samo ustvarjena opravila – ocena Neustrezno brez opravila ni opravilo */
-  return out.sort((a, b) => OPR_ORDER[a.status] - OPR_ORDER[b.status] ||  a.n.st.localeCompare(b.n.st, 'sl', { numeric: true }));
+  return out.sort((a, b) => OPR_ORDER[a.status] - OPR_ORDER[b.status] ||  stOz(a.r, a.n.st).localeCompare(stOz(b.r, b.n.st), 'sl', { numeric: true }));
 }
 
 /* Pregledi · Opravila · vrstice: po conah, skupen filter */
@@ -48,7 +48,7 @@ async function renderOpravilaVse() {
   const tot = L.length, odpr = L.filter(x => x.status !== 'Odpravljeno').length;
   if (S.oprOdpr) L = L.filter(x => x.status !== 'Odpravljeno');
   const q = (S.oq || '').trim().toLowerCase();
-  if (q) L = L.filter(x => [x.cona, x.n.oznaka, x.n.opis, x.n.st, stText(x.r, x.n.st), stSklop(x.r, x.n.st), x.n.kom, ...(x.n.komentarji || []).map(k => k.t)].join(' ').toLowerCase().includes(q));
+  if (q) L = L.filter(x => [x.cona, x.n.oznaka, x.n.opis, stOz(x.r, x.n.st), stText(x.r, x.n.st), stSklop(x.r, x.n.st), x.n.kom, ...(x.n.komentarji || []).map(k => k.t)].join(' ').toLowerCase().includes(q));
   L.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }) || OPR_ORDER[a.status] - OPR_ORDER[b.status] || oznN(a.n) - oznN(b.n));
   S.oprShown = L;
   let html = '', last = null;
@@ -75,8 +75,8 @@ function oprRow(x, zCono) {
   const f = (x.n.foto || [])[0], odg = String(x.n.id).startsWith('odg:');
   const html = `<div class="orow" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
     <i class="odot ${OPR_CLS[x.status]}"></i>
-    <div class="ob"><b>${esc(x.n.oznaka || stLabel(x.n.st))}</b>
-      <div class="ot2">${esc(x.n.st === SPL ? 'Splošno' : x.n.st + ' ' + stText(x.r, x.n.st) + ' – ' + stSklop(x.r, x.n.st))}</div>
+    <div class="ob"><b>${esc(x.n.oznaka || stLabel(x.n.st, x.r))}</b>
+      <div class="ot2">${esc(x.n.st === SPL ? 'Splošno' : stOz(x.r, x.n.st) + ' ' + stText(x.r, x.n.st) + ' – ' + stSklop(x.r, x.n.st))}</div>
       ${x.n.opis && !odg ? `<div class="oo2">${esc(x.n.opis)}</div>` : ''}
       ${(x.n.komentarji || []).length ? `<div class="oo2">💬 ${esc(x.n.komentarji[x.n.komentarji.length - 1].t)}${x.n.komentarji.length > 1 ? ' (+' + (x.n.komentarji.length - 1) + ')' : ''}</div>` : ''}
       <small>${esc([relDate(x.datum), zCono ? x.cona : '', x.status === 'Odprto' ? '' : x.status.toLowerCase()].filter(Boolean).join(' · '))}</small></div>
@@ -131,7 +131,7 @@ async function exportOpravila(samoOdprta) {
     const z = P.cone.find(x => x.ime === c) || {}, et = (P.etaze.find(e => e.id === z.etaza) || {}).ime || '';
     for (const x of shown ? shown.filter(y => y.cona === c) : await opravilaCone(P, c, all)) {
       if (samoOdprta && x.status === 'Odpravljeno') continue;
-      rows.push([[c], [et], [tipNaziv(z.tip || x.r.tip)], [fazaKr(x.r)], [x.n.oznaka || ''], [stSklop(x.r, x.n.st)], [stLabel(x.n.st)], [stText(x.r, x.n.st)], [x.n.opis || ''], [x.datum ? fmtDate(x.datum) : ''], [x.status, x.status === 'Odpravljeno' ? 0 : 1], [[x.n.kom || ''].concat((x.n.komentarji || []).map(k => fmtDate(k.d) + ': ' + k.t)).filter(Boolean).join('\n')], [String(x.n.foto.length || '')]]);
+      rows.push([[c], [et], [tipNaziv(z.tip || x.r.tip)], [fazaKr(x.r)], [x.n.oznaka || ''], [stSklop(x.r, x.n.st)], [stLabel(x.n.st, x.r)], [stText(x.r, x.n.st)], [x.n.opis || ''], [x.datum ? fmtDate(x.datum) : ''], [x.status, x.status === 'Odpravljeno' ? 0 : 1], [[x.n.kom || ''].concat((x.n.komentarji || []).map(k => fmtDate(k.d) + ': ' + k.t)).filter(Boolean).join('\n')], [String(x.n.foto.length || '')]]);
     }
   }
   if (!rows.length) return toast(samoOdprta ? 'Ni odprtih opravil.' : 'Ni opravil.');

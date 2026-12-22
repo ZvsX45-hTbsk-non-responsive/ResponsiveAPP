@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.5.9';
+const APP_VERSION = '6.6.0';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -210,6 +210,7 @@ async function openProject(id, tab) {
   S.proj = await DB.get('proj', id);
   if (!S.proj) return renderHome();
   localStorage.setItem('qi_last', id);
+  await poveziProjekt(S.proj);   /* stari seznami: enkratna povezava točk s predlogo */
   snapProj(S.proj);
   S.tab = tab || 'pregledi';
   if (!S.tip || !S.proj.tipi.some(t => t.tip === S.tip)) S.tip = (S.proj.tipi[0] || {}).tip;
