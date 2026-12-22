@@ -70,7 +70,7 @@ async function planImport(P, items) {
   if (plan.zoneRows && P.cone.length) { const z = zoneOps(P, plan.zoneRows); if (!z.ops.length && !z.fatal) plan.zoneRows = null; }
   plan.pregN = plan.pregs.length ? (P.cone.length ? await countRemotePregs(P, plan.pregs) : plan.pregs.length) : 0;
   plan.tplNew = plan.tpls.filter(t => !P.predloge.some(x => nrm(x.naziv) === nrm(t.naziv))).length;
-  plan.tplUpd = plan.tpls.filter(t => { const x = P.predloge.find(y => nrm(y.naziv) === nrm(t.naziv)); return x && postSig(x.postavke) !== postSig(poveziUvoz(x.postavke, t.postavke)); }).length;
+  plan.tplUpd = plan.tpls.filter(t => { const x = P.predloge.find(y => nrm(y.naziv) === nrm(t.naziv)); return x && (postSig(x.postavke) !== postSig(poveziUvoz(x.postavke, t.postavke)) || skomNovi(P, x.tip, t.skom).length); }).length;
   /* opozorila pred uvozom predlog: manjkajoči sklopi z opravili, točke z opravili */
   plan.tplOpoz = [];
   if (plan.tplUpd) await poveziProjekt(P);
@@ -103,8 +103,9 @@ async function applyImport(P, plan) {
     }
     for (const t of plan.tpls) {
       const x = P.predloge.find(y => nrm(y.naziv) === nrm(t.naziv));
-      if (!x) { urediDrugo(t.postavke); P.predloge.push({ id: 't_' + uid(), tip: t.tip, naziv: t.naziv, verzija: 1, uvod: t.uvod || window.QI_DEFAULTS.predloge[0].uvod, postavke: t.postavke }); res.tplNew++; }
+      if (!x) { urediDrugo(t.postavke); P.predloge.push({ id: 't_' + uid(), tip: t.tip, naziv: t.naziv, verzija: 1, uvod: t.uvod || window.QI_DEFAULTS.predloge[0].uvod, postavke: t.postavke }); res.tplNew++; res.skom = (res.skom || 0) + dodajSkom(P, t, t.skom); }
       else {
+        res.skom = (res.skom || 0) + dodajSkom(P, x, t.skom);
         const nove = poveziUvoz(x.postavke, t.postavke); if (postSig(x.postavke) === postSig(nove) && x.tip === t.tip) continue;
         const izg = await izgubljeniSklopi(P, x, nove);
         if (izg.length) { res.err.push(`predloga »${x.naziv}« ni posodobljena – manjkajo sklopi z opravili: ${izg.map(q => q.sklop).join(', ')}`); continue; }
@@ -158,6 +159,7 @@ async function runImport(P, items, isNew) {
   if (!await sure((isNew ? `Nov projekt »${P.ime}«:` : `Posodobitev projekta »${P.ime}«:`) + '\n• ' + L.join('\n• ') +
     (plan.tplOpoz.length ? '\n\n' + plan.tplOpoz.join('\n\n') : '') + (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : '') + (plan.pregN ? '\n\nPri pregledih za vsako točko in opombo obvelja zadnja sprememba.' : '\n\nTvoji pregledi ostanejo.'), isNew ? 'Uvozi' : 'Posodobi')) return;
   const res = await run(() => applyImport(P, plan), 'Uvažam …');
+  if (res.skom) await skomApplyProject(P);
   if (isNew && !P.predloge.length) { P.predloge = clone(window.QI_DEFAULTS.predloge); await DB.put('proj', P.id, P); }
   await loadProjects();
   await dialog(`Projekt »${P.ime}« je shranjen na tej napravi.\n\n• etaž: ${P.etaze.length}${res.floors ? ' (+' + res.floors + ')' : ''}\n• con: ${P.cone.length}${res.zones ? ' (+' + res.zones + ')' : ''}\n• predlog: ${P.predloge.length}${res.tplNew + res.tplUpd ? ' (' + res.tplNew + ' novih, ' + res.tplUpd + ' posodobljenih)' : ''}` +

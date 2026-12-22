@@ -62,10 +62,10 @@ async function importIntoTpl(input) {
   try {
     const t = rowsToTpl(await xlsxRows(await f.arrayBuffer()));
     if (!t.postavke.length) return toast('V Excelu ni nobene točke.');
-    if (!await sure(`Zamenjam točke predloge s ${t.postavke.length} točkami iz ${f.name}?\n\nDokler ne shraniš, lahko prekličeš.`, 'Zamenjaj')) return;
+    if (!await sure(`Zamenjam točke predloge s ${t.postavke.length} točkami iz ${f.name}?${(n => n ? `\nDodajo se tudi ${skomN(n)}.` : '')(skomNovi(S.proj, T.tip, t.skom).length)}\n\nDokler ne shraniš, lahko prekličeš.`, 'Zamenjaj')) return;
     const nove = poveziUvoz(T.postavke, t.postavke), sh = S.proj.predloge.find(x => x.id === T.id);
     if (sh && !await smemUvoziti(S.proj, sh, nove)) return;
-    T.postavke = nove; if (t.uvod) T.uvod = t.uvod; if (t.tip && S.proj.tipi.some(x => x.tip === t.tip)) T.tip = t.tip;
+    T.postavke = nove; T.skomX = t.skom.length ? t.skom : undefined; if (t.uvod) T.uvod = t.uvod; if (t.tip && S.proj.tipi.some(x => x.tip === t.tip)) T.tip = t.tip;
     renderTpl(); toast('Točke uvožene – shrani predlogo.', 3000);
   } catch (e) { toast('Uvoz ni uspel: ' + errMsg(e), 6000); }
 }
@@ -163,7 +163,7 @@ async function saveTpl(zapri) {
   urediDrugo(T.postavke);
   const stara = S.proj.predloge.find(x => x.id === T.id), izg = stara ? await izgubljeniSklopi(S.proj, stara, T.postavke) : [];
   if (izg.length) return sklopOpozorilo(izg);
-  const t = clone(T); delete t.isNew; delete t.kratko; delete t.kopija; t.verzija = (t.verzija || 0) + 1;
+  const t = clone(T); delete t.isNew; delete t.kratko; delete t.kopija; delete t.skomX; t.verzija = (t.verzija || 0) + 1;
   /* predloga = skupina con: vsaka predloga ima svoj tip (ustvari se sam), kratko ime je naziv tipa */
   const P = S.proj, ime = (T.kratko || '').trim() || (T.tip ? tipNaziv(T.tip) : '') || t.naziv.replace(/^.*:\s*/, '').trim() || 'Predloga';
   if (!t.tip || P.predloge.some(x => x.id !== t.id && x.tip === t.tip)) {
@@ -174,7 +174,8 @@ async function saveTpl(zapri) {
   const i = S.proj.predloge.findIndex(x => x.id === t.id);
   if (i >= 0) S.proj.predloge[i] = t; else S.proj.predloge.push(t);
   if (stara) skomNaDrugo(P, t, stara.postavke);
-  await saveProj(); toast('Predloga shranjena (v' + t.verzija + ').');
+  const skD = T.skomX ? dodajSkom(P, t, T.skomX) : 0; delete T.skomX;
+  await saveProj(); if (skD) await skomApplyProject(P); toast('Predloga shranjena (v' + t.verzija + ')' + (skD ? ', dodano: ' + skomN(skD) : '') + '.');
   if (i >= 0) await ponudiUskladitev(P, t);
   if (zapri) return renderProj('predloge');
   Object.assign(T, { tip: t.tip, verzija: t.verzija, isNew: false }); delete T.kopija; T0 = tplSnap();   /* ostane odprta; ✕ zdaj zapre brez vprašanja */
@@ -208,19 +209,22 @@ function makeXlsx(rows, widths, freeze, sheetName) {
   z.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xesc(sheetName || 'List1')}" sheetId="1" r:id="rId1"/></sheets></workbook>`);
   z.file('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
   z.file('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><sz val="9"/><color rgb="FF999999"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCEDC8"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
-  z.file('xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="${freeze}" topLeftCell="A${freeze + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sheet}</sheetData></worksheet>`);
+  z.file('xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${freeze ? `<pane ySplit="${freeze}" topLeftCell="A${freeze + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sheet}</sheetData></worksheet>`);
   return z.generateAsync({ type: 'base64', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
 function tplToXlsx(t) {
+  /* splošni komentarji nad tabelo: besedilo | številka točke (prazno = celoten seznam) */
+  const sk = ((S.proj && S.proj.skom) || []).filter(k => k.tip === t.tip).map(k => { const p = t.postavke.find(q => q.st === k.st); return [['Splošni komentar', 1], [k.opis], [p ? ozP(p) : '']]; });
   const rows = [
     [['Naziv predloge', 1], [t.naziv]],
     [['Tip', 1], [tipNaziv(t.tip)]],
     [['Uvodno besedilo', 1], [t.uvod || '']],
+    ...sk,
     [],
     [['Sklop', 2], ['Točka', 2], ['Besedilo', 2], ['Obvezno', 2]]
   ].concat(t.postavke.map(p => [[p.sklop], [ozP(p)], [p.besedilo], [p.obvezno === 'NE' ? 'NE' : 'DA']]));
-  return makeXlsx(rows, [34, 10, 70, 10], 5, 'Predloga');
+  return makeXlsx(rows, [34, 10, 70, 10], sk.length ? 0 : 5, 'Predloga');
 }
 
 async function xlsxRows(data) {
@@ -258,7 +262,7 @@ async function xlsxRows(data) {
 }
 
 function rowsToTpl(rows) {
-  const t = { naziv: '', tip: '', uvod: '', postavke: [] };
+  const t = { naziv: '', tip: '', uvod: '', postavke: [], skom: [] };
   let hdr = -1, cols = null;
   const norm = s => String(s || '').toLowerCase().replace(/[čć]/g, 'c').replace(/š/g, 's').replace(/ž/g, 'z').trim();
   for (let i = 0; i < rows.length; i++) {
@@ -268,6 +272,7 @@ function rowsToTpl(rows) {
       if (a.startsWith('naziv')) t.naziv = r[1] || '';
       else if (a === 'tip') t.tip = r[1] || '';
       else if (a.startsWith('uvod')) t.uvod = r[1] || '';
+      else if (/^splosni komentar/.test(a) && String(r[1] || '').trim()) t.skom.push({ opis: String(r[1]).trim(), oz: String(r[2] || '').trim() });
       const idx = r.map(norm);
       if (idx.includes('tocka') && idx.includes('besedilo')) { hdr = i; cols = { sklop: idx.indexOf('sklop'), st: idx.indexOf('tocka'), bes: idx.indexOf('besedilo'), ob: idx.indexOf('obvezno') }; }
       continue;
@@ -282,6 +287,7 @@ function rowsToTpl(rows) {
     });
   }
   if (hdr < 0) throw new Error('V Excelu ni vrstice z naslovi stolpcev »Točka« in »Besedilo«.');
+  t.skom = t.skom.map(k => { const p = k.oz && t.postavke.find(q => q.st === k.oz); return { opis: k.opis, tocka: p ? pTxt(p) : '' }; });
   t.postavke.forEach(p => { if (!p.st) p.st = novKljuc('T'); });   /* številke se določijo same */
   const tl = norm(t.tip);
   const tip = S.proj.tipi.find(x => norm(x.tip) === tl || norm(x.naziv) === tl);
@@ -299,19 +305,21 @@ async function applyImportedTpl(t, fileName) {
     const newSt = new Set(t.postavke.map(p => p.st));
     const add = t.postavke.filter(p => !oldMap[p.st]).length, del = ex.postavke.filter(p => !newSt.has(p.st)).length;
     const chg = t.postavke.filter(p => oldMap[p.st] && postSig([oldMap[p.st]]) !== postSig([p])).length;
-    const a = await choose(`Predloga »${ex.naziv}« že obstaja.\nSpremembe: +${add} novih, −${del} odstranjenih, ${chg} spremenjenih točk.`, ['Zamenjaj obstoječo (nova verzija)', 'Dodaj kot novo predlogo']);
+    const a = await choose(`Predloga »${ex.naziv}« že obstaja.\nSpremembe: +${add} novih, −${del} odstranjenih, ${chg} spremenjenih točk.${(n => n ? `\nDodajo se tudi ${skomN(n)}.` : '')(skomNovi(S.proj, ex.tip, t.skom).length)}`, ['Zamenjaj obstoječo (nova verzija)', 'Dodaj kot novo predlogo']);
     if (a === null) return;
     if (a === 0) {
       if (!await smemUvoziti(S.proj, ex, t.postavke)) return;
       const stare = ex.postavke;
       Object.assign(ex, { tip: t.tip, uvod: t.uvod || ex.uvod, postavke: t.postavke, verzija: ex.verzija + 1 });
       skomNaDrugo(S.proj, ex, stare);
-      await saveProj(); toast('Predloga posodobljena (v' + ex.verzija + ').'); await ponudiUskladitev(S.proj, ex); return renderProj('predloge');
+      const skD = dodajSkom(S.proj, ex, t.skom);
+      await saveProj(); if (skD) await skomApplyProject(S.proj); toast('Predloga posodobljena (v' + ex.verzija + ')' + (skD ? ', dodano: ' + skomN(skD) : '') + '.'); await ponudiUskladitev(S.proj, ex); return renderProj('predloge');
     }
     t.naziv += ' (uvoz)';
   }
   urediDrugo(t.postavke);
   S.proj.predloge.push({ id: 't_' + uid(), tip: t.tip, naziv: t.naziv, verzija: 1, uvod: t.uvod || window.QI_DEFAULTS.predloge[0].uvod, postavke: t.postavke });
+  if (dodajSkom(S.proj, t, t.skom)) await skomApplyProject(S.proj);
   await saveProj(); toast('Predloga »' + t.naziv + '« uvožena (' + t.postavke.length + ' točk).', 3500);
   renderProj('predloge');
 }

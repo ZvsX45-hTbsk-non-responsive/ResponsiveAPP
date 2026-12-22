@@ -64,6 +64,8 @@ Tabela (vrstica z naslovi mora vsebovati vsaj **Točka** in **Besedilo**):
 |  | 1.2 | Okna in vrata | DA |
 | 2. VHODNA VRATA | 2.1 | Zapiranje | NE |
 
+Pod »Uvodno besedilo« so lahko poljubne vrstice **Splošni komentar** | besedilo | številka točke (prazno = celoten seznam). Ob uvozu se dodajo, enakih ne podvoji.
+
 - Prazen *Sklop* pomeni isti sklop kot vrstica nad njo.
 - Številke sklopov (1., 2. …) in točk (1.1, 1.2, 2.3 …) določi aplikacija po vrstnem redu vrstic. Novi točki pusti stolpec *Točka* prazen; pri obstoječih ga ne spreminjaj.
 - *Obvezno*: DA ali NE (privzeto DA).
