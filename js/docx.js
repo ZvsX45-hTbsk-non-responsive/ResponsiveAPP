@@ -97,17 +97,17 @@ async function dxPregled(D, r, first, zb) {
     const it = r.predloga.postavke.find(p => p.st === n.st) || {};
     const title = n.st === SPL ? 'Splošna pomanjkljivost' : `${it.sklop || ''} › ${stOz(r, n.st)} ${it.besedilo || ''}`;
     D.body.push(D.p(D.run(n.oznaka + '   ', { b: 1, sz: 11 }) + D.run(title, { b: 1, sz: 10 }), { shade: 'F2F2F2', keep: true, before: 120, after: 60 }));
-    const meta = [n.datum ? 'Ugotovljeno: ' + fmtDate(n.datum) : '', koncni || n.izvor ? 'Stanje: ' + (n.stanje || 'ni preverjeno') : ''].filter(Boolean).join('    ');
+    const meta = [n.datum ? 'Ugotovljeno: ' + fmtDate(n.datum) : '', n.avtor ? 'Ugotovil: ' + n.avtor : '', koncni || n.izvor ? 'Stanje: ' + (n.stanje || 'ni preverjeno') : ''].filter(Boolean).join('    ');
     if (meta) D.text(meta, { sz: 8.5, color: '555555', after: 40 });
     if (n.opis) D.text(n.opis, { sz: 10 });
     if (n.kom) D.text('Komentar ob preverjanju: ' + n.kom, { sz: 9.5 });
-    for (const k of (n.komentarji || [])) D.text('Komentar ' + fmtDate(k.d) + (k.avtor ? ' (' + k.avtor + ')' : '') + ': ' + k.t, { sz: 9.5 });
     const ph = []; for (const f of n.foto) { const src = await imgGet(f.a); if (src) ph.push(src); }
     for (let k = 0; k < ph.length; k += 2) {
       const cells = [];
-      for (let i = 0; i < 2; i++) cells.push(ph[k + i] ? D.p(await D.img(ph[k + i], 7.8, 6.2), { after: 0 }) + D.p(D.run(`${n.oznaka} – fotografija ${k + i + 1}`, { sz: 8, color: '777777' }), { after: 0 }) : '<w:p/>');
+      for (let i = 0; i < 2; i++) cells.push(ph[k + i] ? D.p(await D.img(ph[k + i], 7.8, 6.2), { after: 0 }) + D.p(D.run(`${n.oznaka} – napaka, fotografija ${k + i + 1}`, { sz: 8, color: '777777' }), { after: 0 }) : '<w:p/>');
       D.table([50, 50], [{ cells }], { noBorder: 1, vtop: 1 });
     }
+    await dxKomentarji(D, r, n);
   }
   D.text(`Pregled izvedel: ${r.avtor || CFG.user || ''}${r.zakljucil ? ' · zaključil: ' + r.zakljucil : ''} · izdelano z aplikacijo QI pregledi`, { sz: 8, color: '666666', before: 200 });
 }

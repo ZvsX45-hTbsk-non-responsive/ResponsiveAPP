@@ -109,7 +109,7 @@ function prestaviNaDrugo(r, p, d) {
   for (const n of L) {
     n.st = d.st;
     const id = 'pt_' + n.id + '_' + p.st;
-    if (!(n.komentarji || []).some(k => k.id === id)) n.komentarji = (n.komentarji || []).concat({ id, t: `Prestavljeno s točke ${ime} (izbrisana iz predloge).`, d: nowStr(), avtor: CFG.user || '' });
+    if (!(n.komentarji || []).some(k => k.id === id)) n.komentarji = (n.komentarji || []).concat({ id, t: `Prestavljeno s točke ${ime} (izbrisana iz predloge).`, d: nowStr(), ms: now, avtor: CFG.user || '' });
     r.ts['n.' + n.id] = now;
   }
   if (imaTocke(r)) {

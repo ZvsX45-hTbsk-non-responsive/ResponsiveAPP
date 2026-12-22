@@ -113,7 +113,7 @@ function setTipi(v) {
 async function deleteProject(potrjeno) {
   if (!potrjeno && !await sureHard(`Izbrišem projekt »${S.proj.ime}« z vsemi pregledi in fotografijami s tega telefona?\n\nČe projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
   const list = await pregledi(S.proj.id);
-  for (const r of list) { for (const n of r.opombe) for (const f of n.foto) { await imgDel(f.a); await imgDel(f.o); } await DB.del('preg', r.id); }
+  for (const r of list) { for (const n of r.opombe) for (const f of napFoto(n)) { await imgDel(f.a); await imgDel(f.o); } await DB.del('preg', r.id); }
   for (const e of S.proj.etaze) await imgDel(e.img);
   for (const c of S.proj.cone) await imgDel(c.crop);
   await DB.del('proj', S.proj.id);
@@ -384,8 +384,8 @@ async function delTplId(id) {
 async function delPreg(id) {
   const all = await pregledi(S.proj.id), r = all.find(x => x.id === id); if (!r) return;
   if (!await sure(`Izbrišem kontrolni seznam ${r.cona} (${fazaKr(r)})${r.opombe.length ? ` z ${r.opombe.length} opravili in fotografijami` : ''}?\n\nTega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
-  const used = new Set(); all.filter(x => x.id !== id).forEach(x => x.opombe.forEach(n => n.foto.forEach(f => { used.add(f.a); used.add(f.o); })));
-  for (const n of r.opombe) for (const f of n.foto) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
+  const used = new Set(); all.filter(x => x.id !== id).forEach(x => x.opombe.forEach(n => napFoto(n).forEach(f => { used.add(f.a); used.add(f.o); })));
+  for (const n of r.opombe) for (const f of napFoto(n)) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
   await DB.del('preg', id); toast('Pregled izbrisan.');
   if (S.preg && S.preg.id === id) S.preg = null;
   pregBack();

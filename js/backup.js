@@ -41,7 +41,7 @@ async function exportProject() {
     z.file('projekt.json', JSON.stringify(projectDef(P, fileOf), null, 1));
     if (full) {
       const list = await pregledi(P.id);
-      const ids = new Set(); list.forEach(r => r.opombe.forEach(n => n.foto.forEach(f => { ids.add(f.a); ids.add(f.o); })));
+      const ids = new Set(); list.forEach(r => r.opombe.forEach(n => napFoto(n).forEach(f => { ids.add(f.a); ids.add(f.o); })));
       let i = 0;
       for (const id of ids) { i++; loading(true, `Fotografija ${i}/${ids.size} …`); const s = await imgGet(id); if (s) z.file('slike/' + id + '.jpg', b64of(s), { base64: true }); }
       z.file('pregledi.json', JSON.stringify(list));
@@ -83,7 +83,7 @@ async function importProjectFile(input) {
     await DB.put('proj', P.id, P);
     if (withPreg) await run(async () => {
       for (const r of preg) {
-        for (const n of r.opombe) for (const ph of n.foto) for (const id of [ph.a, ph.o]) {
+        for (const n of r.opombe) for (const ph of napFoto(n)) for (const id of [ph.a, ph.o]) {
           if (IMG[id] || await DB.get('img', id)) continue;
           const fz = z.file(root + 'slike/' + id + '.jpg'); if (fz) await imgPut('data:image/jpeg;base64,' + await fz.async('base64'), id);
         }

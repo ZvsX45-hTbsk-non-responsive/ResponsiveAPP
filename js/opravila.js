@@ -48,7 +48,7 @@ async function renderOpravilaVse() {
   const tot = L.length, odpr = L.filter(x => x.status !== 'Odpravljeno').length;
   if (S.oprOdpr) L = L.filter(x => x.status !== 'Odpravljeno');
   const q = (S.oq || '').trim().toLowerCase();
-  if (q) L = L.filter(x => [x.cona, x.n.oznaka, x.n.opis, stOz(x.r, x.n.st), stText(x.r, x.n.st), stSklop(x.r, x.n.st), x.n.kom, ...(x.n.komentarji || []).map(k => k.t)].join(' ').toLowerCase().includes(q));
+  if (q) L = L.filter(x => [x.cona, x.n.oznaka, x.n.opis, stOz(x.r, x.n.st), stText(x.r, x.n.st), stSklop(x.r, x.n.st), x.n.kom, ...(x.n.komentarji || []).flatMap(k => [k.t, k.avtor, k.vloga])].join(' ').toLowerCase().includes(q));
   L.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }) || OPR_ORDER[a.status] - OPR_ORDER[b.status] || oznN(a.n) - oznN(b.n));
   S.oprShown = L;
   let html = '', last = null;
@@ -78,8 +78,9 @@ function oprRow(x, zCono) {
     <div class="ob"><b>${esc(x.n.oznaka || stLabel(x.n.st, x.r))}</b>
       <div class="ot2">${esc(x.n.st === SPL ? 'Splošno' : stOz(x.r, x.n.st) + ' ' + stText(x.r, x.n.st) + ' – ' + stSklop(x.r, x.n.st))}</div>
       ${x.n.opis && !odg ? `<div class="oo2">${esc(x.n.opis)}</div>` : ''}
-      ${(x.n.komentarji || []).length ? `<div class="oo2">💬 ${esc(x.n.komentarji[x.n.komentarji.length - 1].t)}${x.n.komentarji.length > 1 ? ' (+' + (x.n.komentarji.length - 1) + ')' : ''}</div>` : ''}
-      <small>${esc([relDate(x.datum), zCono ? x.cona : '', x.status === 'Odprto' ? '' : x.status.toLowerCase()].filter(Boolean).join(' · '))}</small></div>
+      ${(x.n.komentarji || []).length ? `<div class="oo2 okm">${esc((k => (k.avtor ? k.avtor + ': ' : '') + (k.t || 'slika'))(x.n.komentarji[x.n.komentarji.length - 1]))}${x.n.komentarji.length > 1 ? ' (+' + (x.n.komentarji.length - 1) + ')' : ''}</div>` : ''}
+      ${x.n.sp ? `<small class="osp">${esc(spTxt(x.n, true))}</small>` : ''}
+      <small>${esc([(x.n.sp && x.datum ? 'Ugotovljeno ' : '') + relDate(x.datum), zCono ? x.cona : '', x.status === 'Odprto' ? '' : x.status.toLowerCase()].filter(Boolean).join(' · '))}</small></div>
     ${f ? `<span class="oth" data-img="${esc(f.a)}"></span>` : '<span class="oth none"></span>'}
   </div>`;
   return odg || x.r.stanje === 'Zaključeno' ? html : swipe(html, [['Izbriši', `delOpr('${esc(x.r.id)}','${esc(x.n.id)}')`, 'del']]);
@@ -131,7 +132,7 @@ async function exportOpravila(samoOdprta) {
     const z = P.cone.find(x => x.ime === c) || {}, et = (P.etaze.find(e => e.id === z.etaza) || {}).ime || '';
     for (const x of shown ? shown.filter(y => y.cona === c) : await opravilaCone(P, c, all)) {
       if (samoOdprta && x.status === 'Odpravljeno') continue;
-      rows.push([[c], [et], [tipNaziv(z.tip || x.r.tip)], [fazaKr(x.r)], [x.n.oznaka || ''], [stSklop(x.r, x.n.st)], [stLabel(x.n.st, x.r)], [stText(x.r, x.n.st)], [x.n.opis || ''], [x.datum ? fmtDate(x.datum) : ''], [x.status, x.status === 'Odpravljeno' ? 0 : 1], [[x.n.kom || ''].concat((x.n.komentarji || []).map(k => fmtDate(k.d) + ': ' + k.t)).filter(Boolean).join('\n')], [String(x.n.foto.length || '')]]);
+      rows.push([[c], [et], [tipNaziv(z.tip || x.r.tip)], [fazaKr(x.r)], [x.n.oznaka || ''], [stSklop(x.r, x.n.st)], [stLabel(x.n.st, x.r)], [stText(x.r, x.n.st)], [x.n.opis || ''], [x.datum ? fmtDate(x.datum) : ''], [x.status, x.status === 'Odpravljeno' ? 0 : 1], [[x.n.kom || ''].concat((x.n.komentarji || []).map(k => komCas(k.d) + [k.avtor, k.vloga].filter(Boolean).map(s => ', ' + s).join('') + ': ' + (k.t || '') + ((k.foto || []).length ? ` [${k.foto.length} foto]` : ''))).filter(Boolean).join('\n')], [String(x.n.foto.length || '')]]);
     }
   }
   if (!rows.length) return toast(samoOdprta ? 'Ni odprtih opravil.' : 'Ni opravil.');

@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.6.0';
+const APP_VERSION = '6.7.0';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -360,9 +360,24 @@ document.addEventListener('touchmove', ev => {
   zoomZone(PINCH.el, PINCH.z * tDist(t) / PINCH.d, (t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top);
 }, { passive: false });
 document.addEventListener('touchend', ev => { if (PINCH && ev.touches.length < 2) { PINCH.el.classList.remove('pinching'); PINCH = null; if (typeof zDraw === 'function' && $('#zsvg')) zDraw(); } });
-['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, ev => { if (ev.target.closest && ev.target.closest('.zone, #ov, #sigFs')) ev.preventDefault(); }, { passive: false }));
-/* čez celozaslonska okna (kamera, fotografija, oznake, podpis) razteg z dvema prstoma ne poveča cele strani */
-document.addEventListener('touchmove', ev => { if (ev.touches.length > 1 && ev.target.closest && ev.target.closest('#ov, #sigFs')) ev.preventDefault(); }, { passive: false });
+/* povečava cele aplikacije je zaklenjena (sicer gumbi levo in desno uidejo z zaslona). Povečuje se samo tam, kjer je predvideno:
+   tloris (.zone) in iskalo kamere imata svojo povečavo; fotografijo poveča ogled slike. iOS nastavitev v <meta viewport> ne upošteva vedno, zato še tukaj. */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, ev => ev.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', ev => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
+/* povečava slike v ogledu: razteg z dvema prstoma ali dvojni dotik, premik z enim prstom */
+function slikaZoom(img) {
+  let z = 1, x = 0, y = 0, g = null, last = 0;
+  const box = img.parentElement, put = () => { const mx = Math.max(0, (img.clientWidth * z - box.clientWidth) / 2), my = Math.max(0, (img.clientHeight * z - box.clientHeight) / 2);
+    x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); img.style.transform = z > 1 ? `translate(${x}px,${y}px) scale(${z})` : ''; };
+  const zac = t => { g = t.length > 1 ? { d: tDist(t), z } : t.length ? { x: t[0].clientX - x, y: t[0].clientY - y } : null; };
+  box.style.overflow = 'hidden';
+  box.addEventListener('touchstart', e => { zac(e.touches);
+    if (e.touches.length === 1) { const t = Date.now(); if (t - last < 300) { z = z > 1 ? 1 : 2.5; x = y = 0; put(); zac(e.touches); } last = t; } }, { passive: true });
+  box.addEventListener('touchmove', e => { e.preventDefault(); const t = e.touches; if (!g) return;
+    if (t.length > 1 && g.d) z = Math.max(1, Math.min(6, g.z * tDist(t) / g.d)); else if (t.length === 1 && g.x != null) { x = t[0].clientX - g.x; y = t[0].clientY - g.y; } put(); }, { passive: false });
+  box.addEventListener('touchend', e => zac(e.touches));
+  box.addEventListener('wheel', e => { e.preventDefault(); z = Math.max(1, Math.min(6, z * Math.exp(-e.deltaY * .003))); put(); }, { passive: false });
+}
 
 /* zgodovina vnosov po poljih (predlogi samo za isto polje) */
 function histGet() { try { return JSON.parse(localStorage.getItem('qi_hist') || '{}'); } catch (e) { return {}; } }

@@ -836,3 +836,35 @@ header button.x { font-size:22px !important; font-weight:400 !important; min-wid
 #ov .camsys input { display:none; }
 .camfoc { position:fixed; z-index:60; width:64px; height:64px; margin:-32px 0 0 -32px; border:2px solid #ffd60a; border-radius:6px; pointer-events:none; animation:camfoc .9s ease-out forwards; }
 @keyframes camfoc { 0% { transform:scale(1.4); opacity:1; } 30% { transform:scale(1); } 80% { opacity:1; } 100% { opacity:0; } }
+
+/* ---------------- komentarji opravila: ravno, z barvami aplikacije */
+.napsp { padding:0 16px 8px; font-size:12.5px; color:var(--mut); } .napsp:empty { display:none; }
+.kml { margin:0 16px; }
+.km { padding:14px 0; border-top:1px solid var(--line); }
+.km.kmn { color:var(--mut); }
+.kmh { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+.kmh b, .kos b { display:block; font-weight:600; line-height:1.3; overflow-wrap:anywhere; }
+.kmh span, .kos span { font-size:13px; color:var(--mut); } .kmh span.izv, .kos span.izv { color:var(--blue); }
+.kmh small { font-size:12.5px; color:var(--mut); white-space:nowrap; }
+.kmt { margin-top:6px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.kmp { margin-top:6px; font-size:12.5px; font-weight:600; }
+.kmf { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; } .kmf.ena { grid-template-columns:minmax(0,420px); }
+.kmf img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:4px; display:block; background:var(--line); cursor:pointer; } .kmf.ena img { aspect-ratio:4/3; }
+.kmf.osn { grid-template-columns:repeat(auto-fill,72px); margin:0; }
+.kmo { margin:0 16px; padding:16px 0 18px; border-top:1px solid var(--line2); display:flex; flex-direction:column; gap:14px; }
+.kf { display:block; } .kf > span { display:flex; justify-content:space-between; font-size:13px; } .kf b { font-weight:600; }
+.kf .kob { color:var(--red); }
+.kf input, .kf select, .kf textarea, .kf textarea:focus { display:block; width:100%; min-height:44px; height:44px; padding:10px 0; border:0; border-bottom:1px solid var(--line2); border-radius:0; background:none; box-shadow:none; resize:none; overflow:hidden; }
+.kf input:focus, .kf select:focus, .kf textarea:focus { border-bottom-color:var(--ink); }
+.kf select option { background:var(--bg); color:var(--txt); }
+.kf.err input, .kf.err select, .kf.err textarea { border-bottom-color:var(--red); }
+.kos { display:flex; justify-content:space-between; align-items:center; }
+.kog { display:flex; align-items:center; gap:18px; } .kog .btn { margin-left:auto; min-height:44px; padding:0 24px; }
+.kbt { position:relative; display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0; border:0; background:none; color:var(--ink); font:inherit; font-size:14px; font-weight:500; cursor:pointer; white-space:nowrap; }
+.kbt svg { width:22px; height:22px; color:inherit; } .kbt input { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; font-size:0; }
+.kos .kbt { text-decoration:underline; text-underline-offset:3px; }
+.oo2.okm { color:var(--mut); } .ob small.osp { display:block; }
+
+/* povečava cele aplikacije zaklenjena; tloris, kamera in ogled slike imajo svojo. Vnosna polja vsaj 16 px, sicer iPhone ob vnosu sam poveča stran */
+html, body { touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; }
+@media (pointer:coarse) { input, select, textarea { font-size:16px !important; } }

@@ -269,7 +269,7 @@ async function pdfPages(r, zb) {
     tl.forEach((l, k) => D.g.fillText(l, PG.M + badgeW, y0 + 15 + k * fsT * 1.3));
     D.y = y0 + hh + 12;
     /* podatki */
-    const meta = [['Ugotovljeno', n.datum ? fmtDate(n.datum) : ''], ]
+    const meta = [['Ugotovljeno', n.datum ? fmtDate(n.datum) : ''], ['Ugotovil', n.avtor || '']]
       .concat(koncni || n.izvor ? [['Stanje', n.stanje || 'ni preverjeno']] : []).filter(m => m[1]);
     if (meta.length) {
       const fs = D.font(8.5); let x = PG.M + 24;
@@ -283,13 +283,12 @@ async function pdfPages(r, zb) {
     }
     if (n.opis) pdfText(D, n.opis, { pt: 10, x: PG.M + 24, w: W - 24, after: 10 });
     if (n.kom) pdfText(D, 'Komentar ob preverjanju: ' + n.kom, { pt: 9.5, x: PG.M + 24, w: W - 24, after: 10 });
-    for (const k of (n.komentarji || [])) pdfText(D, 'Komentar ' + fmtDate(k.d) + (k.avtor ? ' (' + k.avtor + ')' : '') + ': ' + k.t, { pt: 9.5, x: PG.M + 24, w: W - 24, after: 10 });
     /* lokacija (povečava cone s točko) + fotografije: tri po širini */
     const tiles = [];
     if (ptsOf(n).length) { const l = await locCrop(r, n); if (l) tiles.push({ src: l, cap: `${n.oznaka} – lokacija` }); }
     for (let j = 0; j < n.foto.length; j++) { let src = await imgGet(n.foto[j].a);
       if (src) { const im = await loadImage(src); if (im.naturalWidth !== im.naturalHeight) src = sqCrop(im, im.naturalWidth, im.naturalHeight).toDataURL('image/jpeg', 0.88);   /* stare fotografije: kvadratni izrez */
-        tiles.push({ src, cap: `${n.oznaka} – fotografija ${j + 1}` }); } }
+        tiles.push({ src, cap: `${n.oznaka} – napaka, fotografija ${j + 1}` }); } }
     const g3 = 20, c3 = (W - 2 * g3) / 3, h3 = c3;
     for (let k = 0; k < tiles.length; k += 3) {
       const row = tiles.slice(k, k + 3), imgs = await Promise.all(row.map(t => loadImage(t.src)));
@@ -303,6 +302,7 @@ async function pdfPages(r, zb) {
       });
       D.y += rh;
     }
+    await pdfKomentarji(D, r, n);
     /* ločnica */
     D.y += 36;
   }

@@ -60,6 +60,9 @@ function mergePreg(L, R) {
     else if (!tl && !tr && k[0] === 'n' && vl === undefined && vr !== undefined) { setVal(res, k, vr); n++; }   // stara opomba brez žiga
     else if (!tl && !tr && (vl === '' || vl == null) && vr) { setVal(res, k, vr); n++; }                     // prazno ← izpolnjeno
   }
+  /* komentarji: ohranijo se z obeh naprav, tudi če je opravilo spremenjeno na eni sami */
+  for (const o of res.opombe) for (const X of [L, R]) { const v = X.opombe.find(x => x.id === o.id); if (v) dopolniKom(o, v); }
+  for (const o of res.opombe) { const l = L.opombe.find(x => x.id === o.id); if (l && komList(o).length !== komList(l).length) n++; }
   n += zdruziPostavke(res, L, R);
   renumber(res);
   res.sync = Object.assign({}, L.sync || {});
@@ -82,7 +85,7 @@ async function putEmbedded(R0) {
   for (const id in (R0.fotoData || {})) if (!(await imgHas(id))) await imgPutRaw('data:image/jpeg;base64,' + R0.fotoData[id], id);
 }
 async function fetchMissingPhotos(r) {
-  for (const n of r.opombe) for (const f of n.foto) {
+  for (const n of r.opombe) for (const f of napFoto(n)) {
     if (await imgGet(f.a)) { if (!f.o || !(await imgGet(f.o))) f.o = f.a; continue; }
   }
 }
@@ -119,6 +122,7 @@ async function applyRemotePregs(P, list) {
     for (const id of new Set([...Object.keys(R0.fotoData || {}), ...Object.keys(R0.fotoFiles || {})])) if (!(await imgHas(id))) miss.push(R0.cona);
     R0 = null; imgTrim();
   }
+  await komPrenesi(P);
   return { nNew, nUpd, miss };
 }
 async function countRemotePregs(P, list) {

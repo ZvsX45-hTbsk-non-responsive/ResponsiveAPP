@@ -38,6 +38,12 @@ async function pregZipFiles(r, P) {
     const fn = 'Fotografije/' + safeName(`${n.oznaka}_${stOz(r, n.st)}_${j + 1}_${f.a.slice(-4)}`) + '.jpg';
     out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[f.a] = fn;
   }
+  /* slike komentarjev, ločeno od fotografij napake */
+  for (const n of r.opombe) for (let i = 0; i < komList(n).length; i++) for (let j = 0; j < (n.komentarji[i].foto || []).length; j++) {
+    const f = n.komentarji[i].foto[j], s = await imgRaw(f.a); if (!s) continue;
+    const fn = 'Fotografije/' + safeName(`${n.oznaka}_komentar ${i + 1}_${j + 1}_${f.a.slice(-4)}`) + '.jpg';
+    out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[f.a] = fn;
+  }
   for (const who in (r.podpisi || {})) { const s = await imgRaw(r.podpisi[who]); if (!s) continue; const fn = 'Podpisi/' + safeName(who) + '.jpg'; out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[r.podpisi[who]] = fn; }
   out.push([dir + 'pregled.json', JSON.stringify(data, null, 1)]);
   if (r.stanje === 'Zaključeno') {
@@ -220,7 +226,7 @@ async function importDef(def, ents, target) {
   const old = get('pregledi.json');
   if (old) {
     pregs = JSON.parse(await txt(old));
-    for (const r of pregs) { r.fotoData = {}; for (const n of r.opombe) for (const f of n.foto) for (const id of [f.a, f.o]) { const x = get('slike/' + id + '.jpg'); if (x && !r.fotoData[id]) r.fotoData[id] = b64ofBuf(await x.get()); } }
+    for (const r of pregs) { r.fotoData = {}; for (const n of r.opombe) for (const f of napFoto(n)) for (const id of [f.a, f.o]) { const x = get('slike/' + id + '.jpg'); if (x && !r.fotoData[id]) r.fotoData[id] = b64ofBuf(await x.get()); } }
   }
   let L = target ? await DB.get('proj', target) : (await DB.get('proj', def.id)) || null;
   if (!L) { const ex = S.projects.find(p => nrm(p.ime) === nrm(def.ime)); if (ex) L = await DB.get('proj', ex.id); }
