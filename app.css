@@ -876,18 +876,10 @@ html, body { touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; }
 .zakl button { background:none; border:0; color:inherit; font:inherit; font-weight:700; text-decoration:underline; min-height:36px; cursor:pointer; flex:none; }
 html.pc .zakl { max-width:1040px; margin:0 auto; width:100%; }
 
-/* kratek uvod */
-#dlg.vod { overflow:auto; }
-#dlg.vod .box { padding-top:max(5vh, env(safe-area-inset-top)); }
-#dlg.vod .vh { display:flex; justify-content:space-between; align-items:center; min-height:44px; color:var(--mut); font-size:14px; }
-#dlg.vod .vh button { background:none; border:0; color:var(--ink); font:inherit; min-height:44px; padding:0 4px; cursor:pointer; }
-#dlg.vod h2 { font-size:26px; line-height:1.15; margin:6px 0 18px; outline:none; }
-#dlg.vod .vs { border:1px solid var(--line2); border-radius:8px; padding:14px 8px; margin-bottom:18px; pointer-events:none; }
-#dlg.vod .vs .sec { margin:0; border:0; } #dlg.vod .vs .nrow { border:0; } #dlg.vod .vs .pgtop { border:0; padding:4px; margin:0; }
-#dlg.vod .vtap { display:block; outline:2.5px solid var(--opn); outline-offset:3px; border-radius:8px; } #dlg.vod button.vtap, #dlg.vod .pgtop .vtap, #dlg.vod .kog .vtap { display:inline-flex; }
-#dlg.vod .vkom { padding:4px 8px; } #dlg.vod .vpolje { border:1px solid var(--line2); border-radius:6px; padding:10px 12px; color:var(--mut); margin-bottom:12px; }
-#dlg.vod .kog { display:flex; align-items:center; gap:14px; } #dlg.vod .kog .vtap { margin-left:auto; } #dlg.vod .kog .btn { flex:none; padding:10px 18px; }
-#dlg.vod ol { margin:0 0 22px; padding-left:22px; font-size:16px; line-height:1.5; } #dlg.vod li { margin-bottom:9px; padding-left:4px; }
-#dlg.vod .vs .pgtop { display:flex; gap:10px; justify-content:center; align-items:center; width:auto; max-width:none; padding:0; overflow:visible; } #dlg.vod .vs .pgtop > * { margin:0; flex:none; position:static; }
-#dlg.vod .vs .sec { overflow:visible; padding:0 4px; } #dlg.vod .vs .seg button { padding-left:9px; padding-right:9px; }
-#dlg.vod .vs .pgtop .seg { flex:0 0 auto; width:auto; min-width:0; padding:0; } #dlg.vod .vs .pgtop .seg button { flex:none; }
+/* vodič po pravih gumbih */
+#vod[hidden] { display:none; } #vod i { position:fixed; z-index:100; background:rgba(12,13,16,.62); }
+#vod .vr { position:fixed; z-index:101; border:3px solid var(--opn); border-radius:10px; pointer-events:none; }
+#vod .vb { position:fixed; z-index:102; background:var(--bg); color:var(--ink); border:1px solid var(--line2); border-radius:12px; padding:16px; box-shadow:0 10px 34px rgba(0,0,0,.28); }
+#vod .vb > b { font-size:18px; line-height:1.2; } #vod .vb p { margin:6px 0 14px; font-size:15.5px; line-height:1.45; }
+#vod .vb > div { display:flex; align-items:center; gap:10px; } #vod small { color:var(--mut); margin-right:auto; font-size:13px; }
+#vod .vp { background:none; border:0; color:var(--ink); font:inherit; min-height:44px; padding:0 8px; cursor:pointer; margin-left:auto; } #vod small + .vp { margin-left:0; } #vod .vn { min-height:44px; padding:0 20px; flex:none; } #vod .vb > div > .vn:only-child { margin-left:auto; }
