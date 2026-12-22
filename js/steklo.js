@@ -22,11 +22,11 @@ function stekloMeni(L, izb, r, naslov) {
     gm.style.maxHeight = h + 'px'; const w = gm.offsetWidth, desno = r.width < 60 && r.left > W / 2;
     gm.style.left = Math.max(8, Math.min(desno ? r.right - w : r.left, W - w - 8)) + 'px';
     gm.style.top = Math.max(y0, Math.min(pod ? r.bottom + 6 : r.top - 6 - h, y1 - h)) + 'px';
-    gm.style.transformOrigin = (desno ? 'right ' : 'left ') + (pod ? 'top' : 'bottom');
     let n = -1; const na = (i, vidna) => { n = i; const el = V[i]; gp.style.display = el ? '' : 'none'; if (!el) return; gp.style.top = el.offsetTop + 'px'; gp.style.height = el.offsetHeight + 'px';
       V.forEach((x, k) => x.classList.toggle('na', k === i)); if (vidna) el.scrollIntoView({ block: 'nearest' }); };
-    const konec = v => { if (STK.zapri !== konec) return; STK.zapri = null; document.removeEventListener('keydown', kd, true); gl.classList.add('bye'); setTimeout(() => gl.remove(), 190);
-      if (prej && prej.isConnected && prej !== document.body && !(prej.tagName === 'SELECT' && naDotik())) prej.focus({ preventScroll: true }); res(v); };
+    const konec = v => { if (STK.zapri !== konec) return; STK.zapri = null; document.removeEventListener('keydown', kd, true); gl.classList.add('bye'); 
+      if (prej && prej.isConnected && prej !== document.body && !(prej.tagName === 'SELECT' && naDotik())) prej.focus({ preventScroll: true });
+      setTimeout(() => { gl.remove(); res(v); }, 120); };   /* dejanje šele po zaprtju, da izris strani ne ustavi prehoda */
     const kd = e => { const k = e.key; e.stopPropagation();
       if (k === 'Escape' || k === 'Tab') { e.preventDefault(); konec(null); }
       else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); na((n + (k === 'ArrowDown' ? 1 : n < 0 ? 0 : -1) + V.length) % V.length, true); }
@@ -36,7 +36,12 @@ function stekloMeni(L, izb, r, naslov) {
     STK.zapri = konec; document.addEventListener('keydown', kd, true);
     /* spust prsta po dolgem pritisku ne sme ničesar izbrati: velja le dotik, ki se je začel na meniju */
     let zac = false; gl.addEventListener('pointerdown', () => { zac = true; });
-    gl.addEventListener('pointermove', e => { const el = e.target.closest('[data-g]'); if (el && +el.dataset.g !== n) na(+el.dataset.g); });
+    /* drsi samo seznam v meniju: na robu, pri kratkem seznamu ali z dvema prstoma se stran zadaj ne premakne in ne poveča */
+    let ty = 0; gl.addEventListener('touchstart', e => { e.stopPropagation(); ty = e.touches[0].clientY; }, { passive: true });
+    gl.addEventListener('touchmove', e => { e.stopPropagation(); const y = e.touches[0].clientY, dy = y - ty, max = gi.scrollHeight - gi.clientHeight; ty = y;
+      if (e.cancelable && (e.touches.length > 1 || !gi.contains(e.target) || max < 2 || (dy > 0 && gi.scrollTop <= 0) || (dy < 0 && gi.scrollTop >= max - 1))) e.preventDefault(); }, { passive: false });
+    gl.addEventListener('wheel', e => { if (!gi.contains(e.target) || e.ctrlKey) e.preventDefault(); }, { passive: false });
+    gl.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const el = e.target.closest('[data-g]'); if (el && +el.dataset.g !== n) na(+el.dataset.g); });
     gl.addEventListener('click', e => { e.stopPropagation(); if (!zac && e.detail) return; const el = e.target.closest('[data-g]'); if (el) konec(+el.dataset.g); else if (!e.target.closest('.gm')) konec(null); });
     gl.addEventListener('contextmenu', e => e.preventDefault());
     na(izb == null ? -1 : izb); if (V[izb]) gi.scrollTop = V[izb].offsetTop - gi.clientHeight / 2 + 20;
@@ -60,7 +65,12 @@ async function stekloSelect(s) {
 /* select ne prestreza dotikov (v slogu pointer-events:none), sicer bi iPhone odprl svoj seznam */
 document.addEventListener('click', e => {
   const p = e.target.closest && !e.target.closest('.gl') && e.target; if (!p) return;
-  const s = p.tagName === 'SELECT' ? p : [...(p.closest('label') || p).querySelectorAll(':scope > select')].find(x => p.closest('label') === x.parentElement || (q => e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom)(x.getBoundingClientRect()));
+  const lb = p.closest('label'), za = lb && lb.htmlFor && document.getElementById(lb.htmlFor);   /* tudi napis nad poljem */
+  const s = p.tagName === 'SELECT' ? p : za && za.tagName === 'SELECT' ? za : [...(p.closest('label') || p).querySelectorAll(':scope > select')].find(x => p.closest('label') === x.parentElement || (q => e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom)(x.getBoundingClientRect()));
   if (!s) return; e.preventDefault(); e.stopPropagation(); if (naDotik()) { if (document.activeElement) document.activeElement.blur(); } else s.focus({ preventScroll: true }); stekloSelect(s);
 }, true);
 document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT' && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); stekloSelect(e.target); } }, true);
+/* na dotik je vsak select »inert«: niti napis, niti tipka Naprej na tipkovnici, niti koda ga ne more fokusirati, zato iPhone nima kdaj odpreti svojega seznama */
+const stekloInert = () => { if (naDotik()) document.querySelectorAll('select:not([inert])').forEach(s => { s.inert = true; s.setAttribute('inert', ''); }); };
+new MutationObserver(stekloInert).observe(document.body, { childList: true, subtree: true }); stekloInert();
+document.addEventListener('focusin', e => { if (e.target.tagName === 'SELECT' && naDotik()) e.target.blur(); }, true);   /* starejši iOS brez inert */

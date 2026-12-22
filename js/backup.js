@@ -32,7 +32,7 @@ async function buildProjectFromDef(def, getPlan, extra) {
 
 async function exportProject() {
   const P = S.proj;
-  const a = await choose('Izvoz projekta »' + P.ime + '«', ['Projekt za kolege (tlorisi, cone, predloge)', 'Varnostna kopija (vse, tudi pregledi in fotografije)']);
+  const a = await meni('Izvoz projekta »' + P.ime + '«', ['Projekt za kolege (tlorisi, cone, predloge)', 'Varnostna kopija (vse, tudi pregledi in fotografije)']);
   if (a === null) return;
   const full = a === 1;
   const blob = await run(async () => {

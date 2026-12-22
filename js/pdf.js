@@ -367,13 +367,13 @@ async function pdfZbirni() {
   /* izvozi tisto, kar je prikazano na seznamu (filtri Stanje, Etaža, Z odprtimi opravili, iskanje) */
   const shown = new Set(S.sezShown || []), vidni = list.filter(r => shown.has(r.id));
   if (S.sezShown && vidni.length < list.length) {
-    const i = await choose(`Izvozi – ${tipNaziv(S.tip)}, ${fazaTxt}.`, [`Vsi prikazani (${vidni.length})`, `Vsi na seznamu (${list.length})`]);
+    const i = await meni(`Izvozi – ${tipNaziv(S.tip)}, ${fazaTxt}.`, [`Vsi prikazani (${vidni.length})`, `Vsi na seznamu (${list.length})`]);
     if (i == null) return;
     if (i === 0) list = vidni;
   }
   if (!list.length) return toast('Ni pregledov za izvoz.');
   list.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
-  const fmt = await choose(`Izvozi ${sklon(list.length, 'seznam', 'seznama', 'sezname', 'seznamov')}`, ['PDF', 'Word']); if (fmt == null) return;
+  const fmt = await meni(`Izvozi ${sklon(list.length, 'seznam', 'seznama', 'sezname', 'seznamov')}`, ['PDF', 'Word']); if (fmt == null) return;
   const etIme = list.every(r => coneEt[r.cona] === coneEt[list[0].cona]) && list.length < all.length ? etazaIme(coneEt[list[0].cona]) : '';
   const keep = S.preg;
   try { const x = await zbirniDat(list, F, S.tip, fmt, etIme); loading(false); await shareFile(x.blob, x.ime); }
@@ -383,7 +383,7 @@ async function pdfZbirni() {
 /* vse predloge naenkrat: zip, v njem ena datoteka na predlogo (in fazo) */
 async function zbirniVsi(opts, seznami) {
   const P = S.proj, keep = S.preg, tip0 = S.tip, vseh = opts.reduce((a, o) => a + o.k, 0);
-  const fmt = await choose(`Izvozi sezname (${vseh})\n\nDobiš en zip, v njem je ena datoteka za vsako predlogo.`, ['PDF', 'Word']); if (fmt == null) return;
+  const fmt = await meni(`Izvozi sezname (${vseh})\n\nDobiš en zip, v njem je ena datoteka za vsako predlogo.`, ['PDF', 'Word']); if (fmt == null) return;
   const ime = `${P.ime} zapisniki ${fmt ? 'Word' : 'PDF'} ${stampName()}.zip`.replace(/[\\\/:*?"<>|]/g, '_');
   await zipTmpClean(); let sink = null;
   try {
