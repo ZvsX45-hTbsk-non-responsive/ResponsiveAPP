@@ -68,12 +68,12 @@ async function importProjectFile(input) {
   } catch (e) { return toast('Uvoz ni uspel: ' + errMsg(e), 6000); }
   const root = (z.file('projekt.json') ? '' : z.file(/projekt\.json$/)[0].name.replace(/projekt\.json$/, ''));
   const ex = await DB.get('proj', def.id);
-  if (ex && !await sure(`Projekt »${def.ime}« že imaš na telefonu. Posodobim tlorise, cone in predloge? Tvoji pregledi ostanejo.`, 'Posodobi')) return;
+  if (ex && !await sure(`Projekt »${def.ime}« že imaš na napravi. Posodobim tlorise, cone in predloge? Tvoji pregledi ostanejo.`, 'Posodobi')) return;
   const prf = z.file(root + 'pregledi.json');
   let withPreg = false, preg = [];
   if (prf) {
     preg = JSON.parse(await prf.async('string'));
-    withPreg = preg.length ? await sure(`Datoteka vsebuje tudi ${preg.length} pregledov s fotografijami. Jih uvozim? (Pregledi z isto oznako na telefonu se zamenjajo.)`, 'Uvozi tudi preglede') : false;
+    withPreg = preg.length ? await sure(`Datoteka vsebuje tudi ${preg.length} pregledov s fotografijami. Jih uvozim? (Pregledi z isto oznako na napravi se zamenjajo.)`, 'Uvozi tudi preglede') : false;
   }
   try {
     const P = await run(() => buildProjectFromDef(def, async e => {

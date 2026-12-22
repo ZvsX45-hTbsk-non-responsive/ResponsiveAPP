@@ -256,7 +256,7 @@ async function zipReadEntry(file, e, check = true) {
   return u;
 }
 /* preveri cel zip (po izvozu): kazalo se ujema z zapisanim, vsaka datoteka ima pravilen CRC.
-   Nestisnjen zip (naš izvoz) se prebere zaporedno v velikih kosih (16 MB) – na telefonu je to mnogo hitreje
+   Nestisnjen zip (naš izvoz) se prebere zaporedno v velikih kosih (16 MB) – na napravi je to mnogo hitreje
    kot tisoče majhnih branj (ena fotografija = eno branje). */
 async function zipVerify(file, written, progress) {
   const ents = await zipReadDir(file);

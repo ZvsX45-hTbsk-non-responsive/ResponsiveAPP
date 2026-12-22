@@ -668,7 +668,7 @@ async function saveNap() {
   oceniOpravila(r);
   await savePreg(true);
   if (S.moveFrom) await finishMove(N);
-  else toast('Opomba ' + N.oznaka + ' shranjena na telefonu.');
+  else toast('Opomba ' + N.oznaka + ' shranjena na napravi.');
   if (S.obhod) { const e = S.obhod; S.obhod = null; return renderStanje(e); }   /* obhod: nazaj na tloris */
   if (napBack()) return;
   renderPreg();
@@ -804,7 +804,7 @@ function camShot() {
     ov.innerHTML = `<div class="top"><button id="camX">Zavrzi</button><span>${S.nap ? fotoL().length + ' foto' : ''}</span><button id="camOk"><b>Uporabi</b></button></div>
       <div class="cv"><div class="camwrap"><video id="camV" playsinline autoplay muted></video><button class="camz" id="camZ">1×</button></div></div>
       <div class="camstrip" id="camStrip"></div>
-      <div class="shut"><label class="camsys" title="Odpri kamero telefona (najboljši fokus, tudi od blizu)">Kamera<br>telefona<input type="file" accept="image/*" capture="environment"></label><button id="camS" aria-label="Fotografiraj"></button><span class="camn"></span></div>`;
+      <div class="shut"><label class="camsys" title="Odpri kamero naprave (najboljši fokus, tudi od blizu)">Kamera<br>naprave<input type="file" accept="image/*" capture="environment"></label><button id="camS" aria-label="Fotografiraj"></button><span class="camn"></span></div>`;
     ov.style.display = 'flex';
     const fly = CAM && CAM.fly; if (CAM) CAM.fly = null;
     const fotos = S.nap ? fotoL().slice(0, fly ? -1 : undefined) : [];

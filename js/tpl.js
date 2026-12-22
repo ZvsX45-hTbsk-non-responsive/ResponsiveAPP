@@ -339,7 +339,7 @@ async function exportTpl(where) {
 }
 
 function b64ToBlob(b64, mime) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: mime }); }
-/* shranjevanje datoteke: v Claude predogledu prek »downloads«, na telefonu okno »Deli« (Shrani v Datoteke),
+/* shranjevanje datoteke: v Claude predogledu prek »downloads«, na napravi okno »Deli« (Shrani v Datoteke),
    na računalniku navaden prenos. iOS okno odpre le neposredno po dotiku, zato najprej pokažemo gumb »Shrani«. */
 let DLP = null;
 function claudeDownloads() {

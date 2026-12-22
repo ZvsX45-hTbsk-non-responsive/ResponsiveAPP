@@ -1,5 +1,5 @@
 'use strict';
-/* ================================================================ PDF zapisnik neposredno na telefonu
+/* ================================================================ PDF zapisnik neposredno na napravi
    Pravi (vektorski) PDF: besedilo in črte kot PDF ukazi (vgrajena pisava, ožana s Tz), slike kot JPEG – brez knjižnic.
    Koordinate ostajajo v »px« mreži A4 pri 180 dpi; pri zapisu jih pretvorimo v pt. */
 const PG = { W: 1488, H: 2105, M: 99, PX: 2.5 };          /* 1 pt = 2.5 px pri 180 dpi */

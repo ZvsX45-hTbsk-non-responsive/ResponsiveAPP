@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.10.0';
+const APP_VERSION = '6.10.1';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -105,7 +105,7 @@ const DB = {
       const r = indexedDB.open('qi-pregledi', 1);
       r.onupgradeneeded = () => { const db = r.result; ['proj', 'preg', 'img', 'meta'].forEach(s => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s); }); };
       r.onsuccess = () => { this.db = r.result; res(this.db); };
-      r.onerror = () => rej(r.error || new Error('Shramba telefona ni dosegljiva.'));
+      r.onerror = () => rej(r.error || new Error('Shramba naprave ni dosegljiva.'));
     });
   },
   async tx(store, mode, fn) {
@@ -156,7 +156,7 @@ function savePreg(now) {
   if (r.stanje !== 'Zaključeno') r.stanje = 'Odprto';
   stampPreg(r);
   clearTimeout(pregT);
-  const doit = () => DB.put('preg', r.id, r).catch(e => toast('Ni shranjeno na telefon: ' + errMsg(e), 6000));
+  const doit = () => DB.put('preg', r.id, r).catch(e => toast('Ni shranjeno na napravo: ' + errMsg(e), 6000));
   if (now) return doit();
   pregT = setTimeout(doit, 250);
 }
@@ -247,7 +247,7 @@ function renderSettings() {
       <div class="seg">${[['auto', 'Samodejno'], ['light', 'Svetlo'], ['dark', 'Temno']].map(([t, n]) => `<button data-t="${t}" class="${(CFG.theme || 'auto') === t ? 'on' : ''}" onclick="setTheme('${t}')">${n}</button>`).join('')}</div>
     </div>
     <div class="sec">
-      <div class="lbl">Prostor na telefonu</div>
+      <div class="lbl">Prostor na napravi</div>
       <div class="pad hint" id="stInfo" style="padding-top:0">…</div>
       ${nrow({ title: 'Zmanjšaj fotografije', sub: `<span id="stiskTxt">${esc(STISK.txt || 'okoli tretjino manjše, ista ločljivost; nove se zmanjšajo same')}</span>`, on: 'stisniVse()' })}
     </div>

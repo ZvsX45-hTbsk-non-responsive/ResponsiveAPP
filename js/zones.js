@@ -125,7 +125,7 @@ const Z = { e: null, mode: 'pan', cur: null, pts: [], img: null, sel: null };
 async function openEtaza(id) {
   const e = S.proj.etaze.find(x => x.id === id);
   const src = await imgGet(e.img);
-  if (!src) return toast('Slika tlorisa manjka na tem telefonu.');
+  if (!src) return toast('Slika tlorisa manjka na tej napravi.');
   Object.assign(Z, { e, mode: 'pan', cur: null, pts: [], src, sel: null });
   /* stanje con kot na tlorisu: siva brez seznama, rumena odprt, zelena zaključen */
   Z.st = {}; { const by = {}; (await pregledi(S.proj.id)).forEach(r => (by[r.cona] = by[r.cona] || []).push(r));

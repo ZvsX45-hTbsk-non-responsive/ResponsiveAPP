@@ -85,7 +85,7 @@ async function renderProj(tab) {
       </div>
       <div class="sec">
         <!--prostor-->
-        ${nrow({ title: '<span style="color:var(--red)">Izbriši projekt s telefona</span>', sub: 'najprej izvozi zip', on: 'deleteProject()' })}
+        ${nrow({ title: '<span style="color:var(--red)">Izbriši projekt z naprave</span>', sub: 'najprej izvozi zip', on: 'deleteProject()' })}
       </div>`;
   }
   if (S.tab === 'projekt') body = (await backupBanner(P)) + body;
@@ -112,7 +112,7 @@ function setTipi(v) {
 }
 
 async function deleteProject(potrjeno) {
-  if (!potrjeno && !await sureHard(`Izbrišem projekt »${S.proj.ime}« z vsemi pregledi in fotografijami s tega telefona?\n\nČe projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
+  if (!potrjeno && !await sureHard(`Izbrišem projekt »${S.proj.ime}« z vsemi pregledi in fotografijami s te naprave?\n\nČe projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
   const list = await pregledi(S.proj.id);
   for (const r of list) { for (const n of r.opombe) for (const f of napFoto(n)) { await imgDel(f.a); await imgDel(f.o); } await DB.del('preg', r.id); }
   for (const e of S.proj.etaze) await imgDel(e.img);
@@ -423,9 +423,9 @@ const sureHard = (q, chk) => dialog(q, { ok: 'Izbriši', danger: true, check: ch
 
 async function lpProjekt(id) {
   const p = await DB.get('proj', id); if (!p) return;
-  const a = await choose(p.ime, ['Izbriši projekt s telefona …']); if (a !== 0) return;
+  const a = await choose(p.ime, ['Izbriši projekt z naprave …']); if (a !== 0) return;
   const n = (await pregledi(id)).length;
-  if (!await sureHard(`Izbrišem projekt »${p.ime}« s telefona?\n\n${p.etaze.length} tlorisov, ${p.cone.length} con, ${n} pregledov z vsemi fotografijami. Če projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
+  if (!await sureHard(`Izbrišem projekt »${p.ime}« z naprave?\n\n${p.etaze.length} tlorisov, ${p.cone.length} con, ${n} pregledov z vsemi fotografijami. Če projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
   S.proj = p; await deleteProject(true); S.proj = null;
 }
 async function lpEtaza(id) {

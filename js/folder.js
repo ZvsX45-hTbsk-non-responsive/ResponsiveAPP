@@ -132,7 +132,7 @@ function planText(plan) {
   if (plan.tplNew) L.push(plan.tplNew + ' novih predlog');
   if (plan.tplUpd) L.push(plan.tplUpd + ' posodobljenih predlog');
   if (plan.zoneRows) L.push('seznam con');
-  if (plan.pregN) L.push(plan.pregN + ' pregledov s spremembami z drugih telefonov');
+  if (plan.pregN) L.push(plan.pregN + ' pregledov s spremembami z drugih naprav');
   return L;
 }
 
@@ -154,7 +154,7 @@ async function runImport(P, items, isNew) {
   const L = planText(plan);
   if (!L.length) {
     return dialog((isNew ? 'V izbranih datotekah ni ničesar za uvoz.' : 'Ni novosti – projekt je že posodobljen.') +
-      (plan.notes.length ? '\n\nNa telefonu je že ' + plan.notes.length + ' tlorisov z istimi imeni.' : '') + (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : ''), { ok: 'V redu' });
+      (plan.notes.length ? '\n\nNa napravi je že ' + plan.notes.length + ' tlorisov z istimi imeni.' : '') + (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : ''), { ok: 'V redu' });
   }
   if (!await sure((isNew ? `Nov projekt »${P.ime}«:` : `Posodobitev projekta »${P.ime}«:`) + '\n• ' + L.join('\n• ') +
     (plan.tplOpoz.length ? '\n\n' + plan.tplOpoz.join('\n\n') : '') + (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : '') + (plan.pregN ? '\n\nPri pregledih za vsako točko in opombo obvelja zadnja sprememba.' : '\n\nTvoji pregledi ostanejo.'), isNew ? 'Uvozi' : 'Posodobi')) return;
@@ -163,7 +163,7 @@ async function runImport(P, items, isNew) {
   if (isNew && !P.predloge.length) { P.predloge = clone(window.QI_DEFAULTS.predloge); await DB.put('proj', P.id, P); }
   await loadProjects();
   await dialog(`Projekt »${P.ime}« je shranjen na tej napravi.\n\n• etaž: ${P.etaze.length}${res.floors ? ' (+' + res.floors + ')' : ''}\n• con: ${P.cone.length}${res.zones ? ' (+' + res.zones + ')' : ''}\n• predlog: ${P.predloge.length}${res.tplNew + res.tplUpd ? ' (' + res.tplNew + ' novih, ' + res.tplUpd + ' posodobljenih)' : ''}` +
-    (res.nNew + res.nUpd ? `\n• pregledov z drugih telefonov: ${res.nNew} novih, ${res.nUpd} posodobljenih` : '') +
+    (res.nNew + res.nUpd ? `\n• pregledov z drugih naprav: ${res.nNew} novih, ${res.nUpd} posodobljenih` : '') +
     (res.err.length ? '\n\nOpozorila:\n• ' + res.err.slice(0, 8).join('\n• ') : '') + '\n\nDeluje tudi brez interneta.', { ok: 'V redu' });
   await openProject(P.id, P.cone.length ? 'pregledi' : 'tlorisi');
   if (res.tplUpd) for (const t of S.proj.predloge.slice()) if (await ponudiUskladitev(S.proj, t)) renderProj();
