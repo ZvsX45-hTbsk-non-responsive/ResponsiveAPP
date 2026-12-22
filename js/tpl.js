@@ -77,7 +77,7 @@ async function tplField(k) {
 }
 async function itemMenu(i) {
   const p = T.postavke[i];
-  const a = await choose(`${ozP(p)} ${p.besedilo || ''}`.trim(), ['Uredi', 'Nova točka pod njo', 'Premakni gor', 'Premakni dol', 'Izbriši']);
+  const a = await meni(`${ozP(p)} ${p.besedilo || ''}`.trim(), ['Uredi', 'Nova točka pod njo', 'Premakni gor', 'Premakni dol', 'Izbriši']);
   if (a === 0) return editItem(i);
   if (a === 1) return editItem(addItem(i));
   if (a === 2) moveItem(i, -1);
@@ -125,7 +125,7 @@ async function sklopDel(i) {
 }
 async function sklopMenu(i) {
   const sk = T.postavke[i].sklop;
-  const a = await choose(sk, ['Preimenuj sklop', 'Izbriši sklop z vsemi točkami']);
+  const a = await meni(sk, ['Preimenuj sklop', 'Izbriši sklop z vsemi točkami']);
   if (a === 0) return sklopRename(i);
   if (a === 1) return sklopDel(i);
 }

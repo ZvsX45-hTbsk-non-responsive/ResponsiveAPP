@@ -1,0 +1,63 @@
+'use strict';
+/* ================================================================ prosojen stekleni meni: spustni seznami (select) in meniji z dejanji */
+const STK = { x: 0, y: 0, ms: 0, zapri: null };   /* zadnji dotik: tam se odpre meni z dejanji */
+addEventListener('pointerdown', e => { STK.x = e.clientX; STK.y = e.clientY; STK.ms = Date.now(); }, true);
+
+/* L: [{ t, rdec }]; izb: indeks izbrane (kljukica) ali -1; r: okvir, ob katerem se odpre. Vrne indeks ali null. */
+function stekloMeni(L, izb, r, naslov) {
+  if (STK.zapri) STK.zapri(null);
+  return new Promise(res => {
+    const gl = document.createElement('div'), prej = document.activeElement; gl.className = 'gl';
+    gl.innerHTML = `<div class="gm${izb == null ? ' dej' : ''}"><b class="g1"></b><b class="g3"></b><div class="gi" role="${izb == null ? 'menu' : 'listbox'}" tabindex="-1"${naslov ? ` aria-label="${esc(naslov)}"` : ''}>${naslov ? `<p>${esc(naslov)}</p>` : ''}<i class="gp"></i>${
+      L.map((o, i) => `<div data-g="${i}" role="${izb == null ? 'menuitem' : 'option'}"${izb == null ? '' : ` aria-selected="${i === izb}"`}${o.rdec ? ' class="rd"' : ''}><span>${esc(o.t)}</span></div>`).join('')}</div></div>`;
+    document.body.appendChild(gl);
+    const gm = gl.firstChild, gi = gm.querySelector('.gi'), gp = gm.querySelector('.gp'), V = [...gi.querySelectorAll('[data-g]')];
+    /* lega: pod okvirjem, če ni prostora nad njim; vedno cela na zaslonu (tudi ob odprti tipkovnici) */
+    const vv = window.visualViewport, y0 = (vv ? vv.offsetTop : 0) + 8, y1 = (vv ? vv.offsetTop + vv.height : innerHeight) - 8, W = document.documentElement.clientWidth;
+    gm.style.minWidth = Math.min(W - 16, Math.max(r.width, 210)) + 'px';
+    const dol = y1 - r.bottom - 6, gor = r.top - 6 - y0, h0 = gm.offsetHeight, pod = h0 <= dol || dol >= gor, h = Math.min(h0, Math.max(140, pod ? dol : gor));
+    gm.style.maxHeight = h + 'px'; const w = gm.offsetWidth, desno = r.width < 60 && r.left > W / 2;
+    gm.style.left = Math.max(8, Math.min(desno ? r.right - w : r.left, W - w - 8)) + 'px';
+    gm.style.top = Math.max(y0, Math.min(pod ? r.bottom + 6 : r.top - 6 - h, y1 - h)) + 'px';
+    gm.style.transformOrigin = (desno ? 'right ' : 'left ') + (pod ? 'top' : 'bottom');
+    let n = -1; const na = (i, vidna) => { n = i; const el = V[i]; gp.style.display = el ? '' : 'none'; if (!el) return; gp.style.top = el.offsetTop + 'px'; gp.style.height = el.offsetHeight + 'px';
+      V.forEach((x, k) => x.classList.toggle('na', k === i)); if (vidna) el.scrollIntoView({ block: 'nearest' }); };
+    const konec = v => { if (STK.zapri !== konec) return; STK.zapri = null; document.removeEventListener('keydown', kd, true); gl.classList.add('bye'); setTimeout(() => gl.remove(), 190);
+      if (prej && prej.isConnected && prej !== document.body) prej.focus({ preventScroll: true }); res(v); };
+    const kd = e => { const k = e.key; e.stopPropagation();
+      if (k === 'Escape' || k === 'Tab') { e.preventDefault(); konec(null); }
+      else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); na((n + (k === 'ArrowDown' ? 1 : n < 0 ? 0 : -1) + V.length) % V.length, true); }
+      else if (k === 'Home' || k === 'End') { e.preventDefault(); na(k === 'Home' ? 0 : V.length - 1, true); }
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (n >= 0) konec(n); }
+      else if (k.length === 1) { const i = V.findIndex((x, j) => j > n && x.textContent.trim().toLowerCase().startsWith(k.toLowerCase())), j = i >= 0 ? i : V.findIndex(x => x.textContent.trim().toLowerCase().startsWith(k.toLowerCase())); if (j >= 0) na(j, true); } };
+    STK.zapri = konec; document.addEventListener('keydown', kd, true);
+    /* spust prsta po dolgem pritisku ne sme ničesar izbrati: velja le dotik, ki se je začel na meniju */
+    let zac = false; gl.addEventListener('pointerdown', () => { zac = true; });
+    gl.addEventListener('pointermove', e => { const el = e.target.closest('[data-g]'); if (el && +el.dataset.g !== n) na(+el.dataset.g); });
+    gl.addEventListener('click', e => { e.stopPropagation(); if (!zac && e.detail) return; const el = e.target.closest('[data-g]'); if (el) konec(+el.dataset.g); else if (!e.target.closest('.gm')) konec(null); });
+    gl.addEventListener('contextmenu', e => e.preventDefault());
+    na(izb == null ? -1 : izb); if (V[izb]) gi.scrollTop = V[izb].offsetTop - gi.clientHeight / 2 + 20;
+    gi.focus({ preventScroll: true });
+  });
+}
+/* meni z dejanji ob mestu dotika; brez dotika (tipkovnica) ob elementu s fokusom */
+function meni(naslov, dejanja) {
+  const a = document.activeElement, svez = Date.now() - STK.ms < 2500, q = !svez && a && a !== document.body ? a.getBoundingClientRect() : null;
+  const r = q || (svez ? { left: STK.x, right: STK.x, top: STK.y - 4, bottom: STK.y + 4, width: 0 } : { left: innerWidth / 2 - 110, right: innerWidth / 2 + 110, top: innerHeight / 3, bottom: innerHeight / 3, width: 220 });
+  return stekloMeni(dejanja.map(t => ({ t, rdec: /^Izbriši/.test(t) })), null, r, naslov);
+}
+
+/* spustni seznami: sistemski select ostane v obrazcu (vrednost, oznaka, fokus), odpre pa se stekleni meni */
+async function stekloSelect(s) {
+  if (s.disabled) return;
+  const i = await stekloMeni([...s.options].map(o => ({ t: o.text })), s.selectedIndex, s.getBoundingClientRect());
+  if (i == null || i === s.selectedIndex || !s.isConnected) return;
+  s.selectedIndex = i; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true }));
+}
+/* select ne prestreza dotikov (v slogu pointer-events:none), sicer bi iPhone odprl svoj seznam */
+document.addEventListener('click', e => {
+  const p = e.target.closest && !e.target.closest('.gl') && e.target; if (!p) return;
+  const s = p.tagName === 'SELECT' ? p : [...(p.closest('label') || p).querySelectorAll(':scope > select')].find(x => p.closest('label') === x.parentElement || (q => e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom)(x.getBoundingClientRect()));
+  if (!s) return; e.preventDefault(); e.stopPropagation(); s.focus({ preventScroll: true }); stekloSelect(s);
+}, true);
+document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT' && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); stekloSelect(e.target); } }, true);

@@ -82,7 +82,7 @@ function vrsticeVezi() {
 }
 async function oprEtaza() {
   if (S.oprEt) { S.oprEt = null; return renderOpravilaVse(); }
-  const a = await choose('Etaža', S.proj.etaze.map(e => e.ime)); if (a == null) return;
+  const a = await meni('Etaža', S.proj.etaze.map(e => e.ime)); if (a == null) return;
   S.oprEt = S.proj.etaze[a].id; renderOpravilaVse();
 }
 /* vrstica opravila: pika · oznaka · točka · opis · datum (cona) · sličica */

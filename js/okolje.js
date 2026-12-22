@@ -41,11 +41,12 @@ async function osnPonudi() {
   if (o.kom) { S.komD = Object.assign({ of: S.nap, uredi: !o.kom.vloga, err: {} }, o.kom); komOsvezi(); }
 }
 /* odprt vnos: nova različica aplikacije počaka z osvežitvijo */
-const zaseden = () => napOdprt() || ['#dlg', '#ov', '#load'].some(vidno) || !!$('#sigFs') || ($('#zsvg') && Z.mode !== 'pan') || ($('#app [onclick="saveTpl()"]') && tplDirty())
+const zaseden = () => napOdprt() || !!STK.zapri || ['#dlg', '#ov', '#load'].some(vidno) || !!$('#sigFs') || ($('#zsvg') && Z.mode !== 'pan') || ($('#app [onclick="saveTpl()"]') && tplDirty())
   || !!STISK.vse || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
 
 /* ---------------- Nazaj (Android, poteza na robu, gumb brskalnika): zapre okno ali pelje na prejšnji zaslon, ne iz aplikacije */
 function zapriOkno() {
+  if (STK.zapri) { STK.zapri(null); return true; }
   if (vidno('#load')) return true;
   if (vidno('#dlg')) {
     if ($('#dlg.poln')) return true;

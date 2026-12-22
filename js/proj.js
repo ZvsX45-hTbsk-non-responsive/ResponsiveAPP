@@ -294,15 +294,15 @@ async function sezFilter(key) {
   const f = S.sezF, P = S.proj;
   if (f[key]) { delete f[key]; return renderSeznam(); }
   if (key === 'op') { f.op = 1; return renderSeznam(); }
-  if (key === 'st') { const o = ['Odprto', 'Zaključeno'], a = await choose('Stanje', o); if (a == null) return; f.st = o[a]; }
-  if (key === 'et') { const a = await choose('Etaža', P.etaze.map(e => e.ime)); if (a == null) return; f.et = P.etaze[a].id; }
+  if (key === 'st') { const o = ['Odprto', 'Zaključeno'], a = await meni('Stanje', o); if (a == null) return; f.st = o[a]; }
+  if (key === 'et') { const a = await meni('Etaža', P.etaze.map(e => e.ime)); if (a == null) return; f.et = P.etaze[a].id; }
   renderSeznam();
 }
 /* »+ Nov pregled« iz drevesa: izberi vrsto in tip */
 async function novoChoose() {
   const P = S.proj, T = P.tipi.filter(t => P.cone.some(c => c.tip === t.tip));
   if (!T.length) { if (await sure('Projekt še nima con.\n\nSeznam se ustvari za cono, zato najprej dodaj tloris in na njem nariši cone.', 'Tlorisi in cone')) renderProj('tlorisi'); return; }
-  const a = T.length === 1 ? 0 : await choose('Nov seznam – predloga', T.map(t => t.naziv));
+  const a = T.length === 1 ? 0 : await meni('Nov seznam – predloga', T.map(t => t.naziv));
   if (a == null) return;
   S.tip = T[a].tip; S.seznam = false; S.novCona = null;
   renderNovi();
@@ -436,14 +436,14 @@ const sureHard = (q, chk) => dialog(q, { ok: 'Izbriši', danger: true, check: ch
 
 async function lpProjekt(id) {
   const p = await DB.get('proj', id); if (!p) return;
-  const a = await choose(p.ime, ['Izbriši projekt z naprave …']); if (a !== 0) return;
+  const a = await meni(p.ime, ['Izbriši projekt z naprave …']); if (a !== 0) return;
   const n = (await pregledi(id)).length;
   if (!await sureHard(`Izbrišem projekt »${p.ime}« z naprave?\n\nTlorisov: ${p.etaze.length}, con: ${p.cone.length}, seznamov: ${n}, z vsemi fotografijami. Če projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
   S.proj = p; await deleteProject(true); S.proj = null;
 }
 async function lpEtaza(id) {
   const e = S.proj.etaze.find(x => x.id === id); if (!e) return;
-  const a = await choose(e.ime + (e.nad ? ' · ' + e.nad : ''), ['Odpri tloris in cone', 'Preimenuj', 'Nadstropje (več risb) …', 'Izbriši tloris …']);
+  const a = await meni(e.ime + (e.nad ? ' · ' + e.nad : ''), ['Odpri tloris in cone', 'Preimenuj', 'Nadstropje (več risb) …', 'Izbriši tloris …']);
   if (a === 0) return openEtaza(id);
   if (a === 1) return renameEtaza(id);
   if (a === 2) return nadEtaza(id);
@@ -451,7 +451,7 @@ async function lpEtaza(id) {
 }
 async function lpCona(id) {
   const c = S.proj.cone.find(x => x.id === id); if (!c) return;
-  const a = await choose('Cona ' + c.ime, ['Opravila cone', 'Izbriši cono …']);
+  const a = await meni('Cona ' + c.ime, ['Opravila cone', 'Izbriši cono …']);
   if (a === 0) return renderOpravila(c.ime, 'cone');
   if (a === 1) return delCona(id);
 }
@@ -543,7 +543,7 @@ async function renderFaze() {
 }
 async function fazaMenu(id) {
   const P = S.proj, F = fazeP(P), i = F.findIndex(f => f.id === id), f = F[i];
-  const a = await choose(f.kr + ' – ' + f.ime, ['Uredi', 'Premakni gor', 'Premakni dol', 'Izbriši']);
+  const a = await meni(f.kr + ' – ' + f.ime, ['Uredi', 'Premakni gor', 'Premakni dol', 'Izbriši']);
   if (a === 0) return fazaEdit(id);
   if (a === 1 && i > 0) { F.splice(i - 1, 0, F.splice(i, 1)[0]); }
   if (a === 2 && i < F.length - 1) { F.splice(i + 1, 0, F.splice(i, 1)[0]); }

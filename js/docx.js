@@ -149,7 +149,7 @@ async function buildDocxZbirni(list, naslov, info) {
 
 /* izbira formata */
 async function izvoziSeznam() {
-  const a = await choose('Izvozi seznam', ['PDF', 'Word']); if (a == null) return;
+  const a = await meni('Izvozi seznam', ['PDF', 'Word']); if (a == null) return;
   const r = R();
   if (a === 0) return pdfOnPhone();
   const blob = await run(() => buildDocx(r), 'Pripravljam Word …');

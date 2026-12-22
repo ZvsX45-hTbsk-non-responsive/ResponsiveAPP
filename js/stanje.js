@@ -187,7 +187,7 @@ async function stanjeCona(cona) {
   const P = S.proj, st = (await coneStanja(P))[cona];
   const prs = st.prs.slice().sort((a, b) => a.vrsta > b.vrsta ? -1 : 1);
   const opts = prs.map(r => `${fazaKr(r)} – ${stanjeTxt(r)}`).concat(['Opravila cone' + (st.open ? ` (${odprtih(st.open)})` : '')]);
-  const a = await choose(`${cona} · ${ST_TXT[st.s]}`, opts);
+  const a = await meni(`${cona} · ${ST_TXT[st.s]}`, opts);
   if (a === null) return;
   if (a < prs.length) return openPreg(prs[a].id);
   renderOpravila(cona, 'stanje');

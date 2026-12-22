@@ -341,7 +341,7 @@ async function editKom(i) {
   savePreg();
 }
 async function pregMenu() {
-  const a = await choose(R().cona + ' – ' + VRSTA(R().vrsta), ['Izvozi seznam', 'Vsa opravila cone ' + R().cona, 'Izbriši pregled']);
+  const a = await meni(R().cona + ' – ' + VRSTA(R().vrsta), ['Izvozi seznam', 'Vsa opravila cone ' + R().cona, 'Izbriši pregled']);
   if (a === 0) izvoziSeznam();
   else if (a === 1) { await savePreg(true); renderOpravila(R().cona, 'preg'); }
   else if (a === 2) { await savePreg(true); return delPreg(R().id); }
@@ -452,13 +452,13 @@ async function pinMenu(img, x0, y0) {
     const N = S.nap, all = ptsOf(N);
     const hit = all.findIndex(p => Math.hypot((p.x - x) * rc.width, (p.y - y) * rc.height) < 22);
     if (hit >= 0) {
-      if (await choose('Točka lokacije', ['Izbriši točko']) !== 0) return;
+      if (await meni('Točka lokacije', ['Izbriši točko']) !== 0) return;
       const t = N.tocke || [];
       if (hit < t.length) t.splice(hit, 1);
       else if (t.length) { const p = t.pop(); N.x = p.x; N.y = p.y; } else { N.x = ''; N.y = ''; }
       N.tocke = t;
     } else {
-      if (await choose('Lokacija', [N.x === '' || N.x == null ? 'Postavi točko' : 'Dodaj točko']) !== 0) return;
+      if (await meni('Lokacija', [N.x === '' || N.x == null ? 'Postavi točko' : 'Dodaj točko']) !== 0) return;
       if (N.x !== '' && N.x != null) (N.tocke = N.tocke || []).push({ x: N.x, y: N.y });
       N.x = x; N.y = y;
     }
@@ -721,7 +721,7 @@ async function moveOpr() {
   if (JSON.stringify(N) !== S.nap0) return toast('Najprej shrani spremembe opravila.');
   const cone = P.cone.filter(c => c.ime !== r.cona && (c.tip || '') === (r.tip || '')).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true }));
   if (!cone.length) return toast('Ni drugih con istega tipa.');
-  const i = await choose('Premakni ' + N.oznaka + ' v cono', cone.map(c => c.ime + (c.naziv ? ' · ' + c.naziv : ''))); if (i == null) return;
+  const i = await meni('Premakni ' + N.oznaka + ' v cono', cone.map(c => c.ime + (c.naziv ? ' · ' + c.naziv : ''))); if (i == null) return;
   const cona = cone[i].ime, F = fazaOf(r);
   const prs = (await pregledi(P.id)).filter(x => x.cona === cona);
   let t = prs.find(x => fazaId(x) === F.id);

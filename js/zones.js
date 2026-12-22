@@ -272,7 +272,7 @@ async function newZone(pts) {
 
 async function zoneMenu(id) {
   const c = S.proj.cone.find(x => x.id === id);
-  const a = await choose(`Cona ${c.ime}`, ['Uredi oznako ali predlogo', 'Premakni ali popravi obliko', 'Prikaži izrez', 'Izbriši cono', 'Opravila cone']);
+  const a = await meni(`Cona ${c.ime}`, ['Uredi oznako ali predlogo', 'Premakni ali popravi obliko', 'Prikaži izrez', 'Izbriši cono', 'Opravila cone']);
   if (a === 4) return renderOpravila(c.ime, 'cone');
   if (a === 1) return zoneEditShape(id);
   if (a === 0) {
@@ -292,7 +292,7 @@ async function zoneMenu(id) {
 }
 
 async function etazaMenu() {
-  const a = await choose(Z.e.ime, ['Kopiraj cone na druge tlorise', 'Preimenuj tloris', 'Izbriši tloris …']);
+  const a = await meni(Z.e.ime, ['Kopiraj cone na druge tlorise', 'Preimenuj tloris', 'Izbriši tloris …']);
   if (a === 0) return renderCopyZones();
   if (a === 1) return renameEtaza(Z.e.id);
   if (a === 2) return delEtaza(Z.e.id);
@@ -348,7 +348,7 @@ async function makeCrop(c) {
 /* ================================================================ premik / ponovno risanje cone */
 async function zoneEditShape(id) {
   const c = S.proj.cone.find(x => x.id === id);
-  const a = await choose(`Cona ${c.ime} – oblika`, ['Premakni cono (povleci)', 'Nariši znova – pravokotnik', 'Nariši znova – večkotnik']);
+  const a = await meni(`Cona ${c.ime} – oblika`, ['Premakni cono (povleci)', 'Nariši znova – pravokotnik', 'Nariši znova – večkotnik']);
   if (a === null) return;
   if (a === 0) { Z.mode = 'move'; Z.moveId = id; Z.off = [0, 0]; renderEtaza(); return; }
   Z.redraw = id; zMode(a === 1 ? 'rect' : 'poly');

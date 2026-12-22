@@ -905,3 +905,31 @@ html.pc .zone:not(.draw):not(.add) { cursor:grab; } html.pc .zone.vlece { cursor
   main { padding-bottom:70px; } .pgtop { padding-top:4px; padding-bottom:4px; } #dlg .box { max-height:96vh; padding-top:14px; }
 }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
+
+/* ================================================================ prosojen stekleni meni (js/steklo.js) */
+select { pointer-events:none; } *:has(> select) { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.gl { position:fixed; inset:0; z-index:9999; touch-action:none; }
+.gm { --gs:rgba(120,135,170,.2); position:absolute; display:flex; box-sizing:border-box; max-width:min(440px, calc(100vw - 16px)); border-radius:30px; overflow:hidden; color:#101114; font-size:14.5px; -webkit-user-select:none; user-select:none;
+  text-shadow:0 0 5px rgba(255,255,255,.95), 0 0 2px rgba(255,255,255,.9); animation:gin .5s cubic-bezier(.3,.7,.3,1) both;
+  box-shadow:0 0 1.5px rgba(30,40,70,.45), 0 14px 40px rgba(30,40,70,.2), inset 0 0 5px rgba(255,255,255,.9), inset 0 0 20px rgba(255,255,255,.7), inset 10px 0 26px -16px rgba(255,90,160,.2), inset -10px 0 28px -16px rgba(0,170,255,.26), inset 0 -12px 28px -16px rgba(255,180,50,.2); }
+.gm > b { position:absolute; inset:0; border-radius:inherit; pointer-events:none; }
+.gm > .g1 { background:radial-gradient(120% 60px at 22% 0, rgba(255,255,255,.95), rgba(255,255,255,0) 72%), radial-gradient(90% 70px at 80% 100%, rgba(255,255,255,.85), rgba(255,255,255,0) 75%), linear-gradient(160deg, rgba(255,255,255,.5), rgba(238,242,250,.4) 55%, rgba(248,250,254,.54)); -webkit-backdrop-filter:blur(8px) saturate(2.1) brightness(1.08); backdrop-filter:blur(8px) saturate(2.1) brightness(1.08); }
+.gm > .g3 { padding:7px; opacity:.3; filter:blur(6px); background:conic-gradient(from 210deg, rgba(0,190,255,.4), rgba(120,90,255,.3), rgba(255,70,160,.36), rgba(255,190,40,.34), rgba(255,255,255,.6), rgba(0,220,190,.32), rgba(0,190,255,.4));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.gi { position:relative; flex:1; min-width:0; overflow:auto; padding:11px 10px; outline:none; overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:none; } .gi::-webkit-scrollbar { display:none; }
+.gi > p { position:relative; margin:0; padding:5px 14px 7px; font-size:12.5px; line-height:1.3; opacity:.68; overflow-wrap:anywhere; }
+.gi > div { position:relative; z-index:1; display:grid; grid-template-columns:18px 1fr; align-items:center; gap:4px; min-height:36px; padding:5px 14px 5px 8px; border-radius:20px; font-weight:500; line-height:1.3; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.gi > div > span { grid-column:2; min-width:0; overflow-wrap:anywhere; } .gi > div[aria-selected=true]::before { content:'✓'; font-weight:600; }
+.gm.dej .gi > div { grid-template-columns:1fr; padding-left:14px; } .gm.dej .gi > div > span { grid-column:1; } .gi > div.rd { color:#a8322d; }
+.gp { position:absolute; left:10px; right:10px; border-radius:20px; background:var(--gs); transition:top .38s cubic-bezier(.3,1.5,.45,1), height .3s; }
+.gl.bye { pointer-events:none; } .gl.bye .gm { animation:gout .18s ease-in both; }
+/* brez opacity: ta bi izklopil zameglitev ozadja */
+@keyframes gin { 0% { transform:scale(.45,.2); } 38% { transform:scale(.95,1.06); } 62% { transform:scale(1.02,.98); } 100% { transform:none; } }
+@keyframes gout { to { transform:scale(.7,.5); visibility:hidden; } }
+@media (pointer:coarse) { .gm { font-size:16.5px; } .gi > div { min-height:44px; } }
+html.dark .gm { --gs:rgba(190,205,240,.2); color:#f3f4f6; text-shadow:0 0 4px rgba(0,0,0,.85);
+  box-shadow:0 0 0 .5px rgba(255,255,255,.24), 0 16px 44px rgba(0,0,0,.55), inset 0 1px 2px rgba(255,255,255,.3), inset 0 0 18px rgba(255,255,255,.07), inset 10px 0 26px -16px rgba(255,90,160,.28), inset -10px 0 28px -16px rgba(0,170,255,.32), inset 0 -12px 28px -16px rgba(255,180,50,.2); }
+html.dark .gm > .g1 { background:radial-gradient(120% 60px at 22% 0, rgba(255,255,255,.16), rgba(255,255,255,0) 72%), linear-gradient(160deg, rgba(48,52,60,.62), rgba(30,33,39,.56) 55%, rgba(44,48,56,.64)); -webkit-backdrop-filter:blur(9px) saturate(1.8); backdrop-filter:blur(9px) saturate(1.8); }
+html.dark .gi > div.rd { color:#ff9a90; }
+@media (prefers-reduced-transparency:reduce) { .gm > .g1 { background:#fff; } html.dark .gm > .g1 { background:#25282c; } }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .gm > .g1 { background:#fff; } html.dark .gm > .g1 { background:#25282c; } }
