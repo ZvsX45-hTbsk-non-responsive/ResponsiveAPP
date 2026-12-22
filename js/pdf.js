@@ -273,7 +273,7 @@ async function pdfPages(r, zb) {
     tl.forEach((l, k) => D.g.fillText(l, PG.M + badgeW, y0 + 15 + k * fsT * 1.3));
     D.y = y0 + hh + 12;
     /* podatki */
-    const meta = [['Ugotovljeno', n.datum ? fmtDate(n.datum) : ''], ['Ugotovil', n.avtor || '']]
+    const meta = [['Ugotovljeno', n.datum ? fmtDate(n.datum) : ''], ['Avtor opombe', n.avtor || '']]
       .concat(koncni || n.izvor ? [['Stanje', n.stanje || 'ni preverjeno']] : []).filter(m => m[1]);
     if (meta.length) {
       const fs = D.font(8.5); let x = PG.M + 24;

@@ -175,7 +175,7 @@ async function skomNazaj(tip, vSeznamu) {
 async function addSkom(id, tip, vSeznamu) {
   const r = skomR(tip), P = S.proj, k = id ? (P.skom || []).find(x => x.id === id) : null;
   const f = await dialog(k ? 'Uredi splošni komentar' : 'Nov splošni komentar – velja za vse »' + tipNaziv(tip) + '«', { fields: [
-    { key: 'st', label: 'Sklop in točka', choices: stChoices(r, 'Splošno (celoten seznam)'), value: k ? k.st : SPL },
+    { key: 'st', label: 'Sklop in točka', choices: stChoices(r).slice(1), value: k && k.st !== SPL ? k.st : stDrugo(r.predloga.postavke) },
     { key: 'opis', label: 'Komentar', value: k ? k.opis : '', ph: 'npr. v vseh stanovanjih manjkajo odbojniki vrat', multi: true }], ok: 'Shrani' });
   if (!f || !f.opis.trim()) return;
   P.skom = P.skom || [];

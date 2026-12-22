@@ -214,7 +214,7 @@ function makeXlsx(rows, widths, freeze, sheetName) {
 }
 
 function tplToXlsx(t) {
-  /* splošni komentarji nad tabelo: besedilo | številka točke (prazno = celoten seznam) */
+  /* splošni komentarji nad tabelo: besedilo | številka točke (prazno = »Druge opombe«) */
   const sk = ((S.proj && S.proj.skom) || []).filter(k => k.tip === t.tip).map(k => { const p = t.postavke.find(q => q.st === k.st); return [['Splošni komentar', 1], [k.opis], [p ? ozP(p) : '']]; });
   const rows = [
     [['Naziv predloge', 1], [t.naziv]],

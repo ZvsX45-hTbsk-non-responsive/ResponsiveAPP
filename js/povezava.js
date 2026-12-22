@@ -59,6 +59,14 @@ function splNaDrugo(r) {
 function zamrzniSkom(r, P) { r.skomZ = clone(((P || S.proj).skom || []).filter(k => k.tip === r.tip)); }
 const skomZa = r => jeZakljucen(r) && r.skomZ ? r.skomZ : (S.proj.skom || []).filter(k => k.tip === r.tip);
 
+/* splošni komentar je vedno vezan na točko; kar nima svojega sklopa, gre na »Druge opombe« */
+const stDrugo = L => (L.find(p => p.sz) || L.filter(p => p.sp).pop() || L[L.length - 1] || { st: SPL }).st;
+function skomSplNaDrugo(P) {
+  let n = 0;
+  for (const k of (P.skom || [])) if (!k.st || k.st === SPL) { const t = P.predloge.find(x => x.tip === k.tip), st = t && stDrugo(t.postavke); if (st && st !== SPL) { k.st = st; n++; } }
+  return n;
+}
+
 /* samodejne številke po vrstnem redu: sklop »2. Ime«, točka 2.3 */
 function ostevilci(L) {
   const G = []; L.forEach(p => { const g = G[G.length - 1]; if (g && g[0].sklop === p.sklop) g.push(p); else G.push([p]); });
@@ -236,6 +244,8 @@ async function poveziProjekt(P) {
   if (P.predloge.map(t => urediDrugo(t.postavke, true)).some(Boolean)) { await DB.put('proj', P.id, P); if (S.projSnapId === P.id) snapProj(P); }
   const all = await pregledi(P.id), ch = new Set();
   for (const r of all) if (jeZakljucen(r) && !r.skomZ) { zamrzniSkom(r, P); ch.add(r); }
+  for (const r of ch) await DB.put('preg', r.id, r);
+  if (skomSplNaDrugo(P)) { await DB.put('proj', P.id, P); if (S.projSnapId === P.id) snapProj(P); await skomApplyProject(P); all.splice(0, all.length, ...await pregledi(P.id)); }
   for (const r of all) {
     if (r.idv) continue;
     const t = tplOf(P, r);
@@ -367,7 +377,7 @@ async function ponudiUskladitev(P, t, rocno) {
 const skomNovi = (P, tip, L) => (L || []).filter((k, i, A) => A.findIndex(x => pNorm(x.opis) === pNorm(k.opis)) === i && !(P.skom || []).some(x => x.tip === tip && pNorm(x.opis) === pNorm(k.opis)));
 function dodajSkom(P, t, L) {
   const N = skomNovi(P, t.tip, L); P.skom = P.skom || [];
-  for (const k of N) { const p = k.tocka && t.postavke.find(q => pTxt(q) === k.tocka); P.skom.push({ id: 'k_' + uid(), tip: t.tip, st: p ? p.st : SPL, opis: k.opis, datum: today(), avtor: CFG.user }); }
+  for (const k of N) { const p = k.tocka && t.postavke.find(q => pTxt(q) === k.tocka); P.skom.push({ id: 'k_' + uid(), tip: t.tip, st: p ? p.st : stDrugo(t.postavke), opis: k.opis, datum: today(), avtor: CFG.user }); }
   return N.length;
 }
 const skomN = n => `${n} ${n % 100 === 1 ? 'splošni komentar' : n % 100 === 2 ? 'splošna komentarja' : n % 100 === 3 || n % 100 === 4 ? 'splošni komentarji' : 'splošnih komentarjev'}`;

@@ -97,7 +97,7 @@ async function dxPregled(D, r, first, zb) {
     const it = r.predloga.postavke.find(p => p.st === n.st) || {};
     const title = n.st === SPL ? 'Splošna pomanjkljivost' : `${it.sklop || ''} › ${stOz(r, n.st)} ${it.besedilo || ''}`;
     D.body.push(D.p(D.run(n.oznaka + '   ', { b: 1, sz: 11 }) + D.run(title, { b: 1, sz: 10 }), { shade: 'F2F2F2', keep: true, before: 120, after: 60 }));
-    const meta = [n.datum ? 'Ugotovljeno: ' + fmtDate(n.datum) : '', n.avtor ? 'Ugotovil: ' + n.avtor : '', koncni || n.izvor ? 'Stanje: ' + (n.stanje || 'ni preverjeno') : ''].filter(Boolean).join('    ');
+    const meta = [n.datum ? 'Ugotovljeno: ' + fmtDate(n.datum) : '', n.avtor ? 'Avtor opombe: ' + n.avtor : '', koncni || n.izvor ? 'Stanje: ' + (n.stanje || 'ni preverjeno') : ''].filter(Boolean).join('    ');
     if (meta) D.text(meta, { sz: 8.5, color: '555555', after: 40 });
     if (n.opis) D.text(n.opis, { sz: 10 });
     if (n.kom) D.text('Komentar ob preverjanju: ' + n.kom, { sz: 9.5 });
