@@ -45,7 +45,7 @@ async function zakHash(geslo, s) {
 /* pred izvozom: vrne zaklep, null (brez zaklepa) ali undefined (preklicano) */
 async function zakIzvoz(P) {
   if (zaklenjen(P)) return P.zaklep;
-  const a = await choose('Zaklenem izvožen projekt?\n\nKdor ga uvozi, brez gesla lahko dodaja samo komentarje in slike. Tvoj projekt na tej napravi ostane odklenjen.', ['Da, zakleni z geslom', 'Ne, brez zaklepa']);
+  const a = await choose('Zaklenem izvožen projekt?\n\nKdor ga uvozi, brez gesla lahko dodaja samo komentarje in slike. Tvoj projekt na tej napravi ostane odklenjen. Izvozita se dva zipa: odklenjen zate in zaklenjen za pošiljanje.', ['Da, zakleni z geslom', 'Ne, brez zaklepa']);
   if (a == null) return undefined;
   if (a === 1) return null;
   for (let nap = ''; ;) {
@@ -57,6 +57,20 @@ async function zakIzvoz(P) {
     P.gesla = (P.gesla || []).concat({ cas, geslo: f.a }).slice(-20); await DB.put('proj', P.id, P);
     return { s, h: await zakHash(f.a, s), kdo: osebaTxt(CFG.user), cas };
   }
+}
+/* zaklenjen zip iz že zapisanega odklenjenega: enake datoteke, nov je le konec (projekt.json z zaklepom in kazalo).
+   Fotografije se ne prepisujejo še enkrat, zato drugi zip ne potrebuje dodatnega časa in prostora. */
+async function zakZip(f, zw, root, def, ime) {
+  const i = zw.entries.findIndex(e => e.name === root + '_aplikacija/projekt.json'), off = zw.entries[i].off, za = zw.entries.slice(i + 1);
+  const rep = memSink(ime), w = new ZipWriter(rep);
+  w.pos = off; w.entries = zw.entries.slice(0, i); w.names = new Set(w.entries.map(e => e.name));
+  await w.add(root + '_aplikacija/projekt.json', JSON.stringify(def));
+  for (const e of za) await w.add(e.name, await zipSliceBytes(f, e.off + 30 + e.nb.length, e.off + 30 + e.nb.length + e.size));
+  await w.finish();
+  const out = new File([f.slice(0, off), await rep.file('application/zip')], ime, { type: 'application/zip' });
+  const L = await zipReadDir(out), p = L.find(e => e.name === root + '_aplikacija/projekt.json');
+  if (L.length !== zw.entries.length || !p || !JSON.parse(new TextDecoder().decode(await zipReadEntry(out, p))).zaklep) throw new Error('Zaklenjenega zipa ni bilo mogoče preveriti.');
+  return out;
 }
 async function odkleni() {
   const P = S.proj; if (!zaklenjen(P)) return true;

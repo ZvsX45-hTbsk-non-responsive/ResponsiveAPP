@@ -56,9 +56,9 @@ async function pregZipFiles(r, P) {
 async function exportZip() {
   const P = S.proj, zak = await zakIzvoz(P); if (zak === undefined) return;
   await saveProj(P);
-  const root = safeName(P.ime) + '/', name = safeName(`${P.ime} ${stampName()}`) + '.zip';
+  const root = safeName(P.ime) + '/', jeZakl = zaklenjen(P), ime = safeName(`${P.ime} ${stampName()}`), name = `${ime} ${jeZakl ? 'zaklenjen' : 'odklenjen'}.zip`;
   await zipTmpClean();
-  let file;
+  let file, file2 = null, ZW, DEF;
   try {
     file = await run(async () => {
       const sink = await zipSink(name), zw = new ZipWriter(sink);
@@ -66,7 +66,7 @@ async function exportZip() {
         const keep = S.proj; S.proj = P; let def;
         try {
           def = projectDef(P, e => 'Tlorisi/' + safeName(pad2n(P.etaze.indexOf(e)) + ' ' + e.ime) + '.jpg');
-          def.verzija = 2; def.ts = P.ts || {}; if (zak) def.zaklep = zak;
+          def.verzija = 2; def.ts = P.ts || {};
           for (const e of P.etaze) { loading(true, 'Tloris ' + e.ime + ' …'); const s = await imgRaw(e.img); if (s) await zw.add(root + def.etaze.find(x => x.id === e.id).file, dataUrlBytes(s)); }
           await zw.add(root + 'Projekt.xlsx', await projToXlsx(P), { base64: true });
           for (const t of P.predloge) await zw.add(root + 'Predloge/' + safeName('Predloga ' + t.naziv) + '.xlsx', await tplToXlsx(t), { base64: true });
@@ -81,22 +81,25 @@ async function exportZip() {
         await zw.add(root + '_aplikacija/projekt.json', JSON.stringify(def));
         await zw.add(root + 'PREBERI.txt', 'Projekt aplikacije QI pregledi.\n\nV aplikaciji: »Uvozi projekt« in izberi ta zip.\nČe projekt na napravi že obstaja, izberi »Združi« – za vsako cono, predlogo, točko in opombo obvelja zadnja sprememba.\n\nExcel datoteke (Projekt, Predloge, Cone) lahko urejaš in jih ponovno uvoziš.\nOpis zgradbe: https://github.com/ZvsX45-hTbsk-non-responsive/ResponsiveAPP/blob/main/FORMAT.md\n');
         loading(true, 'Zaključujem zip …');
-        await zw.finish();
+        await zw.finish(); ZW = zw; DEF = def;
         const pr = x => loading(true, `Preverjam zip … ${Math.round(x * 100)} %`);
         pr(0);
         if (sink.verify) await sink.verify(zw.entries, pr);   /* na disku: preveri delavec */
         const f = await sink.file('application/zip');
         if (!sink.verify) await zipVerify(f, zw.entries, pr);
+        if (zak && !jeZakl) { loading(true, 'Pripravljam zaklenjen zip …'); file2 = await zakZip(f, ZW, root, Object.assign({}, DEF, { zaklep: zak }), `${ime} zaklenjen.zip`); }
         return f;
       } catch (e) { await sink.abort(); throw e; }
     }, 'Pripravljam zip …');
   } catch (e) { imgTrim(); return; }
   imgTrim();
-  const ok = await shareFile(file, name, `Projekt »${P.ime}« je pripravljen in preverjen (${(file.size / 1048576).toFixed(1)} MB).`);
+  const mb = `(${(file.size / 1048576).toFixed(1)} MB)`;
+  const ok = await shareFile(file, name, file2 ? `1 od 2: ODKLENJEN zip ${mb}\n\nTvoja varnostna kopija. Shrani jo zase in je ne pošiljaj naprej.` : `Projekt »${P.ime}« je pripravljen in preverjen ${mb}.`);
+  if (file2) await shareFile(file2, file2.name, `2 od 2: ZAKLENJEN zip ${mb}\n\nTa je za pošiljanje drugim. Brez gesla se dajo dodajati samo komentarji in slike.`);
   if (ok) {
     for (const r of await pregledi(P.id)) if (r.dirty) { r.dirty = false; await DB.put('preg', r.id, r); }
     P.lastExport = Date.now(); P.dirty = false; await DB.put('proj', P.id, P);
-    if (S.view === 'proj') renderProj(S.tab); toast('Projekt izvožen.', 3000);
+    if (S.view === 'proj') renderProj(S.tab); toast(file2 ? 'Izvožena sta dva zipa: odklenjen zate in zaklenjen za pošiljanje.' : 'Projekt izvožen.', file2 ? 6000 : 3000);
   }
   setTimeout(() => zipTmpClean(), 120000);   // začasni zip na disku pobrišemo, ko ga deljenje ne potrebuje več
 }
