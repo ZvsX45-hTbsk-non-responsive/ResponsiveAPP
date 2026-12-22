@@ -54,7 +54,7 @@ async function pregZipFiles(r, P) {
   return out;
 }
 async function exportZip() {
-  const P = S.proj;
+  const P = S.proj, zak = await zakIzvoz(P); if (zak === undefined) return;
   await saveProj(P);
   const root = safeName(P.ime) + '/', name = safeName(`${P.ime} ${stampName()}`) + '.zip';
   await zipTmpClean();
@@ -66,7 +66,7 @@ async function exportZip() {
         const keep = S.proj; S.proj = P; let def;
         try {
           def = projectDef(P, e => 'Tlorisi/' + safeName(pad2n(P.etaze.indexOf(e)) + ' ' + e.ime) + '.jpg');
-          def.verzija = 2; def.ts = P.ts || {};
+          def.verzija = 2; def.ts = P.ts || {}; if (zak) def.zaklep = zak;
           for (const e of P.etaze) { loading(true, 'Tloris ' + e.ime + ' …'); const s = await imgRaw(e.img); if (s) await zw.add(root + def.etaze.find(x => x.id === e.id).file, dataUrlBytes(s)); }
           await zw.add(root + 'Projekt.xlsx', await projToXlsx(P), { base64: true });
           for (const t of P.predloge) await zw.add(root + 'Predloge/' + safeName('Predloga ' + t.naziv) + '.xlsx', await tplToXlsx(t), { base64: true });
@@ -258,7 +258,15 @@ async function importDef(def, ents, target) {
     await dialog(`Projekt »${P.ime}« je na tej napravi.\n\n• etaž: ${P.etaze.length}\n• con: ${P.cone.length}\n• predlog: ${P.predloge.length}\n• pregledov: ${res.nNew}` + (B ? `\n\nUvoženih delov: ${B.n}` : ''), { ok: 'V redu' });
     return openProject(P.id, P.cone.length ? 'pregledi' : 'tlorisi');
   }
+  if (def.samoKom && !delni) {   /* vrnjen zaklenjen projekt: iz njega gredo samo komentarji */
+    const nk = await run(() => zdruziKomentarje(L, pregs), 'Združujem komentarje …'), B = S.zipBatch;
+    if (B) { B.pid = L.id; B.nUpd += nk; if (B.i < B.n - 1) return true; }
+    await loadProjects(); const v = B ? B.nUpd : nk;
+    await dialog(v ? `Projekt »${L.ime}«: novi komentarji: ${v}.\n\nZip je zaklenjen, zato drugih sprememb iz njega ne prevzamem.` : `Ni novih komentarjev za projekt »${L.ime}«.`, { ok: 'V redu' });
+    return openProject(L.id, S.tab || 'pregledi');
+  }
   await poveziProjekt(L);
+  if (!delni && zakPrevzemi(L, def)) await DB.put('proj', L.id, L);
   const st = await run(() => mergeProjDef(L, def, getPlan), 'Združujem projekt …');
   const res = await run(() => applyRemotePregs(L, pregs), 'Združujem preglede …');
   const neZdr = await pocistiZdruzene(L);
@@ -299,6 +307,7 @@ async function mergeProjDef(L, def, getPlan) {
     L.etaze.push(Object.assign({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, img }, e.ver ? { ver: e.ver, posodobljen: e.posodobljen } : {})); emap[e.id] = e.id; n++;
   }
   for (const m of (def.zdruzeni || [])) if (!(L.zdruzeni || []).some(x => x.iz === m.iz)) { (L.zdruzeni = L.zdruzeni || []).push(clone(m)); n++; }
+  L.osebe = Object.assign({}, L.osebe, def.osebe);
   for (const k in (def.imena || {})) if ((L.imena || {})[k] !== def.imena[k]) { L.imena = Object.assign({}, L.imena, { [k]: def.imena[k] }); n++; }
   // podatki projekta
   if (def.faze && def.faze.length && tr('f') > tl('f') && JSON.stringify(def.faze) !== JSON.stringify(L.faze || [])) { L.faze = clone(def.faze); n++; }

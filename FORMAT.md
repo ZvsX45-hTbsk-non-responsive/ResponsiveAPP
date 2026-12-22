@@ -104,3 +104,9 @@ Pri združevanju se opravilo združi po delih (opis, lokacija, stanje, točka, d
 `povzetek` je besedilo, ki se pokaže pred uvozom. `zdruzeni: [{ iz, v, cas }]` pomeni, da je seznam `iz` združen v seznam `v`;
 `imena: { staro: novo }` poenoti imena avtorjev v odprtih seznamih.
 Pri `zdruzeni` se stari seznam odstrani, če po času `cas` v njem ni bilo sprememb, sicer ostane in aplikacija opozori.
+
+## Zaklep izvoženega projekta
+
+`zaklep: { s, h, kdo, cas }` v `projekt.json`: sol in zgoščena vrednost gesla (PBKDF2, SHA-256); gesla v zipu ni. Uvožen projekt je zaklenjen (tudi kot nov projekt):
+brez gesla se dajo dodajati le komentarji s slikami. `samoKom: true` = izvoz iz zaklenjenega projekta; ob združevanju se prevzamejo samo novi komentarji.
+Zaklep je varovalka pred nenamernim spreminjanjem, vsebina zipa ni šifrirana. `osebe: { ime: institucija }`.

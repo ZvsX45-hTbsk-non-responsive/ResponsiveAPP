@@ -1,7 +1,7 @@
 'use strict';
 /* ================================================================ pregled */
 const R = () => S.preg;
-const closed = () => R().stanje === 'Zaključeno';
+const closed = () => R().stanje === 'Zaključeno' || zaklenjen();   /* zaklenjen projekt: samo ogled in komentarji */
 const coneOf = r => S.proj.cone.find(c => c.ime === r.cona) || { ime: r.cona, naziv: '', tip: r.tip };
 
 async function openPreg(id) {
@@ -141,7 +141,7 @@ function renderPreg() {
     </div>
   </main>
   <div class="bar">${closed()
-    ? `<button class="btn" onclick="reopenPreg()">Odpri</button><button class="btn pri" onclick="izvoziSeznam()">Izvozi seznam</button>`
+    ? `${zaklenjen() ? '' : '<button class="btn" onclick="reopenPreg()">Odpri</button>'}<button class="btn pri" onclick="izvoziSeznam()">Izvozi seznam</button>`
     : `${r.vrsta === 'KONČNI' ? '' : '<button class="btn" onclick="newQacTask()">+ Opravilo</button>'}<button class="btn pri" onclick="finishPreg()">Zaključi</button>`}</div>`);
 }
 /* ================================================================ splošni komentarji

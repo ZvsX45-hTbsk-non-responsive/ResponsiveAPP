@@ -868,3 +868,10 @@ header button.x { font-size:22px !important; font-weight:400 !important; min-wid
 /* povečava cele aplikacije zaklenjena; tloris, kamera in ogled slike imajo svojo. Vnosna polja vsaj 16 px, sicer iPhone ob vnosu sam poveča stran */
 html, body { touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; }
 @media (pointer:coarse) { input, select, textarea { font-size:16px !important; } }
+
+/* obvezen vnos osebe, zaklep projekta */
+#dlg.poln { background:var(--bg); align-items:flex-start; } #dlg.poln .box { box-shadow:none; background:none; margin:0 auto; padding-top:max(9vh, env(safe-area-inset-top)); max-height:100%; }
+#dlg .oerr { display:block; color:var(--pnok); font-size:13px; margin-top:4px; }
+.zakl { display:flex; align-items:center; gap:12px; justify-content:space-between; padding:8px 16px; border-bottom:1px solid var(--c111111); font-size:13.5px; }
+.zakl button { background:none; border:0; color:inherit; font:inherit; font-weight:700; text-decoration:underline; min-height:36px; cursor:pointer; flex:none; }
+html.pc .zakl { max-width:1040px; margin:0 auto; width:100%; }

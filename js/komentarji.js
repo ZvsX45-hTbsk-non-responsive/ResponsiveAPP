@@ -30,7 +30,7 @@ const imePriimek = s => String(s || '').trim().split(/\s+/).filter(w => w.length
 
 /* ---------------- osnutek komentarja (živi, dokler je opravilo odprto) */
 function komD() {
-  if (!S.komD || S.komD.of !== S.nap) { const o = komOseba(); S.komD = { of: S.nap, ime: o ? o.ime : '', vloga: o ? o.vloga : '', uredi: !o, t: '', foto: [], err: {} }; }
+  if (!S.komD || S.komD.of !== S.nap) { const o = komOseba(); S.komD = { of: S.nap, ime: o ? o.ime : CFG.user || '', vloga: o ? o.vloga : '', uredi: !o, t: '', foto: [], err: {} }; }
   return S.komD;
 }
 const komOsnutek = () => !!(S.komD && S.komD.of === S.nap && (S.komD.t.trim() || S.komD.foto.length));
@@ -42,7 +42,7 @@ function komHtml(N) {
   const r = R(), L = komList(N);
   return `<div class="lbl">Komentarji${L.length ? ' (' + L.length + ')' : ''}</div>
     <div class="kml">${L.map((k, i) => `<div class="km">
-      <div class="kmh"><div><b>${esc(k.avtor || 'Neznan avtor')}</b>${k.vloga ? `<span class="${jeIzvajalec(k) ? 'izv' : ''}">${esc(k.vloga)}</span>` : ''}</div><small>${esc(komCas(k.d))}</small></div>
+      <div class="kmh"><div><b>${esc(k.avtor || 'Neznan avtor')}</b>${k.vloga ? `<span class="${jeIzvajalec(k) ? 'izv' : ''}">${esc([k.vloga, k.ust].filter(Boolean).join(', '))}</span>` : ''}</div><small>${esc(komCas(k.d))}</small></div>
       ${k.t ? `<div class="kmt">${esc(k.t)}</div>` : ''}
       ${(k.foto || []).length ? `<div class="kmf${k.foto.length === 1 ? ' ena' : ''}">${k.foto.map((f, j) => `<img data-kimg="${esc(f.a)}" alt="Fotografija komentarja ${i + 1}" onclick="komFoto('${esc(k.id)}',${j})">`).join('')}</div>` : ''}
       ${komPo(k, r) ? '<div class="kmp">Dodano po zaključku zapisnika</div>' : ''}
@@ -93,7 +93,8 @@ async function komOddaj() {
   }
   D.oddaja = true;
   const ime = D.ime.trim().replace(/\s+/g, ' '), k = { id: uid(), t: D.t.trim(), d: nowStr(), ms: Date.now(), avtor: ime, vloga: D.vloga, foto: D.foto };
-  if (closed()) k.po = r.id;
+  if (ime === CFG.user && CFG.ust) k.ust = CFG.ust;
+  if (jeZakljucen(r)) k.po = r.id;
   komZapomni({ ime, vloga: D.vloga });
   N.komentarji = komList(N).concat(k); zabSp(N, ime, 'kom');
   /* obstoječe opravilo: shrani takoj (tudi v zaključenem seznamu); drugo urejanje ostane neshranjeno */
@@ -152,7 +153,7 @@ async function pdfKomentarji(D, r, n) {
     const k = L[i], slike = [];
     for (const f of (k.foto || [])) { const s = await imgGet(f.a); if (s) { const im = await loadImage(s); slike.push(im.naturalWidth === im.naturalHeight ? s : sqCrop(im, im.naturalWidth, im.naturalHeight).toDataURL('image/jpeg', 0.88)); } }
     const levo = [], add = (t, b, c) => { const fs = D.font(b ? 9.5 : 8.5, b); D.wrap(t, c1).forEach(l => levo.push([l, b, c, fs])); };
-    add(k.avtor || 'Neznan avtor', true, '#222'); if (k.vloga) add(k.vloga, false, '#222'); add(komCas(k.d), false, '#777');
+    add(k.avtor || 'Neznan avtor', true, '#222'); if (k.vloga) add(k.vloga, false, '#222'); if (k.ust) add(k.ust, false, '#222'); add(komCas(k.d), false, '#777');
     const ft = D.font(9.5), bes = k.t ? D.wrap(k.t, w2) : [], po = komPo(k, r), lt = ft * 1.35, capH = 30;
     const hl = levo.reduce((a, l) => a + l[3] * 1.35, 0), ht = bes.length * lt + (po ? lt + 4 : 0), h = Math.max(hl, Math.min(ht, PG.H * 0.55), slike.length ? c3 + capH : 0) + 22;
     if (D.need(h)) { D.font(8.5, true); D.g.fillStyle = '#222'; D.g.fillText(`Komentarji k ${n.oznaka} – nadaljevanje`, PG.M, D.y); D.y += 30; }
@@ -181,7 +182,7 @@ async function dxKomentarji(D, r, n) {
     const k = L[i]; let sl = '';
     for (let j = 0; j < (k.foto || []).length; j++) { const s = await imgGet(k.foto[j].a); if (s) sl += D.p(await D.img(s, 3.9, 3.9), { after: 0 }) + D.p(D.run(`Komentar ${i + 1}, fotografija ${j + 1}`, { sz: 8, color: '777777' }), { after: 40 }); }
     rows.push({ cells: [
-      D.cell(k.avtor || 'Neznan avtor', { b: 1, sz: 9.5 }) + (k.vloga ? D.cell(k.vloga) : '') + D.cell(komCas(k.d), { color: '777777' }),
+      D.cell(k.avtor || 'Neznan avtor', { b: 1, sz: 9.5 }) + (k.vloga ? D.cell(k.vloga) : '') + (k.ust ? D.cell(k.ust) : '') + D.cell(komCas(k.d), { color: '777777' }),
       D.cell(k.t || '', { sz: 9.5 }) + (komPo(k, r) ? D.cell('Dodano po zaključku zapisnika', { b: 1 }) : ''), sl] });
   }
   D.table([23, 52, 25], rows, { vtop: 1 });

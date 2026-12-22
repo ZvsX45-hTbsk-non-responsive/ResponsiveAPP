@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.8.2';
+const APP_VERSION = '6.9.0';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -139,12 +139,13 @@ function saveCfg() { localStorage.setItem('qi_cfg', JSON.stringify(CFG)); }
 const S = { projects: [], proj: null, preg: null, nap: null, tab: 'pregledi', tip: null, zoom: 1 };
 
 async function loadProjects() { S.projects = (await DB.all('proj')).sort((a, b) => a.ime.localeCompare(b.ime, 'sl')); }
-async function saveProj(p) { p = p || S.proj; p.updated = nowStr(); p.dirty = true; stampProj(p); await DB.put('proj', p.id, p); }
+async function saveProj(p) { p = p || S.proj; if (zaklenjen(p)) return; p.updated = nowStr(); p.dirty = true; stampProj(p); await DB.put('proj', p.id, p); }
 async function pregledi(projId) { return (await DB.all('preg')).filter(r => r.proj === projId); }
 
 let pregT = null;
 function savePreg(now) {
   const r = S.preg; if (!r) return;
+  if (zaklenjen()) return shraniKomentarje(r);
   r.updated = nowStr(); r.dirty = true;
   if (r.stanje !== 'Zaključeno') r.stanje = 'Odprto';
   stampPreg(r);
@@ -160,10 +161,7 @@ async function boot() {
     await DB.open();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     await loadProjects();
-    if (!CFG.user) {
-      const name = await ask('Kako ti je ime? (izpiše se v zapisniku kot oseba, ki je pregled izvedla)', '');
-      if (name) { CFG.user = name.trim(); saveCfg(); }
-    }
+    if (!osebaOk()) await osebaVnos(true);
     const last = localStorage.getItem('qi_last');
     const p = last && S.projects.find(x => x.id === last);
     if (p) openProject(p.id); else renderHome();
@@ -234,8 +232,8 @@ function renderSettings() {
   render(head(`<button onclick="${S.proj ? 'renderProjSet()' : 'renderHome()'}">Nazaj</button>`, 'Nastavitve') + `
   <main>
     <div class="sec">
-      <div class="lbl">Tvoje ime</div>
-      <div class="pad"><input type="text" id="cUser" value="${esc(CFG.user)}" placeholder="Ime Priimek" oninput="CFG.user=this.value.trim();saveCfg()"></div>
+      <div class="lbl">Tvoji podatki</div>
+      ${nrow({ title: esc(CFG.user), sub: esc(CFG.ust || ''), on: 'osebaUredi()' })}
     </div>
     <div class="sec">
       <div class="lbl">Videz</div>

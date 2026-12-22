@@ -109,7 +109,7 @@ async function dxPregled(D, r, first, zb) {
     }
     await dxKomentarji(D, r, n);
   }
-  D.text(`Pregled izvedel: ${r.avtor || CFG.user || ''}${r.zakljucil ? ' · zaključil: ' + r.zakljucil : ''} · izdelano z aplikacijo QI pregledi`, { sz: 8, color: '666666', before: 200 });
+  D.text(`Pregled izvedel: ${osebaTxt(r.avtor || CFG.user || '')}${r.zakljucil ? ' · zaključil: ' + r.zakljucil : ''} · izdelano z aplikacijo QI pregledi`, { sz: 8, color: '666666', before: 200 });
 }
 
 async function dxPack(D, footer) {

@@ -310,7 +310,7 @@ async function pdfPages(r, zb) {
     /* ločnica */
     D.y += 36;
   }
-  pdfText(D, `Pregled izvedel: ${r.avtor || CFG.user || ''}${r.zakljucil ? ' · zaključil: ' + r.zakljucil : ''} · izdelano z aplikacijo QI pregledi`, { pt: 8, color: '#666' });
+  pdfText(D, `Pregled izvedel: ${osebaTxt(r.avtor || CFG.user || '')}${r.zakljucil ? ' · zaključil: ' + r.zakljucil : ''} · izdelano z aplikacijo QI pregledi`, { pt: 8, color: '#666' });
 
   const n = D.pages.length;
   const jpegs = D.pages.map((pg, i) => {

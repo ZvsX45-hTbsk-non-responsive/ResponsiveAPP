@@ -7,14 +7,15 @@ function projectDef(P, fileOf) {
     format: 'qi-projekt', verzija: 1, id: P.id, ime: P.ime, nast: P.nast, podpisniki: P.podpisniki, tipi: P.tipi,
     etaze: P.etaze.map(e => ({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, ver: e.ver || 0, posodobljen: e.posodobljen || '', file: fileOf(e) })),
     cone: P.cone.map(c => ({ id: c.id, ime: c.ime, tip: c.tip, naziv: c.naziv, etaza: c.etaza, pts: c.pts })),
-    predloge: P.predloge, skom: P.skom || [], faze: P.faze || [], zdruzeni: P.zdruzeni || [], imena: P.imena || {}, shranil: CFG.user, shranjeno: nowStr()
+    predloge: P.predloge, skom: P.skom || [], faze: P.faze || [], zdruzeni: P.zdruzeni || [], imena: P.imena || {}, osebe: Object.assign({}, P.osebe, CFG.user && CFG.ust ? { [CFG.user]: CFG.ust } : {}),
+    ...(zaklenjen(P) ? { zaklep: P.zaklep, samoKom: true } : {}), shranil: CFG.user, shranjeno: nowStr()
   };
 }
 
 /* sestavi projekt iz opisa; getPlan(etaza) vrne dataURL tlorisa */
 async function buildProjectFromDef(def, getPlan, extra) {
   const ex = await DB.get('proj', def.id);
-  const P = Object.assign({ id: def.id, ime: def.ime, nast: def.nast, podpisniki: def.podpisniki, tipi: def.tipi, predloge: def.predloge, skom: def.skom || [], faze: def.faze || [], zdruzeni: def.zdruzeni || [], imena: def.imena || {},
+  const P = Object.assign({ id: def.id, ime: def.ime, nast: def.nast, podpisniki: def.podpisniki, tipi: def.tipi, predloge: def.predloge, skom: def.skom || [], faze: def.faze || [], zdruzeni: def.zdruzeni || [], imena: def.imena || {}, osebe: def.osebe || {}, ...(def.zaklep ? { zaklep: def.zaklep } : {}),
     etaze: [], cone: [], sync: { files: {} }, created: (ex && ex.created) || nowStr() }, extra || {});
   for (const e of def.etaze) {
     loading(true, 'Tloris »' + e.ime + '« …');

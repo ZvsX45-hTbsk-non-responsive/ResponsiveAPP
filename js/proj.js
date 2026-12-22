@@ -80,6 +80,7 @@ async function renderProj(tab) {
       <div class="sec tree">
         <div class="tnode f nofold">${ICO.zip}<b>Uvoz in izvoz</b></div>
         ${nrow({ title: 'Izvozi projekt', sub: 'zadnji izvoz: ' + esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity)), on: 'exportZip()' })}
+        ${(P.gesla || []).length ? nrow({ title: 'Gesla mojih izvozov', sub: 'samo na tej napravi', on: 'pokaziGesla()' }) : ''}
         <label class="nrow fileb"><div class="nb"><b>Uvozi projekt</b><small>obvelja zadnja sprememba</small></div><input type="file" multiple accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this, S.proj.id)"></label>
       </div>
       <div class="sec">
