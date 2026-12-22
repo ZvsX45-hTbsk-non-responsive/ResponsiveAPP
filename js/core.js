@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.15.0';
+const APP_VERSION = '6.15.1';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -304,7 +304,7 @@ async function newProject() {
   openProject(p.id, 'tlorisi');
 }
 
-function filterPocisti() { Object.assign(S, { tlFaza: '', tlNear: null, tlSel: null, tlIzb: null, tlPred: null, tlSt: '', tlDat: null, tlAvt: '', tlAdd: false, stEtaza: null, pq: '', oq: '', cq: '', sq: '', oprShown: null, izv: null, zoom: 1 }); }
+function filterPocisti() { Object.assign(S, { tlFaza: '', tlNear: null, tlSel: null, tlIzb: null, tlPred: null, tlSt: '', tlDat: null, tlAvt: '', tlAdd: false, stEtaza: null, pq: '', oq: '', cq: '', sq: '', izv: null, zoom: 1 }); }
 async function openProject(id, tab) {
   if (localStorage.getItem('qi_last') !== id || !S.proj || S.proj.id !== id) filterPocisti();   /* filter in iskanje veljata le za en projekt */
   S.proj = await DB.get('proj', id);

@@ -85,7 +85,6 @@ async function renderStanje(etazaId) {
     return ''; };   /* seznam nima lokacije – na tlorisu ga ne kažemo */
   const labs = zs.filter(c => !info[c.ime].skip).map(lab).join('');
   let sheet;
-  S.oprShown = SEZ ? null : zs.flatMap(c => (info[c.ime].L || []).map(x => Object.assign(x, { cona: c.ime })));
   if (SEZ && sel) {
     const i = info[sel.ime];
     sheet = `<div class="sec tlsheet"><div class="tlh"><div><b>${esc(sel.ime)}</b>${sel.naziv ? ' · ' + esc(sel.naziv) : ''}<small>${esc(tipNaziv(sel.tip))}${i.prs && i.prs.length ? '' : ' · še brez seznama'}</small></div><button class="btn mini" onclick="tlSelect(null)">✕</button></div>

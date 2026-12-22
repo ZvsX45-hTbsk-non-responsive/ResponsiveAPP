@@ -493,7 +493,7 @@ function pgTop() {
 function pgBar() {
   const k = S.pgKind || 'sez', map = S.pgView === 'map';
   const nov = k === 'opr' ? (map ? `S.tlAdd=true;renderStanje()` : `S.pgView='map';S.tlAdd=true;renderPg()`) : 'novoChoose()';
-  const izv = k === 'opr' ? 'exportOpravila(false)' : 'pdfZbirni()';
+  const izv = k === 'opr' ? 'izvZacni(true)' : 'pdfZbirni()';
   return `<button class="btn" onclick="${izv}">Izvozi</button><button class="btn pri" onclick="${nov}">+ Nov</button>`;
 }
 function pgHead() {

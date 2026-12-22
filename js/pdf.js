@@ -347,15 +347,18 @@ async function pdfFinish(jpegs) {
 const izvozName = r => pdfName(r).replace(/\.pdf$/, ' ' + stampName() + '.pdf');
 const pdfName = r => `${r.cona}_${fazaTok(r)}_zapisnik.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
 
-/* ---------------- izvoz seznamov: označiš posamezne ali s filtrom vse prikazane; izbor ostane, ko filter zamenjaš
-   S.izv = Set z ID-ji označenih seznamov (null = ne izbiramo) */
-async function pdfZbirni() {
-  if (!(await pregledi(S.proj.id)).length) return toast('Ni seznamov za izvoz.');
-  S.izv = new Set(); S.izvPogled = S.pgView; S.pgView = 'list'; S.pgKind = 'sez'; S.seznam = false;
+/* ---------------- izvoz seznamov in opravil: označiš posamezne ali s filtrom vse prikazane; izbor ostane, ko filter zamenjaš
+   S.izv = Set s ključi označenih (seznam: ID, opravilo: oprKljuc; null = ne izbiramo) */
+async function izvZacni(opr) {
+  const all = await pregledi(S.proj.id);
+  if (opr ? !all.some(r => r.opombe.length) : !all.length) return toast(opr ? 'Ni opravil za izvoz.' : 'Ni seznamov za izvoz.');
+  S.izv = new Set(); S.izvPogled = S.pgView; S.pgView = 'list'; S.pgKind = opr ? 'opr' : 'sez'; S.seznam = false; S.tlAdd = false;
   await renderIzvoz(); window.scrollTo(0, 0);
 }
 function izvKonec() { S.izv = null; S.izvL = null; S.pgView = S.izvPogled; renderPg(); }
+const pdfZbirni = () => izvZacni(false);
 async function renderIzvoz() {
+  if (S.izv && S.pgKind === 'opr') return renderIzvozOpr();
   const P = S.proj, all = await pregledi(P.id), cz = {}; if (!S.izv) return;
   P.cone.forEach(c => cz[c.ime] = c);
   const tip = r => r.tip || (cz[r.cona] || {}).tip, q = (S.pq || '').trim().toLowerCase(), ids = new Set(all.map(r => r.id));
@@ -365,7 +368,7 @@ async function renderIzvoz() {
   const tIx = r => { const i = P.tipi.findIndex(x => x.tip === tip(r)); return i < 0 ? 999 : i; }, eIx = r => { const i = P.etaze.findIndex(e => e.id === (cz[r.cona] || {}).etaza); return i < 0 ? 999 : i; };
   L.sort((a, b) => tIx(a) - tIx(b) || eIx(a) - eIx(b) || a.cona.localeCompare(b.cona, 'sl', { numeric: true }) || fazaIx(a) - fazaIx(b));
   S.izvL = L.map(r => r.id);
-  const fN = pgFilterOn(), st = {}; L.forEach(r => st[tip(r)] = (st[tip(r)] || 0) + 1);
+  const st = {}; L.forEach(r => st[tip(r)] = (st[tip(r)] || 0) + 1);
   let html = '', last = null;
   for (const r of L) {
     const t = tip(r), c = cz[r.cona] || {}, e = P.etaze.find(x => x.id === c.etaza);
@@ -373,12 +376,17 @@ async function renderIzvoz() {
     html += `<label class="crow izv"><input type="checkbox" value="${esc(r.id)}"${S.izv.has(r.id) ? ' checked' : ''} onchange="izvOznaci(this)"><div class="nb"><b>${esc(r.cona)}</b><small>${esc([c.naziv, e ? e.nad || e.ime : 'Brez cone'].filter(Boolean).join(' · '))}</small></div>
       <div class="cr"><span class="fzs"><span class="fz${r.stanje === 'Zaključeno' ? ' z' : ''}">${esc(fazaKr(r))}</span></span></div></label>`;
   }
-  render(head(`<button onclick="izvKonec()">Prekliči</button>`, 'Izvozi sezname', '<span style="min-width:70px"></span>')
-    + `<div class="pgtop"><button class="fchip" id="izvVse" onclick="izvVse()">Označi vse (${L.length})</button><button class="fchip" id="izvNic" onclick="izvPocisti()">Odznači vse</button>
+  izvZaslon(html);
+}
+/* skupen zaslon izbire; nad = dodatna vrstica nad seznamom */
+function izvZaslon(html, nad) {
+  const opr = S.pgKind === 'opr', k = opr ? 'oq' : 'pq', fN = pgFilterOn();
+  render(head(`<button onclick="izvKonec()">Prekliči</button>`, opr ? 'Izvozi opravila' : 'Izvozi sezname', '<span style="min-width:70px"></span>')
+    + `<div class="pgtop"><button class="fchip" id="izvVse" onclick="izvVse()">Označi vse (${S.izvL.length})</button><button class="fchip" id="izvNic" onclick="izvPocisti()">Odznači vse</button>
       <button class="pgf${fN ? ' on' : ''}" style="margin-left:auto" onclick="tlFilterMenu()" aria-label="Filter">${ICO_FUN}${fN ? `<b>${fN}</b>` : ''}</button></div>`
     + (fN ? `<div class="tlbar"><span>${esc(pgFilterTxt())}</span><button class="fchip" onclick="tlClear()">Počisti</button></div>` : '') + `<main>
-    <div class="srch">${ICO.search}<input type="search" placeholder="Iskanje" value="${esc(S.pq || '')}" oninput="S.pq=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(async()=>{if(!S.izv)return;await renderIzvoz();const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
-    <div class="hint" id="izvTxt"></div>
+    <div class="srch">${ICO.search}<input type="search" placeholder="Iskanje" value="${esc(S[k] || '')}" oninput="S.${k}=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(async()=>{if(!S.izv)return;await renderIzvoz();const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
+    ${nad || ''}<div class="hint" id="izvTxt"></div>
     <div class="sec">${html || '<div class="empty">Ni zadetkov.</div>'}</div></main>
     <div class="bar"><button class="btn pri" id="izvGo" onclick="izvIzvozi()"></button></div>`);
   S.view = 'izvoz'; izvStanje();
@@ -386,14 +394,16 @@ async function renderIzvoz() {
 /* številke in gumbi se osvežijo brez ponovnega izrisa (seznam ostane na mestu) */
 function izvStanje() {
   const n = S.izv.size, L = S.izvL, k = L.filter(id => S.izv.has(id)).length;
-  $('#izvTxt').textContent = n ? `Označenih ${n}` + (n > k ? `, od tega ${n - k} zunaj filtra` : '') : 'Označi sezname, ki jih želiš izvoziti.';
+  $('#izvTxt').textContent = n ? `Označenih ${n}` + (n > k ? `, od tega ${n - k} zunaj filtra` : '') : `Označi ${S.pgKind === 'opr' ? 'opravila' : 'sezname'}, ki jih želiš izvoziti.`;
   $('#izvVse').disabled = k === L.length;
   $('#izvGo').textContent = n ? `Izvozi (${n})` : 'Izvozi'; $('#izvGo').disabled = $('#izvNic').disabled = !n;
 }
+const izvKljukice = () => $$('.izv input').forEach(x => x.checked = S.izv.has(x.value));
 function izvOznaci(el) { S.izv[el.checked ? 'add' : 'delete'](el.value); izvStanje(); }
-function izvVse() { S.izvL.forEach(id => S.izv.add(id)); $$('.izv input').forEach(x => x.checked = true); izvStanje(); }
-function izvPocisti() { S.izv.clear(); $$('.izv input').forEach(x => x.checked = false); izvStanje(); }
+function izvVse() { S.izvL.forEach(id => S.izv.add(id)); izvKljukice(); izvStanje(); }
+function izvPocisti() { S.izv.clear(); izvKljukice(); izvStanje(); }
 async function izvIzvozi() {
+  if (S.pgKind === 'opr') { if (await exportOpravila(S.izv) && S.view === 'izvoz') izvKonec(); return; }
   const P = S.proj, cz = {}; P.cone.forEach(c => cz[c.ime] = c);
   const list = (await pregledi(P.id)).filter(r => S.izv.has(r.id)).sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true })); if (!list.length) return;
   /* ena datoteka na predlogo in fazo */

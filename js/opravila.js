@@ -40,8 +40,27 @@ async function opravilaCone(P, cona, all) {
 
 /* Pregledi · Opravila · vrstice: po conah, skupen filter */
 async function renderOpravilaVse() {
-  const P = S.proj, all = await pregledi(P.id);
   S.rerender = renderOpravilaVse; S.tab = 'pregledi'; S.pgKind = 'opr'; S.pgView = 'list';
+  const { L, tot, odpr } = await oprPrikazana();
+  pgShell(`${srchBox(S.oq, 'S.oq', 'Iskanje')}${oprCip(tot, odpr)}
+    <div class="sec">${oprVrstice(L, tot, odpr)}</div>`);
+  vrsticeVezi(); fillThumbs();
+}
+const oprCip = (tot, odpr) => `<div class="fchips">
+      <button class="fchip${S.oprOdpr ? ' on' : ''}" onclick="S.oprOdpr=!S.oprOdpr;renderPg()">Samo odprta${S.oprOdpr ? ' ✕' : ''}</button>
+      <span class="fsum">${odprtih(odpr)} · ${tot} vseh</span>
+    </div>`;
+/* izvoz: ista opravila in isti filter, s kljukicami */
+const oprKljuc = x => x.r.id + '|' + x.n.id;
+async function renderIzvozOpr() {
+  const { L, tot, odpr } = await oprPrikazana(); if (!S.izv) return;
+  S.izvL = L.map(oprKljuc);
+  izvZaslon(oprVrstice(L, tot, odpr, true), oprCip(tot, odpr));
+  vrsticeVezi(); fillThumbs();
+}
+/* opravila, ki ustrezajo filtru, iskanju in gumbu »Samo odprta« */
+async function oprPrikazana() {
+  const P = S.proj, all = await pregledi(P.id);
   if (S.oprOdpr == null) S.oprOdpr = true;
   const cz = {}; P.cone.forEach(c => cz[c.ime] = c);
   let L = [];
@@ -56,21 +75,18 @@ async function renderOpravilaVse() {
   const q = (S.oq || '').trim().toLowerCase();
   if (q) L = L.filter(x => [x.cona, x.n.oznaka, x.n.opis, stOz(x.r, x.n.st), stText(x.r, x.n.st), stSklop(x.r, x.n.st), x.n.kom, ...(x.n.komentarji || []).flatMap(k => [k.t, k.avtor, k.vloga])].join(' ').toLowerCase().includes(q));
   L.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }) || OPR_ORDER[a.status] - OPR_ORDER[b.status] || oznN(a.n) - oznN(b.n));
-  S.oprShown = L;
+  return { L, tot, odpr };
+}
+function oprVrstice(L, tot, odpr, izb) {
+  const cz = {}; S.proj.cone.forEach(c => cz[c.ime] = c);
   let last = null; const vrs = [], st = {}; L.forEach(x => { st[x.cona] = (st[x.cona] || 0) + 1; });
   for (const x of L) {
     let html = '';
     if (x.cona !== last) { last = x.cona; const c = cz[x.cona] || {}, n = st[x.cona];
-      html += `<div class="ogrp" onclick="renderOpravila(${jsq(x.cona)},'vse')"><b>${esc(x.cona)}</b>${c.naziv ? ' · ' + esc(c.naziv) : ''}<span>${n}</span></div>`; }
-    vrs.push(html + oprRow(x, false));
+      html += `<div class="ogrp${izb ? ' nofold' : ''}"${izb ? '' : ` onclick="renderOpravila(${jsq(x.cona)},'vse')"`}><b>${esc(x.cona)}</b>${c.naziv ? ' · ' + esc(c.naziv) : ''}<span>${n}</span></div>`; }
+    vrs.push(html + oprRow(x, false, izb));
   }
-  pgShell(`${srchBox(S.oq, 'S.oq', 'Iskanje')}
-    <div class="fchips">
-      <button class="fchip${S.oprOdpr ? ' on' : ''}" onclick="S.oprOdpr=!S.oprOdpr;renderOpravilaVse()">Samo odprta${S.oprOdpr ? ' ✕' : ''}</button>
-      <span class="fsum">${odprtih(odpr)} · ${tot} vseh</span>
-    </div>
-    <div class="sec">${vrs.length ? vrsticePo(vrs, [S.oprOdpr, S.oq, S.tlSel, S.tlPred, S.tlFaza, S.tlSt, S.tlAvt].join('|')) : `<div class="empty">${tot ? S.oprOdpr && !odpr ? 'Vsa opravila so odpravljena.' : 'Ni zadetkov.' : 'Ni opravil. Dodaš jih s + Nov ali v seznamu cone.'}</div>`}</div>`);
-  vrsticeVezi(); fillThumbs();
+  return vrs.length ? vrsticePo(vrs, [izb ? 'izv' : '', S.oprOdpr, S.oq, S.tlSel, S.tlPred, S.tlFaza, S.tlSt, S.tlAvt].join('|')) : `<div class="empty">${tot ? S.oprOdpr && !odpr ? 'Vsa opravila so odpravljena.' : 'Ni zadetkov.' : 'Ni opravil. Dodaš jih s + Nov ali v seznamu cone.'}</div>`;
 }
 /* dolg seznam se izriše po delih, ko se približaš koncu */
 const VRS = { L: [], n: 0, k: '' };
@@ -78,7 +94,7 @@ function vrsticePo(L, k) { VRS.n = VRS.k === k ? Math.max(120, VRS.n) : 120; VRS
 function vrsticeVezi() {
   const el = $('#vrsVec'); if (!el) return;
   new IntersectionObserver((e, io) => { if (!e.some(x => x.isIntersecting)) return; io.disconnect(); if (!el.isConnected) return;
-    const d = VRS.L.slice(VRS.n, VRS.n + 120); VRS.n += d.length; el.insertAdjacentHTML('beforebegin', d.join('')); if (VRS.n < VRS.L.length) vrsticeVezi(); else el.remove(); fillThumbs(); }, { rootMargin: '1200px' }).observe(el);
+    const d = VRS.L.slice(VRS.n, VRS.n + 120); VRS.n += d.length; el.insertAdjacentHTML('beforebegin', d.join('')); if (VRS.n < VRS.L.length) vrsticeVezi(); else el.remove(); if (S.izv) izvKljukice(); fillThumbs(); }, { rootMargin: '1200px' }).observe(el);
 }
 async function oprEtaza() {
   if (S.oprEt) { S.oprEt = null; return renderOpravilaVse(); }
@@ -86,9 +102,9 @@ async function oprEtaza() {
   S.oprEt = S.proj.etaze[a].id; renderOpravilaVse();
 }
 /* vrstica opravila: pika · oznaka · točka · opis · datum (cona) · sličica */
-function oprRow(x, zCono) {
+function oprRow(x, zCono, izb) {
   const f = (x.n.foto || [])[0], odg = String(x.n.id).startsWith('odg:');
-  const html = `<div class="orow" onclick="openOpravilo(${jsq(x.r.id)},${jsq(x.n.id)})">
+  const html = `${izb ? `<label class="orow izv"><input type="checkbox" value="${esc(oprKljuc(x))}"${S.izv.has(oprKljuc(x)) ? ' checked' : ''} onchange="izvOznaci(this)">` : `<div class="orow" onclick="openOpravilo(${jsq(x.r.id)},${jsq(x.n.id)})">`}
     <i class="odot ${OPR_CLS[x.status]}"></i>
     <div class="ob"><b>${esc(x.n.oznaka || stLabel(x.n.st, x.r))}</b>
       <div class="ot2">${esc(x.n.st === SPL ? 'Splošno' : stOz(x.r, x.n.st) + ' ' + stText(x.r, x.n.st) + ' – ' + stSklop(x.r, x.n.st))}</div>
@@ -97,8 +113,8 @@ function oprRow(x, zCono) {
       ${x.n.sp ? `<small class="osp">${esc(spTxt(x.n, true))}</small>` : ''}
       <small>${esc([(x.n.sp && x.datum ? 'Ugotovljeno ' : '') + relDate(x.datum), zCono ? x.cona : '', x.status === 'Odprto' ? '' : x.status.toLowerCase()].filter(Boolean).join(' · '))}</small></div>
     ${f ? `<span class="oth" data-img="${esc(f.a)}"></span>` : '<span class="oth none"></span>'}
-  </div>`;
-  return odg || x.r.stanje === 'Zaključeno' ? html : swipe(html, [['Izbriši', `delOpr(${jsq(x.r.id)},${jsq(x.n.id)})`, 'del']]);
+  </${izb ? 'label' : 'div'}>`;
+  return izb || odg || x.r.stanje === 'Zaključeno' ? html : swipe(html, [['Izbriši', `delOpr(${jsq(x.r.id)},${jsq(x.n.id)})`, 'del']]);
 }
 
 /* opravila ene cone */
@@ -152,19 +168,18 @@ async function openOpravilo(rid, nid) {
 }
 
 /* ================================================================ izvoz opravil v Excel (za izvajalca) */
-async function exportOpravila(samoOdprta) {
+async function exportOpravila(izbrana) {
   const P = S.proj, all = await pregledi(P.id), rows = [];
   const cone = [...new Set(all.map(r => r.cona))].sort((a, b) => a.localeCompare(b, 'sl', { numeric: true }));
-  const shown = S.pgKind === 'opr' && S.oprShown ? S.oprShown : null;   /* izvozi, kar je prikazano (filter) */
   for (const c of cone) {
     const z = P.cone.find(x => x.ime === c) || {}, et = (P.etaze.find(e => e.id === z.etaza) || {}).ime || '';
-    for (const x of shown ? shown.filter(y => y.cona === c) : await opravilaCone(P, c, all)) {
-      if (samoOdprta && x.status === 'Odpravljeno') continue;
+    for (const x of await opravilaCone(P, c, all)) {
+      if (!izbrana.has(oprKljuc(x))) continue;
       rows.push([[c], [et], [tipNaziv(z.tip || x.r.tip)], [fazaKr(x.r)], [x.n.oznaka || ''], [stSklop(x.r, x.n.st)], [stLabel(x.n.st, x.r)], [stText(x.r, x.n.st)], [x.n.opis || ''], [x.datum ? fmtDate(x.datum) : ''], [x.status, x.status === 'Odpravljeno' ? 0 : 1], [[x.n.kom || ''].concat((x.n.komentarji || []).map(k => komCas(k.d) + [k.avtor, k.vloga].filter(Boolean).map(s => ', ' + s).join('') + ': ' + (k.t || '') + ((k.foto || []).length ? ` [${k.foto.length} foto]` : ''))).filter(Boolean).join('\n')], [String(x.n.foto.length || '')]]);
     }
   }
-  if (!rows.length) return toast(samoOdprta ? 'Ni odprtih opravil.' : 'Ni opravil.');
+  if (!rows.length) { toast('Ni opravil.'); return false; }
   const head = ['Cona', 'Etaža', 'Predloga', 'Faza', 'Oznaka', 'Sklop', 'Točka', 'Besedilo točke', 'Opis pomanjkljivosti', 'Ugotovljeno', 'Stanje', 'Komentar', 'Fotografij'];
-  const b64 = await makeXlsx([[[P.ime + ' – ' + (samoOdprta ? 'odprta opravila' : 'vsa opravila'), 1]], [['Izvoženo ' + nowStr() + ' · ' + rows.length + ' opravil', 3]], [], head.map(h => [h, 2])].concat(rows.map(r => r.map(c => [c[0]]))), [12, 14, 14, 7, 9, 30, 7, 40, 44, 12, 14, 30, 9], 4, 'Opravila');
-  await shareFile(b64ToBlob(b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), safeName(`${P.ime} ${samoOdprta ? 'odprta opravila' : 'opravila'} ${today()}`) + '.xlsx', `Seznam opravil (${rows.length}) je pripravljen.`);
+  const b64 = await makeXlsx([[[P.ime + ' – ' + 'opravila', 1]], [['Izvoženo ' + nowStr() + ' · ' + rows.length + ' opravil', 3]], [], head.map(h => [h, 2])].concat(rows.map(r => r.map(c => [c[0]]))), [12, 14, 14, 7, 9, 30, 7, 40, 44, 12, 14, 30, 9], 4, 'Opravila');
+  return await shareFile(b64ToBlob(b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), safeName(`${P.ime} opravila ${today()}`) + '.xlsx', `Seznam opravil (${rows.length}) je pripravljen.`);
 }

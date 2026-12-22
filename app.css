@@ -969,7 +969,9 @@ html:not(.dark) #dlg .oerr { color:#a93a10; }
 /* ležeče: vsebina ne sega pod izrez */
 body { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); } .bar { left:env(safe-area-inset-left); right:env(safe-area-inset-right); }
 /* izvoz: izbira seznamov */
-.crow.izv input { width:22px; height:22px; margin:0; flex:none; accent-color:var(--ink); } .pgtop .fchip { height:34px; padding:0 12px; border-radius:6px; font-size:13.5px; } .bar .btn:disabled, .pgtop .fchip:disabled { opacity:.45; }
+.izv input { width:22px; height:22px; margin:0; flex:none; accent-color:var(--ink); } .pgtop .fchip { height:34px; padding:0 12px; border-radius:6px; font-size:13.5px; } .bar .btn:disabled, .pgtop .fchip:disabled { opacity:.45; }
 /* polje z več izbranimi vrednostmi: videti je kot spustni seznam */
 .vecp { display:block; width:100%; box-sizing:border-box; font:inherit; font-size:14.5px; min-height:38px; text-align:left; padding:7px 30px 7px 14px; border:1px solid var(--line2); border-radius:8px; color:var(--txt); cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   background:var(--cffffff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center; }
+/* gumb v spodnji vrstici je neprosojen, da se besedilo za njim ne vidi */
+html.dark .bar .btn.pri { background:var(--cffffff); }
