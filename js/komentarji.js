@@ -131,7 +131,7 @@ function dopolniKom(n, vir) {
 }
 /* komentar, oddan v prejšnji (zaključeni) fazi, se pokaže tudi pri istem opravilu v kasnejši odprti fazi */
 async function komPrenesi(P, brez) {
-  const all = (await pregledi(P.id)).sort((a, b) => fazaIx(a) - fazaIx(b)); let c = 0;
+  const all = (await pregledi(P.id)).sort((a, b) => fazaIx(a, P) - fazaIx(b, P)); let c = 0;
   for (const r of all) {
     const src = r.izvor && all.find(x => x.id === r.izvor); if (!src || jeZakljucen(r) || r.id === brez) continue;
     let ch = false;

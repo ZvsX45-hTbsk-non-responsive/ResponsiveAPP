@@ -412,7 +412,7 @@ function zdruziPostavke(res, L, R) {
     else v = ((R.ts || {})['h.stanje'] || 0) > ((L.ts || {})['h.stanje'] || 0) ? R : L;
   }
   const sPrej = JSON.stringify(L.skomZ || 0), prej = postSig(L.predloga.postavke) + L.predloga.postavke.map(p => p.st);
-  res.predloga = clone(v.predloga);
+  res.predloga = clone(v.predloga); if (v.tip) res.tip = v.tip;   /* seznam je lahko prestavljen pod drugo predlogo */
   if (v.predlogaTs) res.predlogaTs = v.predlogaTs; else delete res.predlogaTs;
   const sz = v.skomZ || L.skomZ || R.skomZ; if (jeZakljucen(res) && sz) res.skomZ = clone(sz); else delete res.skomZ;
   urediTocke(res, [L, R]);

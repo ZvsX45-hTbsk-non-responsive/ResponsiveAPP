@@ -28,7 +28,7 @@ function fazeP(P) {
 const fazaId = r => r.faza || (r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC');
 function fazaOf(r) { return fazeP().find(f => f.id === fazaId(r)) || { id: fazaId(r), ime: fazaId(r), kr: fazaId(r), vrsta: r.vrsta }; }
 const fazaKr = r => fazaOf(r).kr;
-const fazaIx = r => { const i = fazeP().findIndex(f => f.id === fazaId(r)); return i < 0 ? 99 : i; };
+const fazaIx = (r, P) => { const i = fazeP(P).findIndex(f => f.id === fazaId(r)); return i < 0 ? 99 : i; };
 /* faze se razlikujejo le po vrstnem redu: vsaka nova faza prevzame odprta opravila iz zadnje faze cone,
    prejšnja se zaključi in zaklene; vrsta določa samo, ali se v fazi ocenjujejo točke predloge */
 const imaTocke = r => r.vrsta !== 'KONČNI';

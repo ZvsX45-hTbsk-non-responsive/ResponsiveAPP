@@ -164,7 +164,7 @@ async function openEntries(ents, target, guessName) {
     const pj = ents.find(e => e.path === '_aplikacija/projekt.json') || ents.find(e => e.path === 'projekt.json');
     if (pj) {
       const def = JSON.parse(await txt(pj));
-      if (def.format !== 'qi-projekt') throw new Error('To ni projekt aplikacije QI pregledi.');
+      if (def.format !== 'qi-projekt' && def.format !== 'qi-dopolnitev') throw new Error('To ni projekt aplikacije QI pregledi.');
       await importDef(def, ents, target); return true;
     }
     // samo mapa z Excel datotekami in tlorisi (pripravljena ročno)
@@ -217,7 +217,19 @@ async function askMerge(ime) {
 }
 
 /* ---------------- uvoz natančnega opisa projekta (iz izvoza aplikacije) */
+/* združena seznama dveh con: P.zdruzeni = [{ iz, v, cas }]. Star seznam se odstrani šele, ko so vsa njegova opravila v novem
+   in po združitvi (cas) ni bilo sprememb; sicer ostane in vrne se ime cone. */
+async function pocistiZdruzene(P) {
+  const ost = [];
+  for (const m of (P.zdruzeni || [])) {
+    const a = await DB.get('preg', m.iz), b = await DB.get('preg', m.v); if (!a || !b) continue;
+    const novo = Object.keys(a.ts || {}).some(k => /^[nksp]\./.test(k) && a.ts[k] > m.cas) || a.opombe.some(n => !b.opombe.some(x => x.id === n.id));
+    if (novo) ost.push(a.cona); else { await DB.del('preg', a.id); if (S.preg && S.preg.id === a.id) S.preg = null; }
+  }
+  return ost;
+}
 async function importDef(def, ents, target) {
+  const delni = def.format === 'qi-dopolnitev';   /* samo spremembe obstoječega projekta */
   const get = p => ents.find(e => e.path === p);
   const getPlan = async e => { const f = get(e.file) || get('tlorisi/' + e.file.split('/').pop()); if (!f) throw new Error('Manjka tloris ' + e.file); return 'data:image/jpeg;base64,' + b64ofBuf(await f.get()); };
   // pregledi: nov format (Pregledi/*/pregled.json) ali star (pregledi.json + slike/)
@@ -230,7 +242,10 @@ async function importDef(def, ents, target) {
   }
   let L = target ? await DB.get('proj', target) : (await DB.get('proj', def.id)) || null;
   if (!L) { const ex = S.projects.find(p => nrm(p.ime) === nrm(def.ime)); if (ex) L = await DB.get('proj', ex.id); }
-  if (L && !target && !await askMerge(L.ime).catch(() => null)) { if (L === null) return; def = Object.assign({}, def, { id: 'p_' + uid(), ime: def.ime + ' (2)' }); L = null; }
+  if (delni) {
+    if (!L) throw new Error(`Ta zip vsebuje samo spremembe. Najprej uvozi celoten projekt »${def.ime}«.`);
+    if (!await sure(`Dopolnim projekt »${L.ime}«?\n\n${def.povzetek || ''}`, 'Dopolni')) return;
+  } else if (L && !target && !await askMerge(L.ime).catch(() => null)) { if (L === null) return; def = Object.assign({}, def, { id: 'p_' + uid(), ime: def.ime + ' (2)' }); L = null; }
   if (!L) {
     const P = await run(() => buildProjectFromDef(def, getPlan, { ts: def.ts || {}, dirty: false }), 'Uvažam projekt …');
     await DB.put('proj', P.id, P);
@@ -246,6 +261,7 @@ async function importDef(def, ents, target) {
   await poveziProjekt(L);
   const st = await run(() => mergeProjDef(L, def, getPlan), 'Združujem projekt …');
   const res = await run(() => applyRemotePregs(L, pregs), 'Združujem preglede …');
+  const neZdr = await pocistiZdruzene(L);
   await skomApplyProject(await DB.get('proj', L.id) || L);
   await loadProjects();
   const B = S.zipBatch;
@@ -254,9 +270,10 @@ async function importDef(def, ents, target) {
   const ch = st.n + res.nNew + res.nUpd;
   await dialog(ch ? `Projekt »${L.ime}« združen. Obveljale so zadnje spremembe.\n\n• spremembe projekta (etaže, cone, predloge): ${st.n}\n• pregledov novih: ${res.nNew}\n• pregledov posodobljenih: ${res.nUpd}`
     : `Ni novosti – projekt »${L.ime}« je že posodobljen.`, { ok: 'V redu' });
+  if (neZdr.length) await opozorilo(`Seznam cone ${neZdr.join(', ')} ima novejše spremembe, zato ni bil odstranjen. Njegova prejšnja opravila so že v združeni coni.`);
   if (st.ohranjeno.length) await opozorilo(`V predlogi z druge naprave manjkajo sklopi, na katere so tukaj vezana opravila. Sklopi zato ostanejo:\n\n• ${st.ohranjeno.join('\n• ')}`);
   await openProject(L.id, S.tab || 'pregledi');
-  if (st.n) for (const t of S.proj.predloge.slice()) if (await ponudiUskladitev(S.proj, t)) renderProj();   /* predloge s kolegove naprave → moji odprti seznami */
+  if (st.n && !delni) for (const t of S.proj.predloge.slice()) if (await ponudiUskladitev(S.proj, t)) renderProj();   /* predloge s kolegove naprave → moji odprti seznami */
 }
 
 async function mergeProjDef(L, def, getPlan) {
@@ -281,6 +298,7 @@ async function mergeProjDef(L, def, getPlan) {
     const img = await imgPut(await getPlan(e), 'plan_' + e.id);
     L.etaze.push(Object.assign({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, img }, e.ver ? { ver: e.ver, posodobljen: e.posodobljen } : {})); emap[e.id] = e.id; n++;
   }
+  for (const m of (def.zdruzeni || [])) if (!(L.zdruzeni || []).some(x => x.iz === m.iz)) { (L.zdruzeni = L.zdruzeni || []).push(clone(m)); n++; }
   // podatki projekta
   if (def.faze && def.faze.length && tr('f') > tl('f') && JSON.stringify(def.faze) !== JSON.stringify(L.faze || [])) { L.faze = clone(def.faze); n++; }
   if (tr('h') > tl('h')) { const h = JSON.stringify({ nast: def.nast, podpisniki: def.podpisniki, tipi: def.tipi }); if (h !== JSON.stringify({ nast: L.nast, podpisniki: L.podpisniki, tipi: L.tipi })) { Object.assign(L, { nast: def.nast, podpisniki: def.podpisniki, tipi: def.tipi }); n++; } }

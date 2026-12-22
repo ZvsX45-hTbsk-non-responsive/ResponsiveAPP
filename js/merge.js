@@ -108,6 +108,8 @@ function mergePreg(L, R) {
     else if (!tl && !tr && k[0] === 'n' && vl === undefined && vr !== undefined) { setVal(res, k, vr); n++; }   // stara opomba brez žiga
     else if (!tl && !tr && (vl === '' || vl == null) && vr) { setVal(res, k, vr); n++; }                     // prazno ← izpolnjeno
   }
+  /* oznaka samodejne ocene (splošni komentar) sledi strani, katere ocena je novejša */
+  for (const st in (res.odg || {})) if ((RT['o.' + st] || 0) > (LT['o.' + st] || 0)) { if (((R.odg || {})[st] || {}).skom) res.odg[st].skom = true; else delete res.odg[st].skom; }
   /* opombe po delih; komentarji in dodane fotografije se ohranijo z obeh naprav */
   for (const o of res.opombe) {
     const l = L.opombe.find(x => x.id === o.id), d = R.opombe.find(x => x.id === o.id); if (!l || !d) continue;

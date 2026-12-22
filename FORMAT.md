@@ -97,3 +97,9 @@ Zadnji sklop vsake predloge je samodejni sklop »Drugo« z eno točko »Druge op
 `opombe[].komentarji`: `t` besedilo, `d` čas, `avtor`, `vloga`, `foto` (v mapi Fotografije kot `<oznaka>_komentar <n>_…`), `po` = oddan po zaključku seznama. Pri združevanju se ohranijo komentarji z vseh naprav. `sp` je zadnja sprememba opravila.
 
 Pri združevanju se opravilo združi po delih (opis, lokacija, stanje, točka, datum, komentar ob preverjanju, vsaka fotografija): za vsak del obvelja zadnja sprememba (`ts` ključi `d.<del>.<id>`). `etaze[].ver` je čas zadnje zamenjave tlorisa.
+
+## Dopolnitev projekta (samo spremembe)
+
+`projekt.json` s `"format": "qi-dopolnitev"` vsebuje le spremembe obstoječega projekta. Aplikacija ga uvozi samo, če je projekt že na napravi.
+`povzetek` je besedilo, ki se pokaže pred uvozom. `zdruzeni: [{ iz, v, cas }]` pomeni, da je seznam `iz` združen v seznam `v`;
+stari seznam se odstrani, če po času `cas` v njem ni bilo sprememb, sicer ostane in aplikacija opozori.
