@@ -886,3 +886,22 @@ html.pc .zakl { max-width:1040px; margin:0 auto; width:100%; }
 #vod .vb > b { font-size:18px; line-height:1.2; } #vod .vb p { margin:6px 0 14px; font-size:15.5px; line-height:1.45; }
 #vod .vb > div { display:flex; align-items:center; gap:10px; } #vod small { color:var(--mut); margin-right:auto; font-size:13px; }
 #vod .vp { background:none; border:0; color:var(--ink); font:inherit; min-height:44px; padding:0 8px; cursor:pointer; margin-left:auto; } #vod small + .vp { margin-left:0; } #vod .vn { min-height:44px; padding:0 20px; flex:none; } #vod .vb > div > .vn:only-child { margin-left:auto; }
+
+/* ================================================================ 6.11: ozki zasloni, ležeče, tipkovnica in miška */
+.pgtop { gap:6px; } .pgtop .seg, html.pc .pgtop .seg { padding:0; }
+@media (max-width:380px) { .pgtop { padding-left:10px; padding-right:10px; } .pgtop .seg button { padding-left:9px; padding-right:9px; } .pgtop .seg.ic2 button { padding:5px 7px; } }
+.nb b, .nb small, .ob, .oo2, .ot2, .item .t span, .kmt, .kkom, .oo, .skom, #dlg .q, #toast, .tlr span, .ph1 b { overflow-wrap:anywhere; }
+:root { --mut:#6b6b69; } html.dark { --mut:#a3a3a0; }
+#toast.akc { pointer-events:auto; } #toast button { margin-left:12px; background:none; border:0; border-left:1px solid currentColor; padding:2px 0 2px 12px; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
+.item.manjka { background:var(--redbg); transition:background .3s; }
+.zgumbi { position:absolute; right:10px; bottom:10px; z-index:5; display:flex; flex-direction:column; gap:6px; }
+.zgumbi button { width:38px; height:38px; border:1px solid var(--line2); border-radius:8px; background:var(--cffffff); color:var(--ink); font-size:20px; line-height:1; cursor:pointer; opacity:.94; }
+:focus-visible { outline:2px solid var(--blue); outline-offset:-2px; } #dlg .box:focus { outline:none; }
+.vec3 { flex:none; align-self:center; width:32px; height:32px; margin-left:4px; border:0; border-radius:6px; background:none; color:var(--mut); font-size:18px; line-height:1; cursor:pointer; } .vec3:hover { background:var(--cf0efec, #efeeeb); color:var(--ink); }
+html.pc .zone:not(.draw):not(.add) { cursor:grab; } html.pc .zone.vlece { cursor:grabbing; user-select:none; } html.pc #pzone .zhit { cursor:crosshair; }
+/* ležeče na nizkem zaslonu: glava in spodnja vrstica zavzameta manj */
+@media (max-height:450px) and (orientation:landscape) {
+  header { padding-top:max(4px, env(safe-area-inset-top)); padding-bottom:4px; } .bar { padding-top:6px; padding-bottom:max(6px, env(safe-area-inset-bottom)); } .bar .btn { padding:8px; }
+  main { padding-bottom:70px; } .pgtop { padding-top:4px; padding-bottom:4px; } #dlg .box { max-height:96vh; padding-top:14px; }
+}
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }

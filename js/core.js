@@ -1,15 +1,19 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.10.1';
+const APP_VERSION = '6.11.0';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
+/* navodila za miško namesto za dotik */
+const tp = s => isPC() ? String(s).replace(/Tapni/g, 'Klikni').replace(/tapni/g, 'klikni').replace(/Tapaj/g, 'Klikaj').replace(/Pridrži za/g, 'Desni klik za').replace(/ s prstom/g, '') : s;
 document.documentElement.classList.toggle('pc', PCQ.matches);
 PCQ.addEventListener && PCQ.addEventListener('change', e => { document.documentElement.classList.toggle('pc', e.matches); if (S && S.proj && S.tab === 'pregledi') renderPg(); });
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const app = () => document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+/* niz kot argument v onclick="f(…)": varen tudi za opuščaj in narekovaje v imenih */
+const jsq = s => esc(JSON.stringify(String(s == null ? '' : s)));
 const MES = ['januar','februar','marec','april','maj','junij','julij','avgust','september','oktober','november','december'];
 const fmtDate = iso => { const m = String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]}. ${MES[+m[2]-1]} ${m[1]}` : (iso||''); };
 const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -35,10 +39,17 @@ const imaTocke = r => r.vrsta !== 'KONČNI';
 /* ime mape / datoteke pregleda (QAC in PRIM ostaneta »prvi« / »koncni« zaradi starih izvozov) */
 const fazaTok = r => { const k = fazaId(r); if (k === 'QAC') return 'prvi'; if (k === 'PRIM') return 'koncni'; try { return (fazeP().find(f => f.id === k) || {}).kr || k; } catch (e) { return k; } };
 const VRSTA = v => v === 'KONČNI' ? 'PRIM – primopredaja' : 'QAC – kvalitativni pregled';
+/* število s pravo obliko: 1 opravilo, 2 opravili, 3 opravila, 5 opravil */
+const obl = (n, a, b, c, d) => { const x = Math.abs(n) % 100; return x === 1 ? a : x === 2 ? b : x === 3 || x === 4 ? c : d; };
+const sklon = (n, a, b, c, d) => n + ' ' + obl(n, a, b, c, d);
+const odprtih = n => sklon(n, 'odprto', 'odprti', 'odprta', 'odprtih');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function errMsg(e) { return String(e && e.message || e); }
-function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms || 2600); }
+/* akc = { t: napis, f: dejanje } → gumb v sporočilu (npr. Razveljavi) */
+function toast(t, ms, akc) { const el = $('#toast'); el.textContent = tp(t); el.classList.toggle('akc', !!akc);
+  if (akc) { const b = document.createElement('button'); b.textContent = akc.t; b.onclick = () => { el.style.display = 'none'; akc.f(); }; el.appendChild(b); }
+  el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms || 2600); }
 function loading(on, txt) { const el = $('#load'); el.textContent = txt || 'Nalagam …'; el.style.display = on ? 'flex' : 'none'; }
 async function run(fn, txt) { loading(true, txt); try { return await fn(); } catch (e) { console.error(e); toast(errMsg(e), 6000); throw e; } finally { loading(false); } }
 
@@ -48,15 +59,15 @@ function dialog(q, opt) {
     const d = $('#dlg');
     let body = '';
     if (opt.choices) body = opt.choices.map((c, i) => `<button class="btn full" style="margin-top:6px" data-i="${i}">${esc(c)}</button>`).join('');
-    else if (opt.fields) body = opt.fields.map((f, i) => `<div class="f"${f.showIf ? ` data-sh="${i}"` : ''}><label>${esc(f.label)}</label>${
-      f.choices ? `<select data-f="${i}">${f.choices.map(c => `<option value="${esc(c.v)}" ${c.v === f.value ? 'selected' : ''}>${esc(c.t)}</option>`).join('')}</select>`
-      : f.multi ? `<textarea data-f="${i}">${esc(f.value || '')}</textarea>`
-      : `<input type="${f.type || 'text'}" data-f="${i}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" autocomplete="off">`}</div>`).join('');
+    else if (opt.fields) body = opt.fields.map((f, i) => `<div class="f"${f.showIf ? ` data-sh="${i}"` : ''}><label for="dlgF${i}">${esc(f.label)}${f.req ? ' *' : ''}</label>${
+      f.choices ? `<select id="dlgF${i}" data-f="${i}">${f.choices.map(c => `<option value="${esc(c.v)}" ${c.v === f.value ? 'selected' : ''}>${esc(c.t)}</option>`).join('')}</select>`
+      : f.multi ? `<textarea id="dlgF${i}" data-f="${i}">${esc(f.value || '')}</textarea>`
+      : `<input type="${f.type || 'text'}" id="dlgF${i}" data-f="${i}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" autocomplete="off">`}<small class="oerr" role="alert"></small></div>`).join('');
     else if (opt.checks) body = `<div class="chks"><label class="all"><input type="checkbox" id="dlgVse"><span>${esc(opt.vse || 'Vse')}</span></label>${opt.checks.map((c, i) => `<label><input type="checkbox" data-c="${i}"><span>${esc(c)}</span></label>`).join('')}</div>`;
     else if (opt.check) body = `<label class="dchk"><input type="checkbox" id="dlgChk"> ${esc(opt.check)}</label>`;
     else if (opt.input) body = opt.multi ? `<textarea id="dlgIn">${esc(opt.value || '')}</textarea>` : `<input type="text" id="dlgIn" value="${esc(opt.value || '')}" autocomplete="off">`;
-    d.innerHTML = `<div class="box"><div class="q">${esc(q)}</div>${body}<div class="b">
-      <button class="btn" id="dlgNo">${esc(opt.cancel || 'Prekliči')}</button>
+    d.innerHTML = `<div class="box" role="dialog" aria-modal="true" tabindex="-1"><div class="q">${esc(q)}</div>${body}<div class="b">
+      <button class="btn" id="dlgNo"${opt.samoOk ? ' hidden' : ''}>${esc(opt.cancel || 'Prekliči')}</button>
       ${opt.choices ? '' : `<button class="btn ${opt.danger ? 'dan' : 'pri'}" id="dlgOk">${esc(opt.ok || 'V redu')}</button>`}</div></div>`;
     d.style.display = 'flex';
     /* polje, vidno le pri izbrani vrednosti drugega polja: showIf { key, v } */
@@ -66,16 +77,19 @@ function dialog(q, opt) {
     if (opt.check) { const b = $('#dlgOk'), c = $('#dlgChk'); b.disabled = true; c.onchange = () => { b.disabled = !c.checked; }; }
     if (opt.checks) { const b = $('#dlgOk'), v = $('#dlgVse'), C = [...d.querySelectorAll('[data-c]')], sync = () => { const n = C.filter(c => c.checked).length; b.disabled = !n; v.checked = n === C.length; v.indeterminate = n > 0 && n < C.length; };
       v.onchange = () => { C.forEach(c => c.checked = v.checked); sync(); }; C.forEach(c => c.onchange = sync); sync(); }
-    const done = v => { d.style.display = 'none'; d.innerHTML = ''; res(v); };
+    const prej = document.activeElement, done = v => { setTimeout(() => { if (prej && prej.isConnected && d.style.display === 'none') prej.focus({ preventScroll: true }); }, 0); d.style.display = 'none'; d.innerHTML = ''; res(v); };
     $('#dlgNo').onclick = () => done(null);
     if (opt.choices) d.querySelectorAll('[data-i]').forEach(b => b.onclick = () => done(Number(b.dataset.i)));
     else $('#dlgOk').onclick = () => {
       if (opt.onOk) return done(opt.onOk());   // klic v istem dotiku (iOS deljenje)
-      if (opt.fields) { const o = {}; opt.fields.forEach((f, i) => { o[f.key] = d.querySelector(`[data-f="${i}"]`).value.trim(); }); done(o); }
+      if (opt.fields) { const o = {}; opt.fields.forEach((f, i) => { o[f.key] = d.querySelector(`[data-f="${i}"]`).value.trim(); });
+        /* napaka ob polju; okno ostane odprto z vsemi vnosi */
+        let prvi = null; opt.fields.forEach((f, i) => { const el = d.querySelector(`[data-f="${i}"]`), nap = f.req && !o[f.key] ? 'Obvezno polje.' : f.preveri ? f.preveri(o[f.key], o) || '' : ''; const m = el.parentElement.querySelector('.oerr'); if (m) m.textContent = nap; if (nap && !prvi) prvi = el; });
+        if (prvi) return prvi.focus(); done(o); }
       else if (opt.checks) done([...d.querySelectorAll('[data-c]')].filter(c => c.checked).map(c => Number(c.dataset.c)));
       else done(opt.input ? $('#dlgIn').value : true);
     };
-    const inp = opt.checks ? null : d.querySelector('input,textarea'); if (inp && !opt.noFocus) setTimeout(() => inp.focus(), 60);
+    const inp = opt.checks ? null : d.querySelector('input,textarea'); const fo = inp && !opt.noFocus ? inp : d.querySelector('select,.box'); if (fo) setTimeout(() => { if (fo.isConnected) fo.focus({ preventScroll: fo !== inp }); }, 60);
   });
 }
 const ask = (q, value, multi) => dialog(q, { input:true, value, multi });
@@ -104,14 +118,15 @@ const DB = {
     return new Promise((res, rej) => {
       const r = indexedDB.open('qi-pregledi', 1);
       r.onupgradeneeded = () => { const db = r.result; ['proj', 'preg', 'img', 'meta'].forEach(s => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s); }); };
-      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onsuccess = () => { const db = this.db = r.result; db.onclose = () => { if (this.db === db) this.db = null; }; db.onversionchange = () => { db.close(); if (this.db === db) this.db = null; }; res(db); };
       r.onerror = () => rej(r.error || new Error('Shramba naprave ni dosegljiva.'));
     });
   },
   async tx(store, mode, fn) {
-    const db = await this.open();
+    let db = await this.open(), t;
+    try { t = db.transaction(store, mode); } catch (e) { this.db = null; db = await this.open(); t = db.transaction(store, mode); }   /* povezavo je brskalnik zaprl: odpri znova */
     return new Promise((res, rej) => {
-      const t = db.transaction(store, mode), s = t.objectStore(store);
+      const s = t.objectStore(store);
       let out; const r = fn(s);
       if (r) r.onsuccess = () => { out = r.result; };
       t.oncomplete = () => res(out);
@@ -119,31 +134,77 @@ const DB = {
     });
   },
   get(store, key) { return this.tx(store, 'readonly', s => s.get(key)); },
-  put(store, key, val) { return this.tx(store, 'readwrite', s => s.put(val, key)); },
+  /* _v = različica zapisa: po njej shranjevanje opazi, da ga je medtem spremenil drug zavihek */
+  put(store, key, val) { if (store === 'preg' || store === 'proj') val._v = uid(); return this.tx(store, 'readwrite', s => s.put(val, key)); },
   del(store, key) { return this.tx(store, 'readwrite', s => s.delete(key)); },
+  /* prebere in zapiše v isti transakciji; zlij(shranjeno) vrne zapis, ki naj se shrani */
+  spremeni(store, key, zlij) { return this.tx(store, 'readwrite', s => { const g = s.get(key); g.onsuccess = () => { try { const v = zlij(g.result); v._v = uid(); s.put(v, key); } catch (e) { console.error(e); s.transaction.abort(); } }; }); },
   all(store) { return this.tx(store, 'readonly', s => s.getAll()); }
 };
 
 /* slike: dataURL nizi, predpomnjeni v pomnilniku */
 const IMG = {};
-async function imgGet(id) { if (!id) return null; if (IMG[id]) return IMG[id]; const v = await DB.get('img', id); if (v) IMG[id] = v; return v || null; }
-async function imgPut(dataUrl, id) { id = id || 'i_' + uid(); IMG[id] = dataUrl; await DB.put('img', id, dataUrl); return id; }
-async function imgDel(id) { delete IMG[id]; await DB.del('img', id); }
+/* v pomnilniku je največ okoli 60 MB slik; najstarejše se izločijo (v shrambi ostanejo) */
+let imgVel = 0;
+function imgCak(id, v) {
+  if (IMG[id]) { imgVel -= IMG[id].length; delete IMG[id]; }
+  IMG[id] = v; imgVel += v.length;
+  if (imgVel > 60e6) { imgVel = Object.values(IMG).reduce((a, x) => a + x.length, 0); for (const k in IMG) { if (imgVel <= 40e6 || k === id) break; imgVel -= IMG[k].length; delete IMG[k]; } }
+}
+async function imgGet(id) { if (!id) return null; if (IMG[id]) return IMG[id]; const v = await DB.get('img', id); if (v) imgCak(id, v); return v || null; }
+async function imgPut(dataUrl, id) { id = id || 'i_' + uid(); await DB.put('img', id, dataUrl); imgCak(id, dataUrl); return id; }
+async function imgDel(id) { delete IMG[id]; SLIC.delete(id); await DB.del('img', id); }
 /* branje/pisanje brez predpomnjenja (za velike izvoze/uvoze, da pomnilnik ne raste) */
 async function imgRaw(id) { if (!id) return null; return IMG[id] || (await DB.get('img', id)) || null; }
 async function imgHas(id) { if (!id) return false; if (IMG[id]) return true; return (await DB.tx('img', 'readonly', s => s.getKey(id))) !== undefined; }
 async function imgPutRaw(dataUrl, id) { await DB.put('img', id, dataUrl); delete IMG[id]; return id; }
-function imgTrim() { for (const k in IMG) delete IMG[k]; }
+function imgTrim() { for (const k in IMG) delete IMG[k]; imgVel = 0; }
+/* izbriše slike, ki jih ne uporablja noben pregled ali projekt na napravi (brez = pregledi in projekt, ki se ne štejejo) */
+async function imgPocisti(ids, brez) {
+  ids = [...new Set(ids)].filter(Boolean); if (!ids.length) return;
+  const v = new Set(); brez = brez || {};
+  for (const r of await DB.all('preg')) if (r.id !== brez.preg && r.proj !== brez.proj) { r.opombe.forEach(n => napFoto(n).forEach(f => { v.add(f.a); v.add(f.o); })); Object.values(r.podpisi || {}).forEach(x => v.add(x)); }
+  const os = await DB.get('meta', 'osnutek'); if (os) { (os.sl || []).forEach(x => v.add(x)); napFoto(os.nap).concat((os.kom || {}).foto || []).forEach(f => { v.add(f.a); v.add(f.o); }); }   /* neshranjeno opravilo */
+  for (const p of await DB.all('proj')) if (p.id !== brez.proj) { p.etaze.forEach(e => { v.add(e.img); if (e.pdf) v.add(e.pdf.k); }); p.cone.forEach(c => v.add(c.crop)); }
+  for (const id of ids) if (!v.has(id)) await imgDel(id);
+}
 
 /* ================================================================ nastavitve naprave */
-const CFG = Object.assign({ user: '', theme: 'auto' }, JSON.parse(localStorage.getItem('qi_cfg') || '{}'));
+const CFG = Object.assign({ user: '', theme: 'auto' }, (() => { try { return JSON.parse(localStorage.getItem('qi_cfg') || '{}'); } catch (e) { return {}; } })());
 function saveCfg() { localStorage.setItem('qi_cfg', JSON.stringify(CFG)); }
 
 /* ================================================================ stanje */
 const S = { projects: [], proj: null, preg: null, nap: null, tab: 'pregledi', tip: null, zoom: 1 };
 
 async function loadProjects() { S.projects = (await DB.all('proj')).sort((a, b) => a.ime.localeCompare(b.ime, 'sl')); }
-async function saveProj(p) { p = p || S.proj; if (zaklenjen(p)) return; p.updated = nowStr(); p.dirty = true; stampProj(p); await DB.put('proj', p.id, p); }
+async function saveProj(p) {
+  p = p || S.proj; if (zaklenjen(p)) return; p.updated = nowStr(); p.dirty = true; stampProj(p);
+  const B = S.projBase && S.projBase.id === p.id ? S.projBase : null;
+  try { await DB.spremeni('proj', p.id, d => { if (d && B && d._v !== p._v) { zlij3(B, p, d); snapProj(p); } return p; }); }
+  catch (e) { napakaShrambe(e); throw e; }
+  S.projBase = clone(p);
+}
+/* trosmerno zlivanje projekta iz dveh zavihkov: o = ob odprtju, m = moje (se spremeni), t = shranjeno iz drugega zavihka */
+function zlij3(o, m, t) {
+  const J = x => JSON.stringify(x), seznam = L => Array.isArray(L) && L.length && L.every(x => x && x.id), po = L => new Map((L || []).map(x => [x.id, x]));
+  for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) {
+    if (k === '_v' || J(m[k]) === J(t[k]) || J(o[k]) === J(t[k])) continue;          /* drugi zavihek tega ni spremenil */
+    if (J(m[k]) === J(o[k])) { m[k] = clone(t[k] === undefined ? null : t[k]); if (t[k] === undefined) delete m[k]; continue; }
+    if (seznam(m[k]) && seznam(t[k])) {
+      const O = po(o[k]), M = po(m[k]), T = po(t[k]), out = [];
+      for (const [id, x] of T) { const a = M.get(id), b = O.get(id); if (!a) { if (!b || J(b) !== J(x)) out.push(clone(x)); } else out.push(b && J(a) === J(b) ? clone(x) : a); }
+      for (const [id, a] of M) if (!T.has(id) && (!O.has(id) || J(O.get(id)) !== J(a))) out.push(a);
+      m[k] = out;
+    } else if (k === 'ts') { for (const q in t.ts) if (t.ts[q] > (m.ts[q] || 0)) m.ts[q] = t.ts[q]; }
+    else if (m[k] && t[k] && typeof m[k] === 'object' && typeof t[k] === 'object' && !Array.isArray(m[k]) && !Array.isArray(t[k])) zlij3(o[k] || {}, m[k], t[k]);
+  }
+}
+/* podatkov ni bilo mogoče zapisati: okno ostane, dokler ga uporabnik ne potrdi */
+function napakaShrambe(e) {
+  console.error(e); if (S.napOkno) return; S.napOkno = true;
+  const polno = /quota|space|prostor/i.test((e && e.name || '') + ' ' + errMsg(e));
+  dialog(`Ni shranjeno.\n\n${polno ? 'Na napravi je zmanjkalo prostora. Sprosti prostor in poskusi znova.' : 'Shramba naprave ni sprejela podatkov (' + errMsg(e) + '). Poskusi znova.'}\n\nTega zaslona ne zapiraj, dokler shranjevanje ne uspe.`, { ok: 'Razumem', samoOk: true }).then(() => { S.napOkno = false; });
+}
 /* samodejni zapis »Prestavljeno s točke …« (do 6.9) se ne prikazuje in ne izvaža več */
 function brezPrest(r) { let ch = false; for (const n of r.opombe || []) if ((n.komentarji || []).some(k => /^pt_/.test(k.id))) { n.komentarji = n.komentarji.filter(k => !/^pt_/.test(k.id)); ch = true; } return ch; }
 async function pregledi(projId) { const L = (await DB.all('preg')).filter(r => r.proj === projId); L.forEach(brezPrest); return L; }
@@ -156,10 +217,24 @@ function savePreg(now) {
   if (r.stanje !== 'Zaključeno') r.stanje = 'Odprto';
   stampPreg(r);
   clearTimeout(pregT);
-  const doit = () => DB.put('preg', r.id, r).catch(e => toast('Ni shranjeno na napravo: ' + errMsg(e), 6000));
+  /* vrne true, ko je zapisano; ob napaki pokaže okno in vrne false */
+  const doit = async () => {
+    pregT = pregDo = null; let n = 0;
+    try { await DB.spremeni('preg', r.id, d => { if (d && d._v !== r._v) { const m = mergePreg(r, d); n = m.n; Object.assign(r, m.r); snapPreg(r); } return r; }); }
+    catch (e) { napakaShrambe(e); return false; }
+    if (n && S.preg === r) { toast('Prevzete so spremembe iz drugega zavihka.', 3000); if ($('#skom') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) renderPregKeep(); }
+    return true;
+  };
   if (now) return doit();
-  pregT = setTimeout(doit, 250);
+  pregDo = doit; pregT = setTimeout(doit, 250);
 }
+let pregDo = null;
+/* aplikacija gre v ozadje ali se zapira: čakajoči zapis takoj */
+const pregZdaj = () => { if (pregDo) { clearTimeout(pregT); pregDo(); } };
+addEventListener('pagehide', pregZdaj);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pregZdaj(); });
+/* ali je v odprtem seznamu kaj, kar še ni v shrambi */
+const pregSprem = () => !!pregDo || !!S.preg && (S.pregSnapId !== S.preg.id || JSON.stringify(pregKeys(S.preg)) !== JSON.stringify(S.pregSnap));
 
 /* ================================================================ zagon */
 async function boot() {
@@ -170,18 +245,20 @@ async function boot() {
     if (!osebaOk()) await osebaVnos(true);
     const last = localStorage.getItem('qi_last');
     const p = last && S.projects.find(x => x.id === last);
-    if (p) openProject(p.id); else renderHome();
+    if (p) await openProject(p.id); else await renderHome();
+    await osnPonudi();
   } catch (e) {
     render(head('', 'QI pregledi') + `<div class="empty">${esc(errMsg(e))}</div>`);
   }
 }
 
-function renderHome() {
+async function renderHome() {
   localStorage.removeItem('qi_last');
-  S.proj = null;
+  S.proj = null; S.preg = null;
+  await loadProjects(); if (S.proj) return;   /* medtem je bil projekt že odprt */
   render(head(`<span style="min-width:44px"></span>`, 'Projekti', `<button class="r gear" onclick="renderSettings()" aria-label="Nastavitve">${GEAR}</button>`) + `
   <main>
-    <div class="sec" style="margin-top:6px">${S.projects.length ? S.projects.map(p => lp(nrow({ ico: 'proj', title: esc(p.ime), sub: `${p.etaze.length} tlorisov · ${p.cone.length} con · ${p.predloge.length} predlog`, on: `openProject('${esc(p.id)}')` }), `lpProjekt('${esc(p.id)}')`)).join('')
+    <div class="sec" style="margin-top:6px">${S.projects.length ? S.projects.map(p => lp(nrow({ ico: 'proj', title: esc(p.ime), sub: `${sklon(p.etaze.length, 'tloris', 'tlorisa', 'tlorisi', 'tlorisov')} · ${sklon(p.cone.length, 'cona', 'coni', 'cone', 'con')} · ${sklon(p.predloge.length, 'predloga', 'predlogi', 'predloge', 'predlog')}`, on: `openProject(${jsq(p.id)})` }), `lpProjekt(${jsq(p.id)})`)).join('')
       : '<div class="empty">Ni še projektov.</div>'}</div>
     <div class="sec">
       <label class="nrow fileb">${ICO.zip}<div class="nb"><b>Uvozi projekt</b></div><input type="file" multiple accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this)"></label>
@@ -194,7 +271,7 @@ function renderHome() {
 async function newProject() {
   const D = window.QI_DEFAULTS;
   const f = await form('Nov projekt', [
-    { key:'ime', label:'Kratko ime projekta (npr. Objekt A)', value:'' },
+    { key:'ime', label:'Kratko ime projekta (npr. Objekt A)', value:'', req:true },
     { key:'PROJEKT', label:'Polni naziv projekta (za zapisnik)', value:'', multi:true },
     { key:'INVESTITOR', label:'Investitor', value:D.nast.INVESTITOR || '' },
     { key:'IZVAJALEC', label:'Izvajalec', value:'' },
@@ -210,19 +287,21 @@ async function newProject() {
   openProject(p.id, 'tlorisi');
 }
 
+function filterPocisti() { Object.assign(S, { tlFaza: '', tlNear: null, tlSel: null, tlIzb: null, tlPred: '', tlSt: '', tlDat: null, tlAvt: '', tlAdd: false, stEtaza: null, pq: '', oq: '', cq: '', sq: '', sezShown: null, oprShown: null, zoom: 1 }); }
 async function openProject(id, tab) {
+  if (localStorage.getItem('qi_last') !== id || !S.proj || S.proj.id !== id) filterPocisti();   /* filter in iskanje veljata le za en projekt */
   S.proj = await DB.get('proj', id);
   if (!S.proj) return renderHome();
   localStorage.setItem('qi_last', id);
   await poveziProjekt(S.proj);   /* stari seznami: enkratna povezava točk s predlogo */
-  snapProj(S.proj);
+  snapProj(S.proj); S.projBase = clone(S.proj);
   S.tab = tab || 'pregledi';
   if (!S.tip || !S.proj.tipi.some(t => t.tip === S.tip)) S.tip = (S.proj.tipi[0] || {}).tip;
-  renderProj();
+  await renderProj();
 }
 
 /* ================================================================ nastavitve */
-/* ---------------- videz: samodejno (po telefonu) / svetlo / temno */
+/* ---------------- videz: samodejno (po napravi) / svetlo / temno */
 const darkMq = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const d = CFG.theme === 'dark' || (CFG.theme !== 'light' && darkMq.matches);
@@ -280,7 +359,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.addEventListener('controllerchange', async () => {
     if (!hadCtrl || reloaded) return;          /* prva namestitev: brez osvežitve */
     reloaded = true;
-    try { if (S.preg) await savePreg(true); } catch (e) {}
+    while (zaseden()) await sleep(1500);       /* osveži šele, ko ni odprtega vnosa */
+    try { if (S.preg && pregSprem()) await savePreg(true); } catch (e) {}
     sessionStorage.setItem('qi_upd', '1');
     location.reload();
   });

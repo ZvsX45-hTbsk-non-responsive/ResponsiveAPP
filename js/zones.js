@@ -25,7 +25,7 @@ const planName = n => String(n || '').replace(/\.[^.]+$/, '').replace(/^\d+[\s_-
 /* tloris iz PDF ali slike; vrne število dodanih etaž */
 async function importPlan(buf, fileName, mime, quiet, replaceId) {
   const base = planName(fileName);
-  let added = 0;
+  let added = 0, pdfKey = null;
   try {
     if (/pdf$/i.test(mime || '') || /\.pdf$/i.test(fileName)) {
       const lib = await run(() => pdfjs(), 'Pripravljam PDF …');
@@ -39,7 +39,6 @@ async function importPlan(buf, fileName, mime, quiet, replaceId) {
         }
       } catch (e) {}
       /* izvirni PDF shranimo za ostro izrisovanje pri povečavi */
-      let pdfKey = null;
       try { let b = ''; const u8 = new Uint8Array(buf); for (let i = 0; i < u8.length; i += 0x8000) b += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
         pdfKey = await imgPut('data:application/pdf;base64,' + btoa(b), 'pdf_' + uid()); } catch (e) { console.warn(e); }
       let pages = [1];
@@ -83,7 +82,8 @@ async function importPlan(buf, fileName, mime, quiet, replaceId) {
       if (ime === null) return 0;
       await addEtaza(ime || base, url); added++;
     }
-  } catch (e) { console.error(e); toast('Tlorisa ni bilo mogoče uvoziti: ' + errMsg(e), 6000); }
+  } catch (e) { console.error(e); toast('Tlorisa ni bilo mogoče uvoziti: ' + (!buf.byteLength ? 'datoteka je prazna.' : /password/i.test(e.name + errMsg(e)) ? 'PDF je zaščiten z geslom.' : /InvalidPDF|MissingPDF|FormatError/i.test(e.name) || /Invalid PDF/i.test(errMsg(e)) ? 'datoteka ni veljaven PDF ali je poškodovana.' : errMsg(e)), 6000); }
+  finally { if (pdfKey) await imgPocisti([pdfKey]).catch(e => console.warn(e)); }   /* preklican uvoz: PDF ni v rabi */
   return added;
 }
 
@@ -93,14 +93,14 @@ async function importPlan(buf, fileName, mime, quiet, replaceId) {
 async function replacePlan(id, dataUrl, pdf) {
   const P = S.proj, e = P.etaze.find(x => x.id === id); if (!e) return;
   const img = await loadImage(dataUrl);
-  const r0 = e.w / e.h, r1 = img.naturalWidth / img.naturalHeight;
+  const stari = e.pdf && e.pdf.k, r0 = e.w / e.h, r1 = img.naturalWidth / img.naturalHeight;
   await imgPut(dataUrl, e.img || 'plan_' + id);
   if (!e.img) e.img = 'plan_' + id;
   Object.assign(e, { w: img.naturalWidth, h: img.naturalHeight, posodobljen: nowStr(), ver: Date.now() });
   if (pdf) e.pdf = pdf; else delete e.pdf;
   const cone = P.cone.filter(c => c.etaza === id);
   await run(async () => { for (const c of cone) { loading(true, 'Izrezujem ' + c.ime + ' …'); c.crop = await makeCrop(c); } }, 'Izrezujem cone …');
-  await saveProj();
+  await saveProj(); if (stari) { await imgPocisti([stari]); PDFDOC.delete(stari); }
   toast(Math.abs(r0 - r1) / r0 > 0.03 ? 'Tloris posodobljen. Razmerje strani je drugačno – preveri cone.' : 'Tloris posodobljen.', 5000);
 }
 async function onPlanReplace(input, id) {
@@ -126,7 +126,7 @@ async function openEtaza(id) {
   const e = S.proj.etaze.find(x => x.id === id);
   const src = await imgGet(e.img);
   if (!src) return toast('Slika tlorisa manjka na tej napravi.');
-  Object.assign(Z, { e, mode: 'pan', cur: null, pts: [], src, sel: null });
+  Object.assign(Z, { e, mode: 'pan', cur: null, pts: [], src, sel: null, redraw: null, moveId: null, off: [0, 0], mv: null });
   /* stanje con kot na tlorisu: siva brez seznama, rumena odprt, zelena zaključen */
   Z.st = {}; { const by = {}; (await pregledi(S.proj.id)).forEach(r => (by[r.cona] = by[r.cona] || []).push(r));
     Object.keys(by).forEach(k => { Z.st[k] = by[k].every(r => r.stanje === 'Zaključeno') ? 'z' : 'y'; }); }
@@ -135,36 +135,41 @@ async function openEtaza(id) {
 }
 
 function renderEtaza() {
-  const e = Z.e;
+  const e = Z.e, z0 = $('#zsvg') && $('#zone'), lega = z0 && z0.dataset.e === e.id ? [z0.scrollLeft, z0.scrollTop, window.scrollY] : null;
   const modeBtn = (m, t) => `<button class="btn mini ${Z.mode === m ? 'on' : ''}" onclick="zMode('${m}')">${t}</button>`;
   render(head(`<button onclick="renderProj('tlorisi')">Nazaj</button>`, e.ime, `<button class="r" onclick="etazaMenu()">Uredi</button>`) + `
   <main>
     <div class="tool-row">
       ${modeBtn('pan', 'Premikaj')}${modeBtn('rect', 'Pravokotnik')}${modeBtn('poly', 'Večkotnik')}
       <span style="flex:1"></span>
-      <button class="btn mini" onclick="zZoom(-1)">−</button><button class="btn mini" onclick="zZoom(1)">+</button>
+      <button class="btn mini" aria-label="Pomanjšaj" onclick="zZoom(-1)">−</button><button class="btn mini" aria-label="Povečaj" onclick="zZoom(1)">+</button>
     </div>
     <div class="hint" id="zHint" style="padding:0 16px 6px">${zHint()}</div>
-    <div class="pad"><div class="zone ${Z.mode === 'pan' ? '' : 'draw'}" id="zone" style="max-height:66vh"><div class="in" style="width:${S.zoom * 100}%">
+    <div class="pad"><div class="zone ${Z.mode === 'pan' ? '' : 'draw'}" id="zone" data-e="${esc(e.id)}" style="max-height:66vh"><div class="in" style="width:${S.zoom * 100}%">
       <img class="plan-t" data-et="${esc(e.id)}" src="${Z.src}" draggable="false">
       <svg id="zsvg" viewBox="0 0 ${e.w} ${e.h}" preserveAspectRatio="none"></svg>
     </div></div></div>
     <div class="sec">
-      ${nrow({ ico: 'edit', title: 'Preimenuj tloris', sub: esc(e.ime), on: `renameEtaza('${esc(e.id)}')` })}
-      <label class="nrow fileb">${ICO.plan}<div class="nb"><b>Posodobi tloris</b><small>PDF ali slika · cone ostanejo${e.posodobljen ? ' · posodobljen ' + esc(fmtDate(e.posodobljen)) : ''}</small></div><input type="file" accept="application/pdf,image/*" onchange="onPlanReplace(this,'${esc(e.id)}')"></label>
+      ${nrow({ ico: 'edit', title: 'Preimenuj tloris', sub: esc(e.ime), on: `renameEtaza(${jsq(e.id)})` })}
+      <label class="nrow fileb">${ICO.plan}<div class="nb"><b>Posodobi tloris</b><small>PDF ali slika · cone ostanejo${e.posodobljen ? ' · posodobljen ' + esc(fmtDate(e.posodobljen)) : ''}</small></div><input type="file" accept="application/pdf,image/*" onchange="onPlanReplace(this,${jsq(e.id)})"></label>
       ${nrow({ ico: 'folder', title: 'Kopiraj cone na druge tlorise', on: 'renderCopyZones()' })}
     </div>
     <div class="sec">${S.proj.cone.filter(c => c.etaza === e.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true })).map(c => `
-      ${lp(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip)].filter(Boolean).join(' · ')), on: `zoneMenu('${esc(c.id)}')` }), `lpCona('${esc(c.id)}')`)}`).join('') || '<div class="empty">Še ni con.</div>'}</div>
+      ${lp(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip)].filter(Boolean).join(' · ')), on: `zoneMenu(${jsq(c.id)})` }), `lpCona(${jsq(c.id)})`)}`).join('') || '<div class="empty">Še ni con.</div>'}</div>
   </main>
   ${Z.mode === 'move' ? `<div class="bar"><button class="btn" onclick="zMoveDone(false)">Prekliči</button><button class="btn pri" onclick="zMoveDone(true)">✓ Končaj premik</button></div>` : ''}
   ${Z.mode === 'poly' ? `<div class="bar"><button class="btn" onclick="Z.pts.pop();zDraw()">↶ Točka</button><button class="btn pri" onclick="zPolyDone()">✓ Zaključi lik</button></div>` : ''}`);
   zDraw();
   zBind();
+  if (lega) { const z = $('#zone'); z.scrollLeft = lega[0]; z.scrollTop = lega[1]; window.scrollTo(0, lega[2]); }   /* pogled ostane, kjer je bil */
 }
 function zHint() {
+  const c = Z.redraw && Z.mode !== 'pan' && S.proj.cone.find(x => x.id === Z.redraw);
+  return tp((c ? `<b>Rišeš znova cono ${esc(c.ime)}.</b> ` : '') + zHint0());
+}
+function zHint0() {
   return Z.mode === 'pan' ? 'Tapni cono za urejanje ali izberi Pravokotnik / Večkotnik.'
-    : Z.mode === 'move' ? 'Povleci s prstom kjerkoli po tlorisu, da premakneš cono ' + ((S.proj.cone.find(c => c.id === Z.moveId) || {}).ime || '') + '.'
+    : Z.mode === 'move' ? 'Povleci s prstom kjerkoli po tlorisu, da premakneš cono ' + esc((S.proj.cone.find(c => c.id === Z.moveId) || {}).ime || '') + '.'
     : Z.mode === 'rect' ? 'Povleci od kota do kota.'
     : 'Tapaj oglišča, nato »Zaključi lik«.';
 }
@@ -210,7 +215,7 @@ function zBind() {
     const p = zPt(ev); Z.cur = { p0: p, p1: p };
   };
   svg.onpointermove = ev => {
-    if (Z.mode === 'move' && Z.mv) { const p = zPt(ev); Z.off = [Z.mv.o[0] + p[0] - Z.mv.p[0], Z.mv.o[1] + p[1] - Z.mv.p[1]]; zDraw(); return; }
+    if (Z.mode === 'move' && Z.mv) { const p = zPt(ev); Z.off = zVmejah([Z.mv.o[0] + p[0] - Z.mv.p[0], Z.mv.o[1] + p[1] - Z.mv.p[1]]); zDraw(); return; }
     if (Z.mode === 'rect' && Z.cur) { Z.cur.p1 = zPt(ev); zDraw(); }
   };
   svg.onpointerup = svg.onpointercancel = () => {
@@ -223,7 +228,7 @@ function zBind() {
   };
 }
 function zPolyDone() {
-  if (Z.pts.length < 3) return toast('Tapni vsaj 3 oglišča.');
+  if (Z.pts.length < 3) return toast('Označi vsaj 3 oglišča.');
   newZone(Z.pts.slice());
 }
 
@@ -240,13 +245,11 @@ function suggestName() {
 
 async function zoneForm(c) {
   const f = await form(c.id ? 'Uredi cono' : 'Nova cona', [
-    { key: 'ime', label: 'Oznaka cone (npr. A-0101)', value: c.ime || '' },
+    { key: 'ime', label: 'Oznaka cone (npr. A-0101)', value: c.ime || '', req: true, preveri: v => S.proj.cone.some(x => x.ime === v && x.id !== c.id) ? `Cona »${v}« že obstaja.` : '' },
     { key: 'tip', label: 'Predloga', value: c.tip || S.tip || (S.proj.predloge[0] || S.proj.tipi[0]).tip, choices: predlogaChoices(c.tip) },
     { key: 'naziv', label: 'Opis (neobvezno, npr. Stanovanje 3-sobno)', value: c.naziv || '' }
   ], 'Shrani');
   if (!f) return null;
-  if (!f.ime) { toast('Vpiši oznako cone.'); return null; }
-  if (S.proj.cone.some(x => x.ime === f.ime && x.id !== c.id)) { toast('Cona »' + f.ime + '« že obstaja.'); return null; }
   return f;
 }
 
@@ -257,7 +260,7 @@ async function newZone(pts) {
     Z.pts = []; Z.mode = 'pan'; return renderEtaza();
   }
   const f = await zoneForm({ ime: suggestName() });
-  if (!f) { Z.pts = []; zDraw(); return; }
+  if (!f) { if (Z.mode !== 'poly') Z.pts = []; zDraw(); return; }   /* narisana oglišča večkotnika ostanejo */
   const c = { id: 'c_' + uid(), ime: f.ime, tip: f.tip, naziv: f.naziv, etaza: Z.e.id, pts };
   await run(async () => { c.crop = await makeCrop(c); }, 'Izrezujem cono …');
   S.proj.cone.push(c);
@@ -269,14 +272,16 @@ async function newZone(pts) {
 
 async function zoneMenu(id) {
   const c = S.proj.cone.find(x => x.id === id);
-  const a = await choose(`Cona ${c.ime}`, ['Uredi oznako / tip', 'Premakni / popravi obliko', 'Prikaži izrez', 'Izbriši cono', 'Opravila cone']);
+  const a = await choose(`Cona ${c.ime}`, ['Uredi oznako ali predlogo', 'Premakni ali popravi obliko', 'Prikaži izrez', 'Izbriši cono', 'Opravila cone']);
   if (a === 4) return renderOpravila(c.ime, 'cone');
   if (a === 1) return zoneEditShape(id);
   if (a === 0) {
     const f = await zoneForm(c); if (!f) return;
+    if (f.tip !== c.tip) { const k = (await pregledi(S.proj.id)).filter(r => r.cona === c.ime).length;
+      if (k && !await sure(`Cona ${c.ime} že ima sezname (${k}) po predlogi »${tipNaziv(c.tip)}«.\n\nTi ostanejo po stari predlogi. Novi bodo po »${tipNaziv(f.tip)}«.`, 'Zamenjaj predlogo')) return; }
     const old = c.ime;
     Object.assign(c, f);
-    if (old !== c.ime) { for (const r of await pregledi(S.proj.id)) if (r.cona === old) { r.cona = c.ime; await DB.put('preg', r.id, r); } }
+    if (old !== c.ime) await preimenujCone(S.proj, { [old]: c.ime });
     await saveProj(); renderEtaza();
   } else if (a === 2) {
     const src = await imgGet(c.crop);
@@ -300,9 +305,9 @@ function okvirCone(pts) {
   return [Math.max(0, Math.min(...xs) - pad), Math.max(0, Math.min(...ys) - pad), Math.min(1, Math.max(...xs) + pad), Math.min(1, Math.max(...ys) + pad)];
 }
 /* nova oblika cone: opravila ostanejo na istem mestu tlorisa */
-async function ohraniLego(P, ime, stare, nove) {
+async function ohraniLego(P, ime, stare, nove, premik) {   /* premik: opravila gredo s cono (okvir ob robu tlorisa ima drugačno velikost) */
   if (!stare || stare.length < 3 || !nove || nove.length < 3) return 0;
-  const a = okvirCone(stare), b = okvirCone(nove); if (a.every((v, i) => Math.abs(v - b[i]) < 1e-9)) return 0;
+  const a = okvirCone(stare).map((v, i) => v + (premik ? premik[i % 2] : 0)), b = okvirCone(nove); if (a.every((v, i) => Math.abs(v - b[i]) < 1e-9)) return 0;
   const f = (v, i) => +Math.max(0, Math.min(1, (a[i] + v * (a[i + 2] - a[i]) - b[i]) / (b[i + 2] - b[i]))).toFixed(4), now = Date.now(); let n = 0;
   for (const r of await pregledi(P.id)) {
     if (r.cona !== ime) continue; let ch = false;
@@ -348,11 +353,16 @@ async function zoneEditShape(id) {
   if (a === 0) { Z.mode = 'move'; Z.moveId = id; Z.off = [0, 0]; renderEtaza(); return; }
   Z.redraw = id; zMode(a === 1 ? 'rect' : 'poly');
 }
+/* premik se ustavi ob robu tlorisa; oblika cone ostane enaka */
+function zVmejah(o) {
+  const c = S.proj.cone.find(x => x.id === Z.moveId); if (!c) return o;
+  return o.map((v, i) => { const q = c.pts.map(p => p[i]); return Math.max(-Math.min(...q), Math.min(1 - Math.max(...q), v)); });
+}
 async function zMoveDone(ok) {
   const c = S.proj.cone.find(x => x.id === Z.moveId);
   if (ok && c && (Z.off[0] || Z.off[1])) {
-    c.pts = c.pts.map(p => [Math.max(0, Math.min(1, +(p[0] + Z.off[0]).toFixed(5))), Math.max(0, Math.min(1, +(p[1] + Z.off[1]).toFixed(5)))]);
-    await run(async () => { c.crop = await makeCrop(c); }, 'Izrezujem cono …');
+    const st = c.pts, off = Z.off; c.pts = c.pts.map(p => p.map((v, i) => Math.max(0, Math.min(1, +(v + off[i]).toFixed(5)))));
+    await run(async () => { c.crop = await makeCrop(c); await ohraniLego(S.proj, c.ime, st, c.pts, off); }, 'Izrezujem cono …');
     await saveProj(); toast('Cona ' + c.ime + ' premaknjena.');
   }
   Z.moveId = null; Z.off = [0, 0]; Z.mode = 'pan'; renderEtaza();

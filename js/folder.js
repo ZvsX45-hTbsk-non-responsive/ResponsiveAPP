@@ -103,14 +103,14 @@ async function applyImport(P, plan) {
     }
     for (const t of plan.tpls) {
       const x = P.predloge.find(y => nrm(y.naziv) === nrm(t.naziv));
-      if (!x) { urediDrugo(t.postavke); P.predloge.push({ id: 't_' + uid(), tip: t.tip, naziv: t.naziv, verzija: 1, uvod: t.uvod || window.QI_DEFAULTS.predloge[0].uvod, postavke: t.postavke }); res.tplNew++; res.skom = (res.skom || 0) + dodajSkom(P, t, t.skom); }
+      if (!x) { urediDrugo(t.postavke); tipUvoza(P, t); P.predloge.push({ id: 't_' + uid(), tip: t.tip, naziv: t.naziv, verzija: 1, uvod: t.uvod || window.QI_DEFAULTS.predloge[0].uvod, postavke: t.postavke }); res.tplNew++; res.skom = (res.skom || 0) + dodajSkom(P, t, t.skom); }
       else {
         res.skom = (res.skom || 0) + dodajSkom(P, x, t.skom);
-        const nove = poveziUvoz(x.postavke, t.postavke); if (postSig(x.postavke) === postSig(nove) && x.tip === t.tip) continue;
+        const nove = poveziUvoz(x.postavke, t.postavke); if (postSig(x.postavke) === postSig(nove) && (t.tipNeznan || x.tip === t.tip)) continue;
         const izg = await izgubljeniSklopi(P, x, nove);
         if (izg.length) { res.err.push(`predloga »${x.naziv}« ni posodobljena – manjkajo sklopi z opravili: ${izg.map(q => q.sklop).join(', ')}`); continue; }
         const stare = x.postavke;
-        Object.assign(x, { tip: t.tip, postavke: nove, uvod: t.uvod || x.uvod, verzija: x.verzija + 1 }); skomNaDrugo(P, x, stare); res.tplUpd++;
+        Object.assign(x, { tip: t.tipNeznan ? x.tip : t.tip, postavke: nove, uvod: t.uvod || x.uvod, verzija: x.verzija + 1 }); skomNaDrugo(P, x, stare); res.tplUpd++;
       }
     }
     if (plan.zoneRows) {
@@ -154,17 +154,17 @@ async function runImport(P, items, isNew) {
   const L = planText(plan);
   if (!L.length) {
     return dialog((isNew ? 'V izbranih datotekah ni ničesar za uvoz.' : 'Ni novosti – projekt je že posodobljen.') +
-      (plan.notes.length ? '\n\nNa napravi je že ' + plan.notes.length + ' tlorisov z istimi imeni.' : '') + (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : ''), { ok: 'V redu' });
+      (plan.notes.length ? '\n\nNa napravi je že ' + plan.notes.length + ' tlorisov z istimi imeni.' : '') + (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : ''), { ok: 'V redu', samoOk: true });
   }
   if (!await sure((isNew ? `Nov projekt »${P.ime}«:` : `Posodobitev projekta »${P.ime}«:`) + '\n• ' + L.join('\n• ') +
-    (plan.tplOpoz.length ? '\n\n' + plan.tplOpoz.join('\n\n') : '') + (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : '') + (plan.pregN ? '\n\nPri pregledih za vsako točko in opombo obvelja zadnja sprememba.' : '\n\nTvoji pregledi ostanejo.'), isNew ? 'Uvozi' : 'Posodobi')) return;
+    (plan.tplOpoz.length ? '\n\n' + plan.tplOpoz.join('\n\n') : '') + (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : '') + (plan.pregN ? '\n\nPri seznamih za vsako točko in opravilo obvelja zadnja sprememba.' : '\n\nTvoji pregledi ostanejo.'), isNew ? 'Uvozi' : 'Posodobi')) return;
   const res = await run(() => applyImport(P, plan), 'Uvažam …');
   if (res.skom) await skomApplyProject(P);
   if (isNew && !P.predloge.length) { P.predloge = clone(window.QI_DEFAULTS.predloge); await DB.put('proj', P.id, P); }
   await loadProjects();
   await dialog(`Projekt »${P.ime}« je shranjen na tej napravi.\n\n• etaž: ${P.etaze.length}${res.floors ? ' (+' + res.floors + ')' : ''}\n• con: ${P.cone.length}${res.zones ? ' (+' + res.zones + ')' : ''}\n• predlog: ${P.predloge.length}${res.tplNew + res.tplUpd ? ' (' + res.tplNew + ' novih, ' + res.tplUpd + ' posodobljenih)' : ''}` +
     (res.nNew + res.nUpd ? `\n• pregledov z drugih naprav: ${res.nNew} novih, ${res.nUpd} posodobljenih` : '') +
-    (res.err.length ? '\n\nOpozorila:\n• ' + res.err.slice(0, 8).join('\n• ') : '') + '\n\nDeluje tudi brez interneta.', { ok: 'V redu' });
+    brezConeTxt(res.brezCone) + (res.err.length ? '\n\nOpozorila:\n• ' + res.err.slice(0, 8).join('\n• ') : '') + '\n\nDeluje tudi brez interneta.', { ok: 'V redu', samoOk: true });
   await openProject(P.id, P.cone.length ? 'pregledi' : 'tlorisi');
   if (res.tplUpd) for (const t of S.proj.predloge.slice()) if (await ponudiUskladitev(S.proj, t)) renderProj();
 }
@@ -224,12 +224,18 @@ function zoneOps(P, rows) {
   if (dup.length) return { ops, err: err.concat('podvojene oznake: ' + dup.join(', ')), fatal: true };
   return { ops, err };
 }
+/* sezname prestavi na nova imena con; vsak seznam enkrat, zato se dajo oznake tudi zamenjati (A↔B) ali zamakniti */
+async function preimenujCone(P, imena) {
+  if (!Object.keys(imena).length) return;
+  for (const r of await pregledi(P.id)) if (Object.prototype.hasOwnProperty.call(imena, r.cona)) { r.cona = imena[r.cona]; await DB.put('preg', r.id, r); }
+  for (const k of ['tlSel', 'tlIzb']) if (S[k] && imena[S[k]]) S[k] = imena[S[k]];
+}
 async function applyZoneOps(P, ops) {
-  const prs = await pregledi(P.id);
+  const imena = {}; ops.forEach(o => { if (o.k === 'upd' && o.z.ime !== o.ime) imena[o.z.ime] = o.ime; });
+  await preimenujCone(P, imena);
   let n = 0;
   for (const o of ops) {
     if (o.k === 'upd') {
-      if (o.z.ime !== o.ime) for (const r of prs) if (r.cona === o.z.ime) { r.cona = o.ime; await DB.put('preg', r.id, r); }
       Object.assign(o.z, { ime: o.ime, tip: o.tip, naziv: o.naziv });
       if (o.pts) { const st = o.z.pts; o.z.pts = o.pts; o.z.crop = await makeCrop(o.z); await ohraniLego(P, o.z.ime, st, o.pts); }
     } else {

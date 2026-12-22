@@ -68,7 +68,7 @@ async function dxPregled(D, r, first, zb) {
 
   D.h('Podpisniki – ' + vrsta.toLowerCase());
   const pod = [{ head: 1, cells: [D.cell('Podpisnik', { b: 1 }), D.cell('Ime in priimek', { b: 1 }), D.cell('Podpis', { b: 1 })] }];
-  for (const p of P.podpisniki) {
+  for (const p of podpisnikiOf(r)) {
     const id = (r.podpisi || {})[p], src = id && await imgGet(id);
     pod.push({ cells: [D.cell(p), D.cell(r.prisotni[p] || ''), src ? D.p(await D.img(src, 4.2, 1.6), { after: 0 }) : D.p('', { after: 0 }) + D.p('', { after: 0 })] });
   }
@@ -102,6 +102,7 @@ async function dxPregled(D, r, first, zb) {
     if (n.opis) D.text(n.opis, { sz: 10 });
     if (n.kom) D.text('Komentar ob preverjanju: ' + n.kom, { sz: 9.5 });
     const ph = []; for (const f of n.foto) { const src = await imgGet(f.a); if (src) ph.push(src); }
+    if (ph.length < n.foto.length) D.text(`Fotografij, ki jih ni na tej napravi: ${n.foto.length - ph.length}`, { sz: 9, color: 'A8322D' });
     for (let k = 0; k < ph.length; k += 2) {
       const cells = [];
       for (let i = 0; i < 2; i++) cells.push(ph[k + i] ? D.p(await D.img(ph[k + i], 7.8, 6.2), { after: 0 }) + D.p(D.run(`${n.oznaka} – napaka, fotografija ${k + i + 1}`, { sz: 8, color: '777777' }), { after: 0 }) : '<w:p/>');

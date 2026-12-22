@@ -9,7 +9,7 @@ function osebaVnos(obvezno) {
     const d = $('#dlg'), w = String(CFG.user || '').trim().split(/\s+/), v = { ime: w[0] || '', priimek: w.slice(1).join(' '), ust: CFG.ust || '' };
     const POLJA = [['ime', 'Ime', 'given-name'], ['priimek', 'Priimek', 'family-name'], ['ust', 'Institucija ali podjetje', 'organization']];
     d.classList.toggle('poln', !!obvezno);
-    d.innerHTML = `<form class="box" novalidate><div class="q"><b>${obvezno ? 'Kdo uporablja aplikacijo?' : 'Tvoji podatki'}</b>\nPodatki se izpišejo v zapisnikih, pri opombah in komentarjih.</div>
+    d.innerHTML = `<form class="box" novalidate><div class="q"><b>${obvezno ? 'Kdo uporablja aplikacijo?' : 'Tvoji podatki'}</b>\nPodatki se izpišejo v zapisnikih, pri opravilih in komentarjih.</div>
       ${POLJA.map(([k, t, ac]) => `<div class="f"><label for="os_${k}">${t}</label><input type="text" id="os_${k}" autocomplete="${ac}" value="${esc(v[k])}"><small class="oerr" id="oe_${k}" role="alert"></small></div>`).join('')}
       <div class="b">${obvezno ? '' : '<button type="button" class="btn" id="osNe">Prekliči</button>'}<button class="btn pri">${obvezno ? 'Nadaljuj' : 'Shrani'}</button></div></form>`;
     d.style.display = 'flex';
@@ -85,7 +85,7 @@ async function odkleni() {
 }
 async function pokaziGesla() {
   const L = (S.proj.gesla || []).slice().reverse();
-  await dialog(`Gesla mojih izvozov\n\n${L.map(g => `${komCas(g.cas)}   ${g.geslo}`).join('\n')}\n\nShranjena so samo na tej napravi, v izvoženem zipu jih ni.`, { ok: 'V redu', cancel: 'Zapri' });
+  await dialog(`Gesla mojih izvozov\n\n${L.map(g => `${komCas(g.cas)}   ${g.geslo}`).join('\n')}\n\nShranjena so samo na tej napravi, v izvoženem zipu jih ni.`, { ok: 'V redu', samoOk: true });
 }
 /* uvoz v obstoječ projekt: kdor je imel projekt odklenjen, ga ima še naprej */
 function zakPrevzemi(L, def) {
@@ -99,7 +99,7 @@ function zakPrevzemi(L, def) {
 async function zdruziKomentarje(P, pregs) {
   const all = await pregledi(P.id); let n = 0;
   for (const R0 of pregs) {
-    const r = all.find(x => x.id === R0.id); if (!r) continue;
+    const r = all.find(x => x.id === R0.id) || all.filter(x => x.cona === R0.cona && fazaId(x) === fazaId(R0)).sort((a, b) => a.created < b.created ? 1 : -1)[0]; if (!r) continue;   /* seznam, ustvarjen na dveh napravah, ima lahko drug id */
     if (R0._photos) await R0._photos();
     let ch = 0;
     for (const o of r.opombe) { const v = R0.opombe.find(x => x.id === o.id), k = komList(o).length; if (v && dopolniKom(o, v)) ch += komList(o).length - k; }
@@ -110,9 +110,12 @@ async function zdruziKomentarje(P, pregs) {
 }
 /* shranjevanje v zaklenjenem projektu: v shrambo gredo samo novi komentarji */
 async function shraniKomentarje(r) {
-  const s = await DB.get('preg', r.id); if (!s) return;
+  try {
+  const s = await DB.get('preg', r.id); if (!s) throw new Error('seznama ni več na tej napravi');
   let ch = false; for (const o of s.opombe) { const v = r.opombe.find(x => x.id === o.id); if (v && dopolniKom(o, v)) ch = true; }
   if (ch) { s.dirty = true; s.updated = nowStr(); await DB.put('preg', s.id, s); }
+  return true;
+  } catch (e) { napakaShrambe(e); return false; }
 }
 
 /* vsa urejanja razen komentarjev */

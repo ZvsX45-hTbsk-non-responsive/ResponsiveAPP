@@ -44,7 +44,7 @@ function komHtml(N) {
     <div class="kml">${L.map((k, i) => `<div class="km">
       <div class="kmh"><div><b>${esc(k.avtor || 'Neznan avtor')}</b>${k.vloga ? `<span class="${jeIzvajalec(k) ? 'izv' : ''}">${esc([k.vloga, k.ust].filter(Boolean).join(', '))}</span>` : ''}</div><small>${esc(komCas(k.d))}</small></div>
       ${k.t ? `<div class="kmt">${esc(k.t)}</div>` : ''}
-      ${(k.foto || []).length ? `<div class="kmf${k.foto.length === 1 ? ' ena' : ''}">${k.foto.map((f, j) => `<img data-kimg="${esc(f.a)}" alt="Fotografija komentarja ${i + 1}" onclick="komFoto('${esc(k.id)}',${j})">`).join('')}</div>` : ''}
+      ${(k.foto || []).length ? `<div class="kmf${k.foto.length === 1 ? ' ena' : ''}">${k.foto.map((f, j) => `<img data-kimg="${esc(f.a)}" alt="Fotografija komentarja ${i + 1}" onclick="komFoto(${jsq(k.id)},${j})">`).join('')}</div>` : ''}
       ${komPo(k, r) ? '<div class="kmp">Dodano po zaključku zapisnika</div>' : ''}
     </div>`).join('') || '<div class="km kmn">Ni še komentarjev.</div>'}</div>
     <div class="kmo" id="komO">${komObrazec()}</div>`;
@@ -100,11 +100,12 @@ async function komOddaj() {
   /* obstoječe opravilo: shrani takoj (tudi v zaključenem seznamu); drugo urejanje ostane neshranjeno */
   const n = !S.napNew && r.opombe.find(x => x.id === N.id);
   if (n) {
-    n.komentarji = komList(n).concat(clone(k)); n.sp = clone(N.sp); await savePreg(true);
+    n.komentarji = komList(n).concat(clone(k)); n.sp = clone(N.sp);
+    if (!await savePreg(true)) { [n, N].forEach(x => { x.komentarji = komList(x).filter(q => q.id !== k.id); }); D.oddaja = false; return false; }   /* besedilo in slike ostanejo v obrazcu */
     S.nap0 = JSON.stringify(Object.assign(JSON.parse(S.nap0), { komentarji: n.komentarji, sp: n.sp }));
     await komPrenesi(S.proj, r.id);
   }
-  S.komD = null;
+  S.komD = null; osnZdaj();
   if ($('#napKom')) { $('#napKom').innerHTML = komHtml(N); komSlike(); }
   if ($('#napSp')) $('#napSp').textContent = spTxt(N);
   toast(n ? 'Komentar oddan.' : 'Komentar se shrani skupaj z opravilom.', 2200);

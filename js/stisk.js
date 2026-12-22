@@ -47,7 +47,7 @@ async function stiskVrsta() {
 }
 /* Nastavitve → Zmanjšaj fotografije: vse na napravi; ponoven dotik ustavi, nadaljuje se lahko kadarkoli */
 const mb = n => (n * 0.75 / 1048576).toFixed(0);
-function stiskNapis(t) { STISK.txt = t; const e = $('#stiskTxt'); if (e) e.textContent = t; }
+function stiskNapis(t) { t = tp(t); STISK.txt = t; const e = $('#stiskTxt'); if (e) e.textContent = t; }
 async function stisniVse() {
   if (STISK.vse) { STISK.vse.stoj = true; return; }
   const L = (await DB.tx('img', 'readonly', s => s.getAllKeys())).filter(jeFoto); if (!L.length) return toast('Na napravi ni fotografij.');

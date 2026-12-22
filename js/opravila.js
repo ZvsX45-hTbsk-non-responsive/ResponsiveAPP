@@ -7,10 +7,16 @@
 const OPR_ORDER = { 'Ni odpravljeno': 0, 'Odprto': 1, 'Odpravljeno': 2 };
 const OPR_CLS = { 'Ni odpravljeno': 'nok', 'Odprto': 'open', 'Odpravljeno': 'ok' };
 
+/* pregledi cone; razvrstitev po conah se za isti seznam naredi enkrat */
+const PO_CONI = new WeakMap();
+function poConi(all, cona) {
+  let m = PO_CONI.get(all); if (!m) { m = new Map(); all.forEach(r => { if (!m.has(r.cona)) m.set(r.cona, []); m.get(r.cona).push(r); }); PO_CONI.set(all, m); }
+  return m.get(cona) || [];
+}
 /* vsa opravila cone: vsaka pomanjkljivost enkrat, s stanjem iz zadnjega končnega pregleda */
 async function opravilaCone(P, cona, all) {
   all = all || await pregledi(P.id);
-  const prs = all.filter(r => r.cona === cona).sort((a, b) => (a.datum || '') < (b.datum || '') ? -1 : 1);
+  const prs = poConi(all, cona).slice().sort((a, b) => (a.datum || '') < (b.datum || '') ? -1 : 1);
   /* najkasnejša faza ima najnovejše stanje vsakega prevzetega opravila */
   const poFazi = prs.slice().sort((a, b) => fazaIx(b) - fazaIx(a) || ((a.created || '') < (b.created || '') ? 1 : -1));
   const out = [], seen = new Set();
@@ -51,19 +57,28 @@ async function renderOpravilaVse() {
   if (q) L = L.filter(x => [x.cona, x.n.oznaka, x.n.opis, stOz(x.r, x.n.st), stText(x.r, x.n.st), stSklop(x.r, x.n.st), x.n.kom, ...(x.n.komentarji || []).flatMap(k => [k.t, k.avtor, k.vloga])].join(' ').toLowerCase().includes(q));
   L.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }) || OPR_ORDER[a.status] - OPR_ORDER[b.status] || oznN(a.n) - oznN(b.n));
   S.oprShown = L;
-  let html = '', last = null;
+  let last = null; const vrs = [], st = {}; L.forEach(x => { st[x.cona] = (st[x.cona] || 0) + 1; });
   for (const x of L) {
-    if (x.cona !== last) { last = x.cona; const c = cz[x.cona] || {}, n = L.filter(y => y.cona === x.cona).length;
-      html += `<div class="ogrp" onclick="renderOpravila('${esc(x.cona)}','vse')"><b>${esc(x.cona)}</b>${c.naziv ? ' · ' + esc(c.naziv) : ''}<span>${n}</span></div>`; }
-    html += oprRow(x, false);
+    let html = '';
+    if (x.cona !== last) { last = x.cona; const c = cz[x.cona] || {}, n = st[x.cona];
+      html += `<div class="ogrp" onclick="renderOpravila(${jsq(x.cona)},'vse')"><b>${esc(x.cona)}</b>${c.naziv ? ' · ' + esc(c.naziv) : ''}<span>${n}</span></div>`; }
+    vrs.push(html + oprRow(x, false));
   }
   pgShell(`${srchBox(S.oq, 'S.oq', 'Iskanje')}
     <div class="fchips">
       <button class="fchip${S.oprOdpr ? ' on' : ''}" onclick="S.oprOdpr=!S.oprOdpr;renderOpravilaVse()">Samo odprta${S.oprOdpr ? ' ✕' : ''}</button>
-      <span class="fsum">${odpr} odprtih · ${tot} vseh</span>
+      <span class="fsum">${odprtih(odpr)} · ${tot} vseh</span>
     </div>
-    <div class="sec">${html || '<div class="empty">Ni opravil.</div>'}</div>`);
-  fillThumbs();
+    <div class="sec">${vrs.length ? vrsticePo(vrs, [S.oprOdpr, S.oq, S.tlSel, S.tlPred, S.tlFaza, S.tlSt, S.tlAvt].join('|')) : `<div class="empty">${tot ? S.oprOdpr && !odpr ? 'Vsa opravila so odpravljena.' : 'Ni zadetkov.' : 'Ni opravil. Dodaš jih s + Nov ali v seznamu cone.'}</div>`}</div>`);
+  vrsticeVezi(); fillThumbs();
+}
+/* dolg seznam se izriše po delih, ko se približaš koncu */
+const VRS = { L: [], n: 0, k: '' };
+function vrsticePo(L, k) { VRS.n = VRS.k === k ? Math.max(120, VRS.n) : 120; VRS.k = k; VRS.L = L; return L.slice(0, VRS.n).join('') + (L.length > VRS.n ? '<div id="vrsVec" style="height:60px"></div>' : ''); }
+function vrsticeVezi() {
+  const el = $('#vrsVec'); if (!el) return;
+  new IntersectionObserver((e, io) => { if (!e.some(x => x.isIntersecting)) return; io.disconnect(); if (!el.isConnected) return;
+    const d = VRS.L.slice(VRS.n, VRS.n + 120); VRS.n += d.length; el.insertAdjacentHTML('beforebegin', d.join('')); if (VRS.n < VRS.L.length) vrsticeVezi(); else el.remove(); fillThumbs(); }, { rootMargin: '1200px' }).observe(el);
 }
 async function oprEtaza() {
   if (S.oprEt) { S.oprEt = null; return renderOpravilaVse(); }
@@ -73,7 +88,7 @@ async function oprEtaza() {
 /* vrstica opravila: pika · oznaka · točka · opis · datum (cona) · sličica */
 function oprRow(x, zCono) {
   const f = (x.n.foto || [])[0], odg = String(x.n.id).startsWith('odg:');
-  const html = `<div class="orow" onclick="openOpravilo('${esc(x.r.id)}','${esc(x.n.id)}')">
+  const html = `<div class="orow" onclick="openOpravilo(${jsq(x.r.id)},${jsq(x.n.id)})">
     <i class="odot ${OPR_CLS[x.status]}"></i>
     <div class="ob"><b>${esc(x.n.oznaka || stLabel(x.n.st, x.r))}</b>
       <div class="ot2">${esc(x.n.st === SPL ? 'Splošno' : stOz(x.r, x.n.st) + ' ' + stText(x.r, x.n.st) + ' – ' + stSklop(x.r, x.n.st))}</div>
@@ -83,7 +98,7 @@ function oprRow(x, zCono) {
       <small>${esc([(x.n.sp && x.datum ? 'Ugotovljeno ' : '') + relDate(x.datum), zCono ? x.cona : '', x.status === 'Odprto' ? '' : x.status.toLowerCase()].filter(Boolean).join(' · '))}</small></div>
     ${f ? `<span class="oth" data-img="${esc(f.a)}"></span>` : '<span class="oth none"></span>'}
   </div>`;
-  return odg || x.r.stanje === 'Zaključeno' ? html : swipe(html, [['Izbriši', `delOpr('${esc(x.r.id)}','${esc(x.n.id)}')`, 'del']]);
+  return odg || x.r.stanje === 'Zaključeno' ? html : swipe(html, [['Izbriši', `delOpr(${jsq(x.r.id)},${jsq(x.n.id)})`, 'del']]);
 }
 
 /* opravila ene cone */
@@ -91,14 +106,14 @@ async function renderOpravila(cona, back) {
   S.oprCona = cona;
   const P = S.proj, L = await opravilaCone(P, cona);
   const c = P.cone.find(x => x.ime === cona) || {};
-  S.oprBack = back || S.oprBack || 'vse';
+  S.oprBack = back || S.oprBack || 'vse'; if (back === 'preg' && S.preg) S.oprPreg = S.preg.id;
   const cnt = s => L.filter(x => x.status === s).length;
-  const backJs = S.oprBack === 'preg' ? `openPreg('${esc(S.preg && S.preg.id || '')}')` : S.oprBack === 'stanje' ? 'renderStanje()' : S.oprBack === 'cone' ? `renderProj('tlorisi')` : 'renderOpravilaVse()';
+  const backJs = S.oprBack === 'preg' ? `openPreg(${jsq(S.oprPreg || '')})` : S.oprBack === 'stanje' ? 'renderStanje()' : S.oprBack === 'cone' ? `renderProj('tlorisi')` : 'renderOpravilaVse()';
   render(head(`<button onclick="${backJs}">Nazaj</button>`, 'Opravila · ' + cona, '') + `
-  <main>
+  <main id="oprStran">
     <div class="sec">
       <div class="row"><span class="k">Cona</span><span class="v"><b>${esc(cona)}</b>${c.naziv ? '<br><small style="color:var(--mut)">' + esc(c.naziv) + '</small>' : ''}</span></div>
-      <div class="row"><span class="k">Opravila</span><span class="v">${L.length} skupaj · ${cnt('Odprto')} odprtih · ${cnt('Ni odpravljeno')} ni odpravljenih · ${cnt('Odpravljeno')} odpravljenih</span></div>
+      <div class="row"><span class="k">Opravila</span><span class="v">${L.length} skupaj · odprto: ${cnt('Odprto')} · ni odpravljeno: ${cnt('Ni odpravljeno')} · odpravljeno: ${cnt('Odpravljeno')}</span></div>
     </div>
     <div class="sec">${L.length ? L.map(x => oprRow(x, false)).join('') : '<div class="empty">Ni opravil.</div>'}</div>
   </main>`);
@@ -111,14 +126,27 @@ function relDate(iso) {
   return d === 0 ? 'danes' : d === 1 ? 'včeraj' : d === 2 ? 'predvčerajšnjim' : d > 2 && d < 7 ? `pred ${d} dnevi` : fmtDate(iso);
 }
 /* sličice fotografij po izrisu (iz IndexedDB) */
-async function fillThumbs() {
-  for (const el of document.querySelectorAll('.oth[data-img]')) {
-    const src = await imgGet(el.dataset.img); if (!src || !el.isConnected) continue;
-    el.style.backgroundImage = `url("${src}")`; el.removeAttribute('data-img');
-  }
+const SLIC = new Map();   /* pomanjšane sličice (največ 600); polne fotografije se za seznam ne držijo v pomnilniku */
+async function slicica(id) {
+  if (SLIC.has(id)) return SLIC.get(id);
+  const u = await imgRaw(id); if (!u) return null;
+  const im = await loadImage(u), c = document.createElement('canvas'), s = Math.min(im.naturalWidth, im.naturalHeight); c.width = c.height = 176;
+  c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 176, 176);
+  if (SLIC.size > 600) SLIC.delete(SLIC.keys().next().value);
+  const t = c.toDataURL('image/jpeg', .7); SLIC.set(id, t); return t;
+}
+let slicIO = null;
+function fillThumbs() {
+  if (slicIO) slicIO.disconnect();
+  slicIO = new IntersectionObserver(L => L.forEach(async e => {
+    const el = e.target; if (!e.isIntersecting || !el.dataset.img) return; slicIO.unobserve(el);
+    const id = el.dataset.img; el.removeAttribute('data-img');
+    try { const src = await slicica(id); if (src && el.isConnected) el.style.backgroundImage = `url("${src}")`; } catch (x) { console.warn(x); }
+  }), { rootMargin: '300px' });
+  document.querySelectorAll('.oth[data-img]').forEach(el => slicIO.observe(el));
 }
 async function openOpravilo(rid, nid) {
-  const back = { y: window.scrollY };   /* odprto s seznama opravil / tlorisa: po Shrani/Prekliči nazaj tja */
+  const back = { y: window.scrollY, cona: $('#oprStran') ? S.oprCona : null };   /* odprto s seznama opravil / tlorisa: po Shrani/Prekliči nazaj tja */
   await openPreg(rid);
   if (R().opombe.some(n => n.id === nid)) { openNap(nid); S.napBack = back; }
 }

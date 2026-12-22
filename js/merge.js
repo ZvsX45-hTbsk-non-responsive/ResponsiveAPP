@@ -15,7 +15,8 @@ const NDEL = { op: n => n.opis || '', lo: n => [n.x == null ? '' : n.x, n.y == n
 const NPUT = {
   op: (n, v) => { n.opis = v.opis || ''; }, sj: (n, v) => { n.stanje = v.stanje || ''; }, kp: (n, v) => { n.kom = v.kom || ''; }, to: (n, v) => { n.st = v.st; }, da: (n, v) => { n.datum = v.datum || ''; },
   lo: (n, v) => { n.x = v.x; n.y = v.y; if (v.tocke) n.tocke = clone(v.tocke); else delete n.tocke; } };
-const fotoKl = f => 'f:' + (f.o || f.a);
+/* stalen ključ fotografije: izvirnik; k = ključ izvirnika, ki ga na tej napravi ni (starejši zipi ga niso imeli) */
+const fotoKl = f => 'f:' + (f.k || f.o || f.a);
 const delKl = (d, id) => 'd.' + d + '.' + id;
 /* žigi delov opombe; prej neoznačeni deli dobijo dosedanji čas opombe */
 function zigDelov(r, id, deli, now) {
@@ -42,7 +43,7 @@ function zdruziOpombo(o, l, d, L, R, W, ts) {
   const drugo = jedro === l ? d : l, vse = (jedro.foto || []).concat((drugo.foto || []).filter(f => !(jedro.foto || []).some(g => fotoKl(g) === fotoKl(f))));
   o.foto = vse.map(f => {
     const k = fotoKl(f), a = (l.foto || []).find(g => fotoKl(g) === k), b = (d.foto || []).find(g => fotoKl(g) === k), ta = tl(k), tb = tr(k);
-    if (a && b) return same(a, b) ? a : ta === tb ? f : tb > ta ? b : a;
+    if (a && b) return same(a, b) ? a : ta === tb ? (a.o !== a.a && b.o === b.a ? a : b.o !== b.a && a.o === a.a ? b : f) : tb > ta ? b : a;
     return a ? (tb > ta ? null : a) : (ta > tb ? null : b);
   }).filter(Boolean).map(clone);
   for (const X of [l, d]) dopolniKom(o, X);
@@ -69,8 +70,9 @@ function stampPreg(r) {
       for (const k in old) if (k.startsWith('d.f:') && k.endsWith(suf) && !(k in cur)) deli.push(k.slice(2, -suf.length));   /* izbrisana fotografija */
       zigDelov(r, n.id, deli.length ? deli : ['km'], now);
     }
-    for (const k in cur) if (k[0] !== 'd' && cur[k] !== old[k]) r.ts[k] = now;
-    for (const k in old) if (!(k in cur) && k[0] === 'n') r.ts[k] = now;   // izbrisana opomba
+    /* prazno, ki ga prej ni bilo, ni sprememba: ocena točke ne sme povoziti komentarja z druge naprave (in obratno) */
+    for (const k in cur) if (k[0] !== 'd' && cur[k] !== (old[k] === undefined ? '""' : old[k])) r.ts[k] = now;
+    for (const k in old) if (!(k in cur) && 'nsp'.includes(k[0])) r.ts[k] = now;   // izbrisana opomba, podpis ali prisotni
   }
   S.pregSnap = cur; S.pregSnapId = r.id;
 }
@@ -94,16 +96,27 @@ function setVal(r, k, v) {
 }
 const same = (a, b) => JSON.stringify(a == null ? '' : a) === JSON.stringify(b == null ? '' : b);
 
+/* žig ocene ali komentarja točke. Do 6.10.1 je prvi vnos označil oboje hkrati: prazno z istim časom ni prava sprememba */
+function zigTocke(r, k) {
+  const T = r.ts || {}, t = T[k] || 0; if (!t || (k[0] !== 'o' && k[0] !== 'k') || getVal(r, k)) return t;
+  return T[(k[0] === 'o' ? 'k' : 'o') + k.slice(1)] === t ? 0 : t;
+}
+/* ista fotografija (isti prikaz), a brez izvirnika na eni strani: dobi ključ druge strani */
+function poravnajFoto(X, Y) {
+  for (const n of X.opombe || []) { const m = (Y.opombe || []).find(q => q.id === n.id); if (!m) continue;
+    for (const f of n.foto || []) if (f.o === f.a && !f.k) { const g = (m.foto || []).find(q => q.a === f.a && fotoKl(q) !== fotoKl(f)); if (g) f.k = fotoKl(g).slice(2); } }
+}
 /* vrne {r: združen pregled, n: število prevzetih sprememb z druge strani} */
 function mergePreg(L, R) {
-  L = clone(L); R = clone(R); poravnajKljuce(L, R); poravnajKljuce(R, L);
+  L = clone(L); R = clone(R); poravnajKljuce(L, R); poravnajKljuce(R, L); poravnajFoto(L, R); poravnajFoto(R, L);
   const res = clone(L), LT = L.ts || {}, RT = R.ts || {};
   res.ts = Object.assign({}, LT);
   const keys = new Set([...Object.keys(pregKeys(L)), ...Object.keys(pregKeys(R)), ...Object.keys(LT), ...Object.keys(RT)]);
   let n = 0;
   for (const k of keys) {
+    if (/^..(__proto__|constructor|prototype)$/.test(k)) continue;
     if (k[0] === 'd') { if ((RT[k] || 0) > (res.ts[k] || 0)) res.ts[k] = RT[k]; continue; }   /* deli opomb: spodaj */
-    const tl = LT[k] || 0, tr = RT[k] || 0, vl = getVal(L, k), vr = getVal(R, k);
+    const tl = zigTocke(L, k), tr = zigTocke(R, k), vl = getVal(L, k), vr = getVal(R, k);
     if (tr > tl) { if (!same(vl, vr)) { setVal(res, k, vr); n++; } res.ts[k] = tr; }
     else if (!tl && !tr && k[0] === 'n' && vl === undefined && vr !== undefined) { setVal(res, k, vr); n++; }   // stara opomba brez žiga
     else if (!tl && !tr && (vl === '' || vl == null) && vr) { setVal(res, k, vr); n++; }                     // prazno ← izpolnjeno
@@ -135,11 +148,11 @@ function renumber(r) {
 }
 /* fotografije, vgrajene v pregled.json */
 async function putEmbedded(R0) {
-  for (const id in (R0.fotoData || {})) if (!(await imgHas(id))) await imgPutRaw('data:image/jpeg;base64,' + R0.fotoData[id], id);
+  for (const id in (R0.fotoData || {})) if (!(await imgHas(id))) { if (!/^[A-Za-z0-9+/=\s]*$/.test(R0.fotoData[id])) continue; await imgPutRaw('data:image/jpeg;base64,' + R0.fotoData[id], id); }
 }
 async function fetchMissingPhotos(r) {
   for (const n of r.opombe) for (const f of napFoto(n)) {
-    if (await imgGet(f.a)) { if (!f.o || !(await imgGet(f.o))) f.o = f.a; continue; }
+    if (await imgHas(f.a) && f.o !== f.a && !(f.o && await imgHas(f.o))) { if (f.o && !f.k) f.k = f.o; f.o = f.a; }
   }
 }
 const pregFolder = r => `${r.cona} ${fazaTok(r)}`;
@@ -149,10 +162,10 @@ const pregFolder = r => `${r.cona} ${fazaTok(r)}`;
 async function applyRemotePregs(P, list) {
   await poveziProjekt(P);
   const all = await pregledi(P.id);
-  let nNew = 0, nUpd = 0, miss = [];
+  let nNew = 0, nUpd = 0, miss = [], brezCone = [];   /* brezCone: seznami con, ki jih na tej napravi ni – ostanejo vidni v skupini »Brez cone« */
   for (let R0 of list) {
     const loc = all.find(x => x.id === R0.id) || all.filter(x => x.cona === R0.cona && fazaId(x) === fazaId(R0)).sort((a, b) => a.created < b.created ? 1 : -1)[0];
-    if (!P.cone.some(c => c.ime === R0.cona)) continue;
+    if (!P.cone.some(c => c.ime === (loc || R0).cona)) brezCone.push(R0.cona);
     loading(true, 'Pregled ' + R0.cona + ' …');
     if (R0._photos) await R0._photos();                                         // fotografije iz zipa naravnost v shrambo, ena naenkrat
     else if (R0._load) R0 = JSON.parse(new TextDecoder().decode(await R0._load()));
@@ -160,7 +173,7 @@ async function applyRemotePregs(P, list) {
     if (!loc) {
       const r = clone(R0);
       delete r.projekt; delete r.fotoDrive; delete r.fotoData; delete r.fotoFiles; delete r.fotoManj;
-      if (all.some(x => x.id === r.id)) r.id = 'r_' + uid();
+      if (await DB.get('preg', r.id)) r.id = 'r_' + uid();   /* isti id ima seznam drugega projekta */
       Object.assign(r, { proj: P.id, dirty: false, sync: { folder: pregFolder(R0), files: Object.assign({}, R0.fotoDrive || {}) }, ts: R0.ts || {} });
       await fetchMissingPhotos(r);
       await DB.put('preg', r.id, r); nNew++;
@@ -177,12 +190,11 @@ async function applyRemotePregs(P, list) {
   }
   await popraviImena(P); await urediSezname(P);
   await komPrenesi(P);
-  return { nNew, nUpd, miss };
+  return { nNew, nUpd, miss, brezCone: [...new Set(brezCone)] };
 }
 async function countRemotePregs(P, list) {
   const all = await pregledi(P.id); let n = 0;
   for (const R0 of list) {
-    if (!P.cone.some(c => c.ime === R0.cona)) continue;
     const loc = all.find(x => x.id === R0.id) || all.find(x => x.cona === R0.cona && fazaId(x) === fazaId(R0));
     if (!loc || mergePreg(loc, R0).n) n++;
   }

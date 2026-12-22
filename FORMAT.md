@@ -20,6 +20,7 @@ Ta datoteka opisuje, kako aplikacija izvaža in uvaža projekte, da jih lahko pr
     <cona> <QAC|PRIM>/
       pregled.json                 vsi podatki pregleda (odgovori, opravila, lokacije, podpisi …)
       Fotografije/*.jpg            fotografije opravil (z označbami)
+      Fotografije/Izvirniki/*.jpg  iste fotografije brez oznak (samo kjer so oznake narisane)
       Podpisi/*.jpg                podpisi
       <cona>_..._zapisnik.pdf      PDF zapisnik (samo pri zaključenih pregledih)
   _aplikacija/projekt.json         notranji zapis projekta (časovni žigi za združevanje) – ne urejaj
@@ -95,6 +96,8 @@ Točka s `sp: 1` je samodejna točka »Drugo«: vsak sklop ima natanko eno, vedn
 Zadnji sklop vsake predloge je samodejni sklop »Drugo« z eno točko »Druge opombe« (`sz: 1`). `skomZ` so splošni komentarji, kakršni so bili ob zaključku seznama.
 
 `opombe[].komentarji`: `t` besedilo, `d` čas, `avtor`, `vloga`, `foto` (v mapi Fotografije kot `<oznaka>_komentar <n>_…`), `po` = oddan po zaključku seznama. Pri združevanju se ohranijo komentarji z vseh naprav. `sp` je zadnja sprememba opravila.
+
+`foto[].k` je stalen ključ fotografije, po katerem jo združevanje prepozna na vseh napravah (starejši zapisi brez `k` uporabljajo `o`). `fotoFiles` poveže fotografije z datotekami v mapi Fotografije, tudi izvirnike.
 
 Pri združevanju se opravilo združi po delih (opis, lokacija, stanje, točka, datum, komentar ob preverjanju, vsaka fotografija): za vsak del obvelja zadnja sprememba (`ts` ključi `d.<del>.<id>`). `etaze[].ver` je čas zadnje zamenjave tlorisa.
 

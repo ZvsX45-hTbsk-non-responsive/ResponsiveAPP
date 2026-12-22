@@ -26,46 +26,52 @@ async function renderProj(tab) {
       if (q && ![c.ime, c.naziv, tipNaziv(c.tip)].join(' ').toLowerCase().includes(q) && !searchPreg(prs, q).length) continue;
       rows.push({ c, prs });
     }
+    /* seznami izbrisanih con ostanejo dosegljivi v skupini »Brez cone« */
+    for (const ime of [...new Set(all.map(r => r.cona))].filter(x => !(x in coneTip))) {
+      const prs = all.filter(r => r.cona === ime).sort((a, b) => fazaIx(a) - fazaIx(b) || ((a.created || '') < (b.created || '') ? -1 : 1)), c = { ime, naziv: '', tip: prs[0].tip, brez: 1 };
+      if ((S.tlSel && ime !== S.tlSel) || (S.tlPred && c.tip !== S.tlPred) || S.tlSt === 'Brez seznama' || (pf && !prs.some(r => pf.has(r.id))) || (q && !ime.toLowerCase().includes(q) && !searchPreg(prs, q).length)) continue;
+      rows.push({ c, prs });
+    }
     const eIx = id => P.etaze.findIndex(e => e.id === id);
     const tIx = t => P.tipi.findIndex(x => x.tip === t);
-    rows.sort((a, b) => tIx(a.c.tip) - tIx(b.c.tip) || eIx(a.c.etaza) - eIx(b.c.etaza) || a.c.ime.localeCompare(b.c.ime, 'sl', { numeric: true }));   /* po nadstropjih, nato po imenu – skupine se ne ponavljajo */
+    rows.sort((a, b) => (a.c.brez || 0) - (b.c.brez || 0) || tIx(a.c.tip) - tIx(b.c.tip) || eIx(a.c.etaza) - eIx(b.c.etaza) || a.c.ime.localeCompare(b.c.ime, 'sl', { numeric: true }));   /* po nadstropjih, nato po imenu – skupine se ne ponavljajo */
     S.sezShown = pf || q ? rows.flatMap(x => x.prs.map(r => r.id)) : null;
-    const etN = id => { const e = P.etaze.find(x => x.id === id); if (!e) return ''; const n = e.nad || e.ime; return P.etaze.filter(x => (x.nad || x.ime) === n).length > 1 ? n + ' · ' + e.ime : n; };   /* več risb v nadstropju: »Pritličje · Objekt A« */
+    const etN = (id, brez) => { if (brez) return 'Brez cone (izbrisana ali je ni v projektu)'; const e = P.etaze.find(x => x.id === id); if (!e) return ''; const n = e.nad || e.ime; return P.etaze.filter(x => (x.nad || x.ime) === n).length > 1 ? n + ' · ' + e.ime : n; };   /* več risb v nadstropju: »Pritličje · Objekt A« */
     /* skupine: tip seznama (Stanovanja, Skupni deli …), znotraj nadstropja */
     let html = '', last = null, lastT = null;
     const multiT = new Set(rows.map(x => x.c.tip)).size > 1;
     for (const { c, prs } of rows) {
-      const g = etN(c.etaza);
+      const g = etN(c.etaza, c.brez);
       if (multiT && c.tip !== lastT) { lastT = c.tip; last = null; html += `<div class="tgrp"><b>${esc(tipNaziv(c.tip))}</b><span>${rows.filter(x => x.c.tip === c.tip).length}</span></div>`; }
-      if (g !== last) { last = g; html += `<div class="ogrp nofold"><b>${esc(g)}</b><span>${rows.filter(x => x.c.tip === c.tip && etN(x.c.etaza) === g).length}</span></div>`; }
+      if (g !== last) { last = g; html += `<div class="ogrp nofold"><b>${esc(g)}</b><span>${rows.filter(x => x.c.tip === c.tip && etN(x.c.etaza, x.c.brez) === g).length}</span></div>`; }
       const r = prs[prs.length - 1], open = prs.length ? (await opravilaCone(P, c.ime, all)).filter(x => x.status !== 'Odpravljeno' && x.n.oznaka).length : 0;
       const dot = !r ? 'none' : prs.every(p => p.stanje === 'Zaključeno') ? 'z' : 'v';
-      const faze = prs.map(p => `<span class="fz${p.stanje === 'Zaključeno' ? ' z' : ''}">${fazaKr(p)}</span>`).join('');
-      html += `<div class="crow" onclick="openCona('${esc(c.ime)}')"><i class="sdot ${dot}"></i><div class="nb"><b>${esc(c.ime)}</b><small>${esc(c.naziv || tipNaziv(c.tip))}</small></div>
-        <div class="cr"><span class="fzs">${faze || '<span class="fz no">brez seznama</span>'}</span>${open ? `<small>${open} odprtih</small>` : ''}</div></div>`;
+      const faze = prs.map(p => `<span class="fz${p.stanje === 'Zaključeno' ? ' z' : ''}">${esc(fazaKr(p))}</span>`).join('');
+      html += `<div class="crow" onclick="openCona(${jsq(c.ime)})"><i class="sdot ${dot}"></i><div class="nb"><b>${esc(c.ime)}</b><small>${esc(c.naziv || tipNaziv(c.tip))}</small></div>
+        <div class="cr"><span class="fzs">${faze || '<span class="fz no">brez seznama</span>'}</span>${open ? `<small>${odprtih(open)}</small>` : ''}</div></div>`;
     }
     body = pgTop() + `<div class="srch">${ICO.search}<input type="search" placeholder="Iskanje" value="${esc(S.pq || '')}" oninput="S.pq=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(()=>{renderProj();const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
-      <div class="sec">${html || '<div class="empty">Ni seznamov. + Nov za prvega.</div>'}</div>`;
+      <div class="sec">${html || `<div class="empty">${pf || q || S.tlSt ? 'Ni zadetkov.' : !P.cone.length ? 'Projekt še nima con. Najprej dodaj tloris in na njem nariši cone.<br><br><button class="btn pri" onclick="renderProj(\'tlorisi\')">Tlorisi in cone</button>' : 'Ni še seznamov. Prvega ustvariš s + Nov.'}</div>`}</div>`;
     bar = pgBar();
   } else if (S.tab === 'tlorisi') {
     S.fold = S.fold || {}; S.rerender = () => renderProj();
     const q = (S.cq || '').trim().toLowerCase();
-    const crow = (c, e) => lp(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip), q ? e.ime : ''].filter(Boolean).join(' · ')), on: `openEtaza('${esc(e.id)}')` }), `lpCona('${esc(c.id)}')`);
+    const crow = (c, e) => lp(nrow({ dot: zCol(c.tip), title: esc(c.ime), sub: esc([c.naziv, tipNaziv(c.tip), q ? e.ime : ''].filter(Boolean).join(' · ')), on: `openEtaza(${jsq(e.id)})` }), `lpCona(${jsq(c.id)})`);
     body = (P.etaze.length ? srchBox(S.cq, 'S.cq', 'Iskanje con') : '') + `
       <div class="sec tree${q ? " flat" : ""}">${!P.etaze.length ? '<div class="empty">Ni še tlorisov.</div>'
         : q ? (P.etaze.flatMap(e => P.cone.filter(c => c.etaza === e.id && [c.ime, c.naziv, tipNaziv(c.tip)].join(' ').toLowerCase().includes(q)).map(c => crow(c, e))).join('') || '<div class="empty">Ni zadetkov.</div>')
         : P.etaze.map(e => {
           const n = P.cone.filter(c => c.etaza === e.id).sort((a, b) => a.ime.localeCompare(b.ime, 'sl', { numeric: true })), open = S.fold['e' + e.id];
-          return lp(fnode('e' + e.id, esc(e.nad ? e.nad + ' · ' + e.ime : e.ime), n.length || '', open), `lpEtaza('${esc(e.id)}')`) + (open ? `<div class="tsub">${nrow({ ico: 'plan', title: 'Tloris in cone', sub: n.length ? 'uredi cone' : 'še brez con', on: `openEtaza('${esc(e.id)}')`, cls: 'act' })}${n.map(c => crow(c, e)).join('')}</div>` : '');
+          return lp(fnode('e' + e.id, esc(e.nad ? e.nad + ' · ' + e.ime : e.ime), n.length || '', open), `lpEtaza(${jsq(e.id)})`) + (open ? `<div class="tsub">${nrow({ ico: 'plan', title: 'Tloris in cone', sub: n.length ? 'uredi cone' : 'še brez con', on: `openEtaza(${jsq(e.id)})`, cls: 'act' })}${n.map(c => crow(c, e)).join('')}</div>` : '');
         }).join('')}</div>
-      ${P.etaze.length ? `<div class="hint" style="text-align:center">Pridrži za urejanje ali izbris.</div>` : ''}
+      ${P.etaze.length ? `<div class="hint" style="text-align:center">${tp('Pridrži za urejanje ali izbris.')}</div>` : ''}
       ${P.etaze.length ? `<div class="sec">
         ${nrow({ ico: 'xls', title: 'Izvozi cone', on: 'exportZones()' })}
         <label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi cone</b></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importZonesFile(this)"></label>
       </div>` : ''}`;
     bar = `<label class="btn pri fileb">+ Dodaj tehnični prikaz<input type="file" accept="application/pdf,image/*" onchange="onTlorisFile(this)"></label>`;
   } else if (S.tab === 'predloge') {
-    body = `<div class="sec" style="margin-top:6px">${P.predloge.length ? P.predloge.map(t => swipe(nrow({ ico: 'list', title: esc(tipNaziv(t.tip)), sub: t.postavke.length + ' točk' + ((n => n ? ' · ' + n + ' splošnih komentarjev' : '')((P.skom || []).filter(k => k.tip === t.tip).length)), right: 'v' + t.verzija, on: `openTpl('${esc(t.id)}')` }), [['Splošni komentarji', `renderSkomTpl('${esc(t.tip)}')`], ['Izbriši', `delTplId('${esc(t.id)}')`, 'del']])).join('') : '<div class="empty">Ni še predlog.</div>'}</div>
+    body = `<div class="sec" style="margin-top:6px">${P.predloge.length ? P.predloge.map(t => swipe(nrow({ ico: 'list', title: esc(tipNaziv(t.tip)), sub: sklon(t.postavke.length, 'točka', 'točki', 'točke', 'točk') + ((n => n ? ' · splošni komentarji: ' + n : '')((P.skom || []).filter(k => k.tip === t.tip).length)), right: 'v' + (+t.verzija || 1), on: `openTpl(${jsq(t.id)})` }), [['Splošni komentarji', `renderSkomTpl(${jsq(t.tip)})`], ['Izbriši', `delTplId(${jsq(t.id)})`, 'del']])).join('') : '<div class="empty">Ni še predlog.</div>'}</div>
       <div class="sec">${nrow({ ico: 'xls', title: 'Izvozi predloge', on: 'exportAllTpl()' })}<label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi predlogo</b></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importTplFile(this)"></label></div>
 `;
     bar = `<button class="btn pri" onclick="newTpl()">+ Nova predloga</button>`;
@@ -100,10 +106,18 @@ const PROJ_POLJA = [['PROJEKT', 'Polni naziv projekta'], ['INVESTITOR', 'Investi
 async function editProjField(k) {
   const P = S.proj, f = PROJ_POLJA.find(x => x[0] === k);
   if (k === 'ime') { const v = await ask('Kratko ime projekta', P.ime); if (v == null || !v.trim()) return; P.ime = v.trim(); }
-  else if (k === 'podpisniki') { const v = await ask('Podpisniki na zapisniku – vsak v svoji vrstici', P.podpisniki.join('\n'), true); if (v == null) return; const L = v.split('\n').map(s => s.trim()).filter(Boolean); if (!L.length) return toast('Potreben je vsaj en podpisnik.'); P.podpisniki = L; }
+  else if (k === 'podpisniki') { const v = await ask('Podpisniki na zapisniku – vsak v svoji vrstici', P.podpisniki.join('\n'), true); if (v == null) return; const L = v.split('\n').map(s => s.trim()).filter(Boolean); if (!L.length) return toast('Potreben je vsaj en podpisnik.'); const S0 = P.podpisniki; P.podpisniki = [...new Set(L)]; await preimenujPodpisnike(P, S0, L); }
   else if (k === 'tipi') { const v = await ask('Tipi con – »koda = naziv«, vsak v svoji vrstici', P.tipi.map(t => t.tip + ' = ' + t.naziv).join('\n'), true); if (v == null) return; return setTipi(v), renderProj(); }
   else { const v = await ask(f[1], P.nast[k] || '', k !== 'KRAJ'); if (v == null) return; P.nast[k] = v.trim(); }
   await saveProj(); renderProj();
+}
+/* preimenovan podpisnik (ista vrstica, novo ime): imena in podpisi v vseh seznamih gredo z njim */
+async function preimenujPodpisnike(P, stari, novi) {
+  if (stari.length !== novi.length) return;
+  const M = stari.map((s, i) => [s, novi[i]]).filter(([s, n]) => s !== n && !novi.includes(s) && !stari.includes(n)); if (!M.length) return;
+  for (const r of await pregledi(P.id)) { let ch = false; const now = Date.now(); r.ts = r.ts || {};
+    for (const [s, n] of M) for (const [k, t] of [['prisotni', 'p.'], ['podpisi', 's.']]) if ((r[k] || {})[s]) { r[k][n] = r[k][s]; delete r[k][s]; r.ts[t + n] = r.ts[t + s] = now; ch = true; }
+    if (ch) { r.dirty = true; await DB.put('preg', r.id, r); } }
 }
 function setTipi(v) {
   const t = v.split('\n').map(s => s.trim()).filter(Boolean).map(s => { const m = s.split('='); return { tip: m[0].trim(), naziv: (m[1] || m[0]).trim() }; });
@@ -113,12 +127,10 @@ function setTipi(v) {
 
 async function deleteProject(potrjeno) {
   if (!potrjeno && !await sureHard(`Izbrišem projekt »${S.proj.ime}« z vsemi pregledi in fotografijami s te naprave?\n\nČe projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
-  const list = await pregledi(S.proj.id);
-  for (const r of list) { for (const n of r.opombe) for (const f of napFoto(n)) { await imgDel(f.a); await imgDel(f.o); } await DB.del('preg', r.id); }
-  for (const e of S.proj.etaze) await imgDel(e.img);
-  for (const c of S.proj.cone) await imgDel(c.crop);
-  await DB.del('proj', S.proj.id);
-  await loadProjects(); renderHome();
+  const P = S.proj, list = await pregledi(P.id);
+  const sl = list.flatMap(r => r.opombe.flatMap(n => napFoto(n).flatMap(f => [f.a, f.o])).concat(Object.values(r.podpisi || {}))).concat(P.etaze.flatMap(e => [e.img, e.pdf && e.pdf.k]), P.cone.map(c => c.crop));
+  await run(async () => { for (const r of list) await DB.del('preg', r.id); await DB.del('proj', P.id); await imgPocisti(sl); }, 'Brišem projekt …');   /* slike, ki jih uporablja drug projekt, ostanejo */
+  await renderHome();
 }
 
 /* ================================================================ novi pregledi */
@@ -137,9 +149,9 @@ async function renderNovi() {
   render(head(XBTN('pregBack()'), 'Nov seznam – ' + tipNaziv(S.tip)) + `
   <main>
     <div class="lbl">Faza</div>
-    <div class="pad"><div class="seg" style="margin:0;flex-wrap:wrap">${FZ.map(f => `<button class="${f.id === S.novFaza ? 'on' : ''}" onclick="S.novFaza='${esc(f.id)}';renderNovi()">${esc(f.kr)}</button>`).join('')}</div>
+    <div class="pad"><div class="seg" style="margin:0;flex-wrap:wrap">${FZ.map(f => `<button class="${f.id === S.novFaza ? 'on' : ''}" onclick="S.novFaza=${jsq(f.id)};renderNovi()">${esc(f.kr)}</button>`).join('')}</div>
     <div class="hint" style="padding:6px 0 0">${esc(F.ime)} · ${F.vrsta === 'KONČNI' ? 'samo preverjanje opravil' : 'ocenjevanje točk'} · prevzame odprta opravila iz zadnje faze cone, ki se zaključi</div></div>
-    ${pred.length > 1 ? `<div class="lbl">Predloga</div><div class="pad"><select onchange="S.novPred=this.value">${pred.map(t => `<option value="${esc(t.id)}" ${t.id === S.novPred ? 'selected' : ''}>${esc(t.naziv)} (v${t.verzija}, ${t.postavke.length} točk)</option>`).join('')}</select></div>` : ''}
+    ${pred.length > 1 ? `<div class="lbl">Predloga</div><div class="pad"><select onchange="S.novPred=this.value">${pred.map(t => `<option value="${esc(t.id)}" ${t.id === S.novPred ? 'selected' : ''}>${esc(t.naziv)} (v${+t.verzija || 1}, ${sklon(t.postavke.length, 'točka', 'točki', 'točke', 'točk')})</option>`).join('')}</select></div>` : ''}
     <div class="lbl">Cona</div>
     <div class="sec">${cone.map(c => { const ex = ima(c.ime, F.id);
       return `<label class="nrow chk${ex ? ' dim' : ''}"><input type="radio" name="ce" class="ce" value="${esc(c.ime)}" ${ex ? 'disabled' : S.novCona === c.ime ? 'checked' : ''}>
@@ -152,6 +164,10 @@ const stanjeTxt = r => r.stanje === 'Zaključeno' ? 'Zaključeno' : 'Odprto';
 const etazaIme = id => ((S.proj.etaze.find(e => e.id === id) || {}).ime || '');
 
 async function ustvari() {
+  if (S.ustvarjam) return; S.ustvarjam = true;     /* dvojni dotik ne ustvari dveh seznamov */
+  try { await ustvari1(); } finally { S.ustvarjam = false; }
+}
+async function ustvari1() {
   const P = S.proj, sel = $$('.ce:checked').map(c => c.value).slice(0, 1);
   if (!sel.length) return toast('Izberi cono.');
   const tpl = P.predloge.find(t => t.id === S.novPred);
@@ -175,7 +191,8 @@ async function ustvari() {
     const prej = prs.slice().sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1))[0];
     if (prej) {
       if (prej.stanje !== 'Zaključeno') {
-        if (!await sure(`${fazaKr(prej)} cone ${cona} se zaključi in zaklene.\n\nOd zdaj urejaš samo v ${F.kr}, ${fazaKr(prej)} ostane kot zapisnik.`, 'Nadaljuj')) return;
+        const mk = missing(prej), ne = mk.length ? `\n\nV ${fazaKr(prej)} še manjka: ${mk.slice(0, 12).join(', ')}${mk.length > 12 ? ` in še ${mk.length - 12}` : ''}. Pozneje tega ne bo mogoče dopolniti.` : '';
+        if (!await sure(`${fazaKr(prej)} cone ${cona} se zaključi in zaklene.${ne}\n\nOd zdaj urejaš samo v ${F.kr}, ${fazaKr(prej)} ostane kot zapisnik.`, 'Nadaljuj')) return;
         prej.stanje = 'Zaključeno'; zamrzniSkom(prej); prej.zakljucil = (CFG.user || '') + ', ' + nowStr(); stampPreg(prej); prej.dirty = true; await DB.put('preg', prej.id, prej);
       }
       r.izvor = prej.id; carryPrej(r, prej); urediTocke(r, [prej].concat(prs)); splNaDrugo(r); prefillOdg(r, prs);
@@ -184,7 +201,7 @@ async function ustvari() {
     await DB.put('preg', r.id, r); novi = r.id;
   }
   S.seznam = false;
-  openPreg(novi);   /* nov seznam se takoj odpre */
+  await openPreg(novi);   /* nov seznam se takoj odpre */
 }
 
 /* ================================================================ seznami pregledov: drevo → seznam (iskanje, filtri) */
@@ -232,18 +249,18 @@ function pregRows(L, showVrsta) {
   return L.map(r => {
     const c = P.cone.find(x => x.ime === r.cona) || {}, n = r.predloga.postavke.length, d = r.predloga.postavke.filter(it => (r.odg[it.st] || {}).o).length;
     const odpr = r.opombe.filter(x => x.stanje !== 'Odpravljeno').length;
-    const pris = P.podpisniki.map(p => r.prisotni[p]).filter(Boolean);
+    const pris = podpisnikiOf(r).map(p => (r.prisotni || {})[p]).filter(Boolean);
     const meta = [
       r.vrsta === 'KONČNI' ? (r.opombe.length ? `${r.opombe.length - odpr}/${r.opombe.length} odpravljenih` : '') : `${d}/${n} točk`,
-      r.vrsta !== 'KONČNI' && r.opombe.length ? `<span class="on">${r.opombe.length} ${r.opombe.length === 1 ? 'opravilo' : r.opombe.length < 5 ? 'opravila' : 'opravil'}</span>` : '',
-      r.vrsta === 'KONČNI' && odpr ? `<span class="on">${odpr} odprtih</span>` : ''
+      r.vrsta !== 'KONČNI' && r.opombe.length ? `<span class="on">${sklon(r.opombe.length, 'opravilo', 'opravili', 'opravila', 'opravil')}</span>` : '',
+      r.vrsta === 'KONČNI' && odpr ? `<span class="on">${odprtih(odpr)}</span>` : ''
     ].filter(Boolean).join(' · ');
-    return swipe(`<div class="prow2" onclick="openPreg('${esc(r.id)}')">
+    return swipe(`<div class="prow2" onclick="openPreg(${jsq(r.id)})">
       <i class="sdot ${r.stanje === 'Zaključeno' ? 'z' : 'v'}"></i>
-      <div class="pb"><div class="p1"><b>${esc(r.cona)}</b>${showVrsta ? `<span class="vr">${fazaKr(r)}</span>` : ''}<span class="dt" title="Zadnja sprememba">${r.updated || r.datum ? esc(fmtDate(r.updated || r.datum) + (r.updated && r.updated.length > 10 ? r.updated.slice(10) : '')) : ''}</span></div>
+      <div class="pb"><div class="p1"><b>${esc(r.cona)}</b>${showVrsta ? `<span class="vr">${esc(fazaKr(r))}</span>` : ''}<span class="dt" title="Zadnja sprememba">${r.updated || r.datum ? esc(fmtDate(r.updated || r.datum) + (r.updated && r.updated.length > 10 ? r.updated.slice(10) : '')) : ''}</span></div>
         ${c.naziv || pris.length ? `<div class="p2">${esc([c.naziv, pris.join(', ')].filter(Boolean).join(' · '))}</div>` : ''}
         <div class="p3">${esc(stanjeTxt(r))}${meta ? ' · ' : ''}${meta}</div></div>
-    </div>`, [['Izbriši', `delPreg('${esc(r.id)}')`, 'del']]);
+    </div>`, [['Izbriši', `delPreg(${jsq(r.id)})`, 'del']]);
   }).join('');
 }
 async function renderSeznam() {
@@ -269,7 +286,7 @@ async function renderSeznam() {
       ${chip('op', 'Z odprtimi opravili', !!f.op)}
     </div>
     <div class="sec">${L.length ? pregRows(L) : `<div class="empty">${tot ? 'Ni zadetkov.' : 'Še ni pregledov.'}</div>`}</div>
-    ${tot ? `<div class="hint" style="text-align:center">${L.length}${L.length !== tot ? ' od ' + tot : ''} ${tot === 1 ? 'pregled' : tot === 2 ? 'pregleda' : tot < 5 ? 'pregledi' : 'pregledov'}</div>` : ''}
+    ${tot ? `<div class="hint" style="text-align:center">${L.length}${L.length !== tot ? ' od ' + tot : ''} ${obl(tot, 'seznam', 'seznama', 'seznami', 'seznamov')}</div>` : ''}
   </main>
   <div class="bar"><button class="btn" onclick="renderStanje()">Tloris</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn" onclick="pdfZbirni()">Izvozi</button><button class="btn pri" onclick="S.novVrsta='${v}';renderNovi()">+ Nov ${v === 'KONČNI' ? 'PRIM' : 'QAC'}</button></div>`);
 }
@@ -284,6 +301,7 @@ async function sezFilter(key) {
 /* »+ Nov pregled« iz drevesa: izberi vrsto in tip */
 async function novoChoose() {
   const P = S.proj, T = P.tipi.filter(t => P.cone.some(c => c.tip === t.tip));
+  if (!T.length) { if (await sure('Projekt še nima con.\n\nSeznam se ustvari za cono, zato najprej dodaj tloris in na njem nariši cone.', 'Tlorisi in cone')) renderProj('tlorisi'); return; }
   const a = T.length === 1 ? 0 : await choose('Nov seznam – predloga', T.map(t => t.naziv));
   if (a == null) return;
   S.tip = T[a].tip; S.seznam = false; S.novCona = null;
@@ -357,19 +375,16 @@ async function nadEtaza(id) {
 async function delEtaza(id) {
   const P = S.proj, e = P.etaze.find(x => x.id === id); if (!e) return;
   const cone = P.cone.filter(c => c.etaza === id);
-  if (!await sureHard(`Izbrišem tloris »${e.ime}«${cone.length ? ` in njegovih ${cone.length} con` : ''}?\n\nPregledi in opravila ostanejo, cone pa izginejo s tlorisa. Tega ni mogoče razveljaviti.`)) return;
-  for (const c of cone) if (c.crop) await imgDel(c.crop);
-  if (e.img) await imgDel(e.img);
+  if (!await sureHard(`Izbrišem tloris »${e.ime}«${cone.length ? ` in njegove cone (${cone.length})` : ''}?\n\nSeznami in opravila ostanejo v skupini »Brez cone«, cone pa izginejo s tlorisa. Tega ni mogoče razveljaviti.`)) return;
   P.cone = P.cone.filter(c => c.etaza !== id); P.etaze = P.etaze.filter(x => x.id !== id);
-  await saveProj(); toast('Tloris izbrisan.'); renderProj('tlorisi');
+  await saveProj(); await imgPocisti([e.img, e.pdf && e.pdf.k, ...cone.map(c => c.crop)]); toast('Tloris izbrisan.'); renderProj('tlorisi');
 }
 async function delCona(id) {
   const P = S.proj, c = P.cone.find(x => x.id === id); if (!c) return;
   const n = (await pregledi(P.id)).filter(r => r.cona === c.ime).length;
-  if (!await sureHard(`Izbrišem cono ${c.ime}?${n ? `\n\nIma ${n} pregledov – ti ostanejo, a brez izreza tlorisa.` : ''}`)) return;
-  if (c.crop) await imgDel(c.crop);
+  if (!await sureHard(`Izbrišem cono ${c.ime}?${n ? `\n\nNjeni seznami (${n}) ostanejo v skupini »Brez cone«, a brez tlorisa.` : ''}`)) return;
   P.cone = P.cone.filter(x => x.id !== id);
-  await saveProj(); S.view === 'proj' ? renderProj() : renderEtaza();
+  await saveProj(); await imgPocisti([c.crop]); S.view === 'proj' ? renderProj() : renderEtaza();
 }
 async function delProjekt(id) {
   S.proj = await DB.get('proj', id); if (!S.proj) return;
@@ -384,10 +399,8 @@ async function delTplId(id) {
 }
 async function delPreg(id) {
   const all = await pregledi(S.proj.id), r = all.find(x => x.id === id); if (!r) return;
-  if (!await sure(`Izbrišem kontrolni seznam ${r.cona} (${fazaKr(r)})${r.opombe.length ? ` z ${r.opombe.length} opravili in fotografijami` : ''}?\n\nTega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
-  const used = new Set(); all.filter(x => x.id !== id).forEach(x => x.opombe.forEach(n => napFoto(n).forEach(f => { used.add(f.a); used.add(f.o); })));
-  for (const n of r.opombe) for (const f of napFoto(n)) { if (!used.has(f.a)) await imgDel(f.a); if (!used.has(f.o)) await imgDel(f.o); }
-  await DB.del('preg', id); toast('Pregled izbrisan.');
+  if (!await sure(`Izbrišem kontrolni seznam ${r.cona} (${fazaKr(r)})${r.opombe.length ? ` z vsemi opravili (${r.opombe.length}) in fotografijami` : ''}?\n\nTega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
+  await DB.del('preg', id); await imgPocisti(r.opombe.flatMap(n => napFoto(n).flatMap(f => [f.a, f.o])).concat(Object.values(r.podpisi || {}))); toast('Seznam izbrisan.');
   if (S.preg && S.preg.id === id) S.preg = null;
   pregBack();
 }
@@ -425,7 +438,7 @@ async function lpProjekt(id) {
   const p = await DB.get('proj', id); if (!p) return;
   const a = await choose(p.ime, ['Izbriši projekt z naprave …']); if (a !== 0) return;
   const n = (await pregledi(id)).length;
-  if (!await sureHard(`Izbrišem projekt »${p.ime}« z naprave?\n\n${p.etaze.length} tlorisov, ${p.cone.length} con, ${n} pregledov z vsemi fotografijami. Če projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
+  if (!await sureHard(`Izbrišem projekt »${p.ime}« z naprave?\n\nTlorisov: ${p.etaze.length}, con: ${p.cone.length}, seznamov: ${n}, z vsemi fotografijami. Če projekta nisi izvozil (zip), ga ne bo mogoče vrniti.`, 'Da, projekt trajno izbriši')) return;
   S.proj = p; await deleteProject(true); S.proj = null;
 }
 async function lpEtaza(id) {
@@ -445,7 +458,7 @@ async function lpCona(id) {
 
 /* uvozi projekt: izbira zip ali mapa (vnos datoteke mora biti v istem dotiku, zato sta izbiri oznaki z vnosom) */
 function uvoziProjekt(id) {
-  const d = $('#dlg'), a = id ? `, '${id}'` : '';
+  const d = $('#dlg'), a = id ? `, ${jsq(id)}` : '';
   d.innerHTML = `<div class="box"><div class="q">Uvozi projekt</div>
     <label class="btn full fileb" style="margin-top:6px">Zip datoteka<input type="file" multiple accept=".zip,application/zip,application/x-zip-compressed" onchange="$('#dlg').style.display='none';openZipInput(this${a})"></label>
     <label class="btn full fileb" style="margin-top:6px">Mapa<input type="file" webkitdirectory multiple onchange="$('#dlg').style.display='none';openFolderInput(this${a})"></label>
@@ -480,7 +493,7 @@ function pgBar() {
   return `<button class="btn" onclick="${izv}">Izvozi</button><button class="btn pri" onclick="${nov}">+ Nov</button>`;
 }
 function pgHead() {
-  return head(`<button onclick="renderHome()">Projekti</button>`, esc(S.proj.ime), `<button class="r gear" onclick="renderProjSet()" aria-label="Nastavitve projekta">${GEAR}</button>`);
+  return head(`<button onclick="renderHome()">Projekti</button>`, S.proj.ime, `<button class="r gear" onclick="renderProjSet()" aria-label="Nastavitve projekta">${GEAR}</button>`);
 }
 function pgShell(body, extra) {
   render(pgHead() + pgTop() + (extra || '') + `<main>${body}</main><div class="bar">${pgBar()}</div>`);
@@ -492,9 +505,9 @@ async function renderProjSet() {
   render(head(`<button onclick="renderPg()">Nazaj</button>`, 'Nastavitve projekta', '') + `<main>
     <div class="sec" style="margin-top:6px">
       ${nrow({ ico: 'proj', title: 'Podatki projekta', sub: 'naziv, investitor, podpisniki', on: "renderProj('projekt')" })}
-      ${nrow({ ico: 'plan', title: 'Tlorisi in cone', sub: `${new Set(P.etaze.map(e => e.nad || e.ime)).size} nadstropij · ${P.etaze.length} risb · ${P.cone.length} con`, on: "renderProj('tlorisi')" })}
+      ${nrow({ ico: 'plan', title: 'Tlorisi in cone', sub: `${sklon(P.etaze.length, 'tloris', 'tlorisa', 'tlorisi', 'tlorisov')} · ${sklon(P.cone.length, 'cona', 'coni', 'cone', 'con')}`, on: "renderProj('tlorisi')" })}
       ${nrow({ ico: 'task', title: 'Faze', sub: fazeP(P).map(f => f.kr).join(' → '), on: 'renderFaze()' })}
-      ${nrow({ ico: 'list', title: 'Predloge', sub: `${P.predloge.length} predlog · ${(P.skom || []).length} splošnih komentarjev`, on: "renderProj('predloge')" })}
+      ${nrow({ ico: 'list', title: 'Predloge', sub: `${sklon(P.predloge.length, 'predloga', 'predlogi', 'predloge', 'predlog')} · splošni komentarji: ${(P.skom || []).length}`, on: "renderProj('predloge')" })}
     </div>
     <div class="sec">
       ${nrow({ ico: 'zip', title: 'Varnostna kopija', sub: (bi && bi.need ? '<b style="color:var(--ink);font-weight:600">priporočen izvoz</b> · ' : '') + 'zadnji izvoz: ' + esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity)), on: "renderProj('projekt')" })}
@@ -525,7 +538,7 @@ async function renderFaze() {
   render(head(`<button onclick="renderProjSet()">Nazaj</button>`, 'Faze', '') + `<main>
     <div class="hint" style="padding:12px 16px 4px">Faze se razlikujejo le po vrstnem redu. Nova faza prevzame odprta opravila iz zadnje faze cone (oznake ostanejo), ta pa se zaključi in zaklene. Fazo lahko preskočiš.</div>
     <div class="sec">${F.map((f, i) => { const n = all.filter(r => fazaId(r) === f.id).length;
-      return nrow({ title: `${i + 1}. ${esc(f.kr)} <span style="font-weight:400;color:var(--mut)">· ${esc(f.ime)}</span>`, sub: FVRSTA[f.vrsta] + (n ? ` · ${n} seznamov` : ''), on: `fazaMenu('${esc(f.id)}')` }); }).join('')}</div>
+      return nrow({ title: `${i + 1}. ${esc(f.kr)} <span style="font-weight:400;color:var(--mut)">· ${esc(f.ime)}</span>`, sub: FVRSTA[f.vrsta] + (n ? ` · ${sklon(n, 'seznam', 'seznama', 'seznami', 'seznamov')}` : ''), on: `fazaMenu(${jsq(f.id)})` }); }).join('')}</div>
   </main><div class="bar"><button class="btn pri" onclick="fazaEdit()">+ Nova faza</button></div>`);
 }
 async function fazaMenu(id) {
@@ -545,7 +558,7 @@ async function fazaMenu(id) {
 async function fazaEdit(id) {
   const P = S.proj, F = fazeP(P), f = F.find(x => x.id === id);
   const r = await dialog(f ? 'Uredi fazo' : 'Nova faza', { fields: [
-    { key: 'ime', label: 'Ime (npr. Ponovni pregled)', value: f ? f.ime : '' },
+    { key: 'ime', label: 'Ime (npr. Ponovni pregled)', value: f ? f.ime : '', req: true },
     { key: 'kr', label: 'Kratica – tudi predpona oznak opravil (npr. PON)', value: f ? f.kr : '' },
     { key: 'vrsta', label: 'Ocenjevanje točk predloge', value: f ? f.vrsta : 'KONČNI', choices: [{ v: 'PRVI', t: 'Da – točke in prevzeta opravila (kot QAC)' }, { v: 'KONČNI', t: 'Ne – samo prevzeta opravila (kot PRIM)' }] }
   ], ok: 'Shrani' });

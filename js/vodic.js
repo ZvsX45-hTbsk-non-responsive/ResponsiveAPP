@@ -6,14 +6,17 @@
 const vodSez = () => S.proj && $('#app .pgtop') && S.pgView !== 'map';
 const NAMIGI = [
   { id: 'n_uvoz', str: 'domov', ko: () => !S.proj && !S.projects.length, c: '.fileb', n: 'Uvozi projekt', t: 'Odpre izbiro datoteke. Izberi zip.' },
-  { id: 'n_filter', str: 'seznami', ko: () => vodSez() && (S.pgKind || 'sez') === 'sez', c: '.pgf', n: 'Filter', t: 'Prikaže samo izbrane prostore, stanja ali datume.' },
-  { id: 'n_tloris', str: 'seznami', ko: () => vodSez() && (S.pgKind || 'sez') === 'sez', c: '.pgtop .ic2 button:last-child', n: 'Prikaz na tlorisu', t: 'Pokaže prostore na tlorisu.' },
-  { id: 'n_opravila', str: 'seznami', ko: () => vodSez() && (S.pgKind || 'sez') === 'sez', c: '.pgtop .seg:not(.ic2) button:last-child', n: 'Opravila', t: 'Seznam vseh pomanjkljivosti.' },
+  { id: 'n_filter', str: 'seznami', ko: () => vodSez() && (S.pgKind || 'sez') === 'sez', c: '.pgf', n: 'Filter', t: 'Prikaže samo izbrane cone, stanja ali datume.' },
+  { id: 'n_tloris', str: 'seznami', ko: () => vodSez() && (S.pgKind || 'sez') === 'sez', c: '.pgtop .ic2 button:last-child', n: 'Prikaz na tlorisu', t: 'Pokaže cone na tlorisu.' },
+  { id: 'n_opravila', str: 'seznami', ko: () => vodSez() && (S.pgKind || 'sez') === 'sez', c: '.pgtop .seg:not(.ic2) button:last-child', n: 'Opravila', t: 'Vsa opravila projekta na enem mestu.' },
   { id: 'n_zobnik', str: 'seznami', ko: () => vodSez() && (S.pgKind || 'sez') === 'sez', c: 'header .gear', n: 'Izvoz projekta', t: 'Izvoz zipa je pod zobnikom, Varnostna kopija.' },
-  { id: 'n_prostor', str: 'tloris', ko: () => S.proj && $('#app .pgtop') && S.pgView === 'map' && (S.pgKind || 'sez') === 'sez', c: '.tlz polygon.st', n: 'Prostor', t: 'Tapni prostor in spodaj se pokažejo njegovi seznami.' },
-  { id: 'n_pika', str: 'tlorisopr', ko: () => S.proj && $('#app .pgtop') && S.pgView === 'map' && S.pgKind === 'opr', c: '.tld:not(.dim)', n: 'Pomanjkljivost', t: 'Tapni piko in spodaj se pokažejo opravila na tem mestu.' },
+  { id: 'n_prostor', str: 'tloris', ko: () => S.proj && $('#app .pgtop') && S.pgView === 'map' && (S.pgKind || 'sez') === 'sez', c: '.tlz polygon.st', n: 'Cona', t: 'Tapni cono in pokažejo se njeni seznami.' },
+  { id: 'n_pika', str: 'tlorisopr', ko: () => S.proj && $('#app .pgtop') && S.pgView === 'map' && S.pgKind === 'opr', c: '.tld:not(.dim)', n: 'Opravilo', t: 'Tapni piko in pokažejo se opravila na tem mestu.' },
+  { id: 'n_nov', str: 'seznami', ko: () => vodSez() && (S.pgKind || 'sez') === 'sez' && S.proj.cone.length && !zaklenjen(), c: '.bar .btn.pri', n: 'Nov seznam', t: 'Izbereš cono in začneš pregled.' },
+  { id: 'n_ocena', str: 'pregled', ko: () => S.preg && !closed(), c: '.item .seg.yn', n: 'Ocena točke', t: 'Izberi ustrezno ali neustrezno. Pri neustrezno se odpre novo opravilo.' },
+  { id: 'n_lega', str: 'opravilo', ko: () => napOdprt() && S.napNew, c: '#pzone', n: 'Lokacija', t: 'Tapni mesto na tlorisu. Brez fotografije in lokacije se novo opravilo ne shrani.' },
   { id: 'n_opravilo', str: 'opravila', ko: () => vodSez() && S.pgKind === 'opr', c: '.orow', n: 'Opravilo', t: 'Odpre opis, fotografije in komentarje.' },
-  { id: 'n_komentar', str: 'opravilo', ko: () => S.proj, c: '#komO', n: 'Komentar', t: 'Napiši komentar, lahko dodaš sliko.' },
+  { id: 'n_komentar', str: 'opravilo', ko: () => S.proj && S.nap && !S.napNew, c: '#komO', n: 'Komentar', t: 'Napiši komentar, lahko dodaš sliko.' },
   { id: 'n_kopija', str: 'nastavitve', ko: () => S.proj, c: '[onclick="renderProj(\'projekt\')"]', zad: 1, n: 'Varnostna kopija', t: 'Tukaj je izvoz projekta.' },
   { id: 'n_izvoz', str: 'izvoz', ko: () => S.proj, c: '[onclick="exportZip()"].nrow', n: 'Izvozi projekt', t: 'Naredi zip za sodelavca ali varnostno kopijo.' }
 ];
@@ -34,7 +37,7 @@ function vodPoglej() {
 }
 function vodPokazi(k) {
   const el = document.createElement('div'), c = vodCilj(k), se = NAMIGI.some(q => q !== k && q.str === k.str && !(CFG.vod || {})[q.id] && vodCilj(q));
-  el.id = 'vod'; el.innerHTML = `<i></i><i></i><i></i><i></i><b class="vr"></b><div class="vb" role="dialog" aria-live="polite"><b>${k.n}</b><p>${k.t}</p><div><button class="vp">Ne kaži več</button><button class="btn pri vn">${se ? 'Naprej' : 'V redu'}</button></div></div>`;
+  el.id = 'vod'; el.innerHTML = `<i></i><i></i><i></i><i></i><b class="vr"></b><div class="vb" role="dialog" aria-live="polite"><b>${k.n}</b><p>${tp(k.t)}</p><div><button class="vp">Ne kaži več</button><button class="btn pri vn">${se ? 'Naprej' : 'V redu'}</button></div></div>`;
   const naprej = () => { vodVideno([k.id]); vodSkrij(); vodPoglej(); }, stran = () => { vodStran(k.str); vodSkrij(); };
   VOD = { k, el, cilj: c, esc: e => { if (e.key === 'Escape' && !vodVidno('#dlg')) stran(); },
     klik: e => { if (!VOD || el.contains(e.target)) return; vodVideno([k.id]); vodSkrij(); } };   /* tapnjen označeni gumb: naredi svoje, namig izgine */

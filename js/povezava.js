@@ -162,7 +162,7 @@ async function izgubljeniSklopi(P, t, nove) {
   return t.postavke.filter(p => p.sp && m[p.st] && !st.has(p.st)).map(p => ({ sklop: p.sklop, n: m[p.st] }));
 }
 const oprN = n => `${n} ${n % 100 === 1 ? 'opravilo' : n % 100 === 2 ? 'opravili' : n % 100 === 3 || n % 100 === 4 ? 'opravila' : 'opravil'}`;
-const opozorilo = t => dialog(t, { ok: 'V redu', cancel: 'Zapri' });
+const opozorilo = t => dialog(t, { ok: 'V redu', samoOk: true });
 const sklopOpozorilo = L => opozorilo(`Sklopa ni mogoče izbrisati, ker so nanj vezana opravila (opombe):\n\n${L.map(x => `• ${x.sklop} – ${oprN(x.n)}`).join('\n')}\n\nIzbrišeš lahko posamezne točke. Njihova opravila se prestavijo na točko »Drugo« istega sklopa.`);
 /* preverjanje uvoza točk (Excel): izg = manjkajoči sklopi z opravili (uvoz ni dovoljen), brez = manjkajoči sklopi brez opravil,
    tocke = manjkajoče točke z opravili (prestavijo se na »Drugo«) */
