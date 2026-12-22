@@ -936,3 +936,25 @@ html.dark .gi > div.rd { color:#ff9a90; }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .gm > .g1 { background:#fff; } html.dark .gm > .g1 { background:#25282c; } }
 /* med raztegom z dvema prstoma tloris ne drsi še sam zase */
 .zone.pinching { overflow:hidden; touch-action:none; }
+/* okno: v vidnem delu nad tipkovnico, drsenje ne gre na stran zadaj */
+#dlg { top:var(--vt, 0px); bottom:auto; height:var(--vh, 100%); } #dlg .box { max-height:min(90vh, 100%); overscroll-behavior:contain; } #dlg.poln .box { max-height:100%; }
+
+/* ---------------- vsa okna: isto steklo kot meniji, plavajoča kartica */
+#dlg:not(.poln) { background:rgba(16,17,20,.22); padding:max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); box-sizing:border-box; }
+#dlg:not(.poln) .box, html.pc #dlg:not(.poln) .box { border:0; border-radius:30px; padding:22px 20px 18px; color:#101114; scrollbar-width:none;
+  background:radial-gradient(120% 90px at 22% 0, rgba(255,255,255,.9), rgba(255,255,255,0) 72%), linear-gradient(160deg, rgba(255,255,255,.72), rgba(240,243,250,.64) 55%, rgba(250,251,254,.74));
+  -webkit-backdrop-filter:blur(14px) saturate(1.9) brightness(1.06); backdrop-filter:blur(14px) saturate(1.9) brightness(1.06);
+  box-shadow:0 0 1.5px rgba(30,40,70,.45), 0 14px 40px rgba(30,40,70,.24), inset 0 0 5px rgba(255,255,255,.9), inset 0 0 20px rgba(255,255,255,.6), inset 10px 0 26px -16px rgba(255,90,160,.2), inset -10px 0 28px -16px rgba(0,170,255,.26), inset 0 -12px 28px -16px rgba(255,180,50,.2); }
+#dlg:not(.poln) .box::-webkit-scrollbar { display:none; }
+#dlg:not(.poln) :is(input[type=text],input[type=date],input[type=url],input[type=password],textarea,select) { background:rgba(255,255,255,.5); border-color:rgba(60,70,100,.28); border-radius:14px; }
+#dlg:not(.poln) .btn { border-radius:16px; background:rgba(255,255,255,.45); } #dlg:not(.poln) .f label, #dlg:not(.poln) .q { color:inherit; }
+html.dark #dlg:not(.poln) { background:rgba(0,0,0,.34); }
+html.dark #dlg:not(.poln) .box, html.dark.pc #dlg:not(.poln) .box { color:#f3f4f6;
+  background:radial-gradient(120% 90px at 22% 0, rgba(255,255,255,.12), rgba(255,255,255,0) 72%), linear-gradient(160deg, rgba(48,52,60,.78), rgba(30,33,39,.72) 55%, rgba(42,46,54,.8)); -webkit-backdrop-filter:blur(14px) saturate(1.7); backdrop-filter:blur(14px) saturate(1.7);
+  box-shadow:0 0 0 .5px rgba(255,255,255,.24), 0 16px 44px rgba(0,0,0,.55), inset 0 1px 2px rgba(255,255,255,.28), inset 0 0 18px rgba(255,255,255,.06), inset 10px 0 26px -16px rgba(255,90,160,.28), inset -10px 0 28px -16px rgba(0,170,255,.32), inset 0 -12px 28px -16px rgba(255,180,50,.2); }
+html.dark #dlg:not(.poln) :is(input[type=text],input[type=date],input[type=url],input[type=password],textarea,select) { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.22); }
+html.dark #dlg:not(.poln) .btn { background:rgba(255,255,255,.08); }
+@media (prefers-reduced-transparency:reduce) { #dlg:not(.poln) .box { background:#fff !important; } html.dark #dlg:not(.poln) .box { background:#25282c !important; } }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { #dlg:not(.poln) .box { background:#fff !important; } html.dark #dlg:not(.poln) .box { background:#25282c !important; } }
+/* vrstica nad seznamom: Seznami/Opravila, prikaz in filter so enako visoki */
+.pgtop .seg button, .pgtop .seg.ic2 button, .pgtop .pgf { box-sizing:border-box; height:36px; padding-top:0; padding-bottom:0; } .pgtop .pgf { min-height:0; }

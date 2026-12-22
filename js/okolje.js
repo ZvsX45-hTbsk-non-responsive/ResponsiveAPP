@@ -133,3 +133,22 @@ const vKom = el => !!(el && el.closest && el.closest('#komO'));
 document.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
 document.addEventListener('drop', e => { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); if (!fotoOd(e.dataTransfer.files, vKom(e.target)) && napOdprt()) toast('Sem lahko spustiš samo fotografije.'); });
 document.addEventListener('paste', e => { if (e.clipboardData && fotoOd(e.clipboardData.files, vKom(e.target))) e.preventDefault(); });
+
+/* ---------------- odprto okno: stran zadaj miruje. Drsi le vsebina okna, na njenem robu se poteg ustavi (iPhone bi ga prenesel na stran). */
+{
+  let y0 = 0, x0 = 0;
+  const lahko = (el, dy, okno) => { for (let x = el; x && okno.contains(x); x = x.parentElement) {
+      const m = x.scrollHeight - x.clientHeight; if (m < 2 || !/auto|scroll/.test(getComputedStyle(x).overflowY)) continue;
+      if (dy > 0 ? x.scrollTop > 0 : x.scrollTop < m - 1) return true; } return false; };
+  const okno = e => { const d = $('#dlg'); return d && d.style.display === 'flex' && d.contains(e.target) ? d : null; };
+  document.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchmove', e => { const d = okno(e); if (!d || !e.cancelable) return;
+    const y = e.touches[0].clientY, x = e.touches[0].clientX, dy = y - y0, dx = x - x0; if (e.touches.length > 1) return e.preventDefault();
+    if (Math.abs(dy) < Math.abs(dx) && e.target.tagName === 'INPUT') return;   /* premik po besedilu v polju */
+    y0 = y; x0 = x; if (!dy || !lahko(e.target, dy, d)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('wheel', e => { const d = okno(e); if (d && !e.ctrlKey && !lahko(e.target, -e.deltaY, d)) e.preventDefault(); }, { passive: false });
+  /* ob odprti tipkovnici je okno v vidnem delu nad njo, zato strani ni treba premikati */
+  const vv = window.visualViewport; if (vv) { const f = () => { const s = document.documentElement.style, t = innerHeight - vv.height > 80;
+      if (t) { s.setProperty('--vt', vv.offsetTop + 'px'); s.setProperty('--vh', vv.height + 'px'); } else { s.removeProperty('--vt'); s.removeProperty('--vh'); } };
+    vv.addEventListener('resize', f); vv.addEventListener('scroll', f); }
+}
