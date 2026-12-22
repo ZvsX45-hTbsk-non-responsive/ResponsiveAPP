@@ -146,7 +146,6 @@ function renderPreg() {
 }
 /* ================================================================ splošni komentarji
    Shranjeni v projektu, veljajo za vse preglede istega tipa (npr. vsa stanovanja), tudi zaključene. Brez lokacije. */
-function skomList(r) { return skomSorted(r, (S.proj.skom || []).filter(k => k.tip === r.tip)); }
 /* isti komentarji kot v predlogi: tukaj jih lahko dodaš, urediš ali izbrišeš, sprememba velja povsod */
 function skomHtml() {
   const r = R(), L = skomNum(r), ro = closed(), tip = esc(r.tip);
@@ -155,7 +154,7 @@ function skomHtml() {
     return ro ? h : swipe(h, [['Izbriši', `delSkom('${esc(k.id)}','${tip}',true)`, 'del']]); };
   return `<div class="tnode f" onclick="S.skOpen=!S.skOpen;$('#skom').innerHTML=skomHtml()"><span class="tw">${S.skOpen ? '⌄' : '›'}</span>${ICO.note}<b>Splošni komentarji predloge</b><span class="tc">${L.length || ''}</span></div>
     ${S.skOpen ? L.map(vrsta).join('')
-      + `<div class="hint" style="padding:8px 16px 10px">Skupni za vse sezname »${esc(tipNaziv(r.tip))}«. ${ro ? 'Urejaš jih v predlogi ali v odprtem seznamu.' : 'Kar tukaj dodaš, spremeniš ali izbrišeš, velja v predlogi in v vseh seznamih.'}</div>`
+      + `<div class="hint" style="padding:8px 16px 10px">Skupni za vse sezname »${esc(tipNaziv(r.tip))}«. ${ro ? 'Prikazani so komentarji ob zaključku; poznejše spremembe na ta seznam ne vplivajo.' : 'Kar tukaj dodaš, spremeniš ali izbrišeš, velja v predlogi in v vseh seznamih.'}</div>`
       + (ro ? '' : `<div class="pad"><button class="btn" onclick="addSkom(null,'${tip}',true)">+ Splošni komentar</button></div>`) : ''}`;
 }
 /* urejanje splošnih komentarjev predloge (Nastavitve → Predloge) */
@@ -237,7 +236,7 @@ function stChoices(r, splLabel) {
 async function izberiTocko(r, naslov) {
   const f = await dialog(naslov, { fields: [{ key: 'st', label: 'Sklop in točka', value: '', choices: [{ v: '', t: 'Izberi točko …' }].concat(stChoices(r).slice(1)) }], ok: 'Naprej' });
   if (!f) return null;
-  if (!f.st) { toast('Izberi točko. Če nobena ne ustreza, izberi »Drugo« v pravem sklopu.', 4000); return izberiTocko(r, naslov); }
+  if (!f.st) { toast('Izberi točko. Če nobena ne ustreza, izberi »Druge opombe« na koncu seznama.', 4000); return izberiTocko(r, naslov); }
   return f;
 }
 async function newQacTask() {
@@ -354,7 +353,7 @@ async function finishPreg() {
   const m = missing(R());
   if (m.length) return toast('Manjka: ' + m.slice(0, 12).join(', ') + (m.length > 12 ? ' …' : ''), 6000);
   if (!await sure('Zaključim pregled? Nato lahko ustvariš PDF zapisnik.', 'Zaključi')) return;
-  R().stanje = 'Zaključeno'; R().zakljucil = (CFG.user || '') + ', ' + nowStr();
+  R().stanje = 'Zaključeno'; zamrzniSkom(R()); R().zakljucil = (CFG.user || '') + ', ' + nowStr();
   await savePreg(true);
   toast('Zaključeno. PDF dobiš z gumbom »PDF zapisnik«.', 4000); renderPreg();
   setTimeout(askBackupAfterFinish, 600);
@@ -363,7 +362,7 @@ async function reopenPreg() {
   const later = (S.conaPrs || []).find(x => x.id !== R().id && fazaIx(x) > fazaIx(R()));
   if (later) return toast(`Faza je zamrznjena – cona že ima ${fazaKr(later)}. Urejaš v ${fazaKr(later)}.`, 4500);
   if (!await sure('Ponovno odprem pregled za urejanje?', 'Odpri')) return;
-  R().stanje = 'Odprto'; await savePreg(true); renderPreg();
+  R().stanje = 'Odprto'; delete R().skomZ; skomApply(R()); await savePreg(true); renderPreg();
 }
 
 /* ================================================================ tloris cone s pini */

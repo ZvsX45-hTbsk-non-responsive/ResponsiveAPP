@@ -175,9 +175,9 @@ async function ustvari() {
     if (prej) {
       if (prej.stanje !== 'Zaključeno') {
         if (!await sure(`${fazaKr(prej)} cone ${cona} se zaključi in zaklene.\n\nOd zdaj urejaš samo v ${F.kr}, ${fazaKr(prej)} ostane kot zapisnik.`, 'Nadaljuj')) return;
-        prej.stanje = 'Zaključeno'; prej.zakljucil = (CFG.user || '') + ', ' + nowStr(); stampPreg(prej); prej.dirty = true; await DB.put('preg', prej.id, prej);
+        prej.stanje = 'Zaključeno'; zamrzniSkom(prej); prej.zakljucil = (CFG.user || '') + ', ' + nowStr(); stampPreg(prej); prej.dirty = true; await DB.put('preg', prej.id, prej);
       }
-      r.izvor = prej.id; carryPrej(r, prej); urediTocke(r, [prej].concat(prs)); prefillOdg(r, prs);
+      r.izvor = prej.id; carryPrej(r, prej); urediTocke(r, [prej].concat(prs)); splNaDrugo(r); prefillOdg(r, prs);
       if (prej.prisotni) r.prisotni = clone(prej.prisotni);
     }
     await DB.put('preg', r.id, r); novi = r.id;

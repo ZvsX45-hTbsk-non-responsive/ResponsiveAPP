@@ -313,7 +313,7 @@ function skomSorted(r, L) {
   return L.slice().sort((a, b) => ix(a.st) - ix(b.st));
 }
 /* splošni komentarji pregleda, oštevilčeni S1, S2 …  */
-function skomNum(r) { return skomSorted(r, (S.proj.skom || []).filter(k => k.tip === r.tip)).map((k, i) => Object.assign({ oz: 'S' + (i + 1) }, k)); }
+function skomNum(r) { return skomSorted(r, skomZa(r)).map((k, i) => Object.assign({ oz: 'S' + (i + 1) }, k)); }
 /* izbira predloge za cono: vrednost je tip predloge (ena predloga = ena skupina con) */
 function predlogaChoices(cur) {
   const P = S.proj, L = P.predloge.map(t => ({ v: t.tip, t: tipNaziv(t.tip) })).filter((x, i, a) => a.findIndex(y => y.v === x.v) === i);

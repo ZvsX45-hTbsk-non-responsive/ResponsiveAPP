@@ -32,7 +32,7 @@ function renderTpl() {
       ${nrow({ title: val(T.tip ? tipNaziv(T.tip) : T.kratko), sub: 'Kratko ime (npr. Stanovanja) – na tlorisu, seznamih in pri conah', on: "tplField('kratko')", cls: 'kv' })}
       ${nrow({ title: val(String(T.uvod || '').split('\n').filter(Boolean).slice(0, 2).join(' · ')), sub: 'Uvodno besedilo zapisnika', on: "tplField('uvod')", cls: 'kv' })}
     </div>
-    ${groups.map(g => `<div class="sec tree">
+    ${groups.map(g => T.postavke[g.idx[0]].sz ? `<div class="sec tree"><div class="tnode f nofold" onclick="sklopInfo()">${ICO.folder}<b>${esc(g.sklop)}</b></div>${nrow({ title: `<span class="stc">${esc(ozP(T.postavke[g.idx[0]]))}</span>${esc(T.postavke[g.idx[0]].besedilo)}`, sub: 'samodejni sklop · vedno zadnji', on: 'sklopInfo()', cls: 'titm' })}</div>` : `<div class="sec tree">
       ${swipe(`<div class="tnode f nofold" onclick="sklopMenu(${g.idx[0]})">${ICO.folder}<b>${esc(g.sklop)}</b><span class="tc">${g.idx.length}</span><span class="tmore">⋯</span></div>`, [['Preimenuj', `sklopRename(${g.idx[0]})`], ['Izbriši', `sklopDel(${g.idx[0]})`, 'del']])}
       ${g.idx.map(i => { const p = T.postavke[i];
         if (p.sp) return nrow({ title: `<span class="stc">${esc(ozP(p))}</span>${esc(p.besedilo)}`, sub: 'samodejna točka · neobvezna', on: `drugoInfo()`, cls: 'titm' });
@@ -100,6 +100,7 @@ async function editItem(i) {
   Object.assign(p, { besedilo: f.besedilo, obvezno: f.obvezno });
   renderTplKeep();
 }
+function sklopInfo() { toast('Sklop »Drugo« s točko »Druge opombe« je v vsaki predlogi samodejen in vedno zadnji.', 4500); }
 function drugoInfo() { toast('Točka »Drugo« je v vsakem sklopu samodejna in vedno zadnja. Ni je mogoče izbrisati.', 4500); }
 /* sklop z vsaj enim opravilom se ne sme izbrisati */
 async function smemIzbrisatiSklop(sk) {
@@ -144,7 +145,7 @@ function addSklop() {
 function moveItem(i, d) {
   const j = i + d; if (j < 0 || j >= T.postavke.length || T.postavke[i].sp) return;
   if (d > 0 && T.postavke[j].sp) {   /* čez »Drugo« v naslednji sklop */
-    const nasl = T.postavke[j + 1]; if (!nasl) return;
+    const nasl = T.postavke[j + 1]; if (!nasl || nasl.sz) return;
     const [p] = T.postavke.splice(i, 1); p.sklop = nasl.sklop; T.postavke.splice(j, 0, p); return renderTplKeep();
   }
   if (T.postavke[j].sklop !== T.postavke[i].sklop) T.postavke[i].sklop = T.postavke[j].sklop;

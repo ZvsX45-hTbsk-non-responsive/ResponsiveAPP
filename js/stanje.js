@@ -214,7 +214,7 @@ async function obhodAt(fx, fy, etazaId) {
   let r = all.filter(x => x.cona === c.ime).sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1))[0];
   if (r && r.stanje === 'Zaključeno') {
     if (!await sure(`${fazaKr(r)} cone ${c.ime} je zaključen.\n\nGa ponovno odprem in dodam opravilo?`, 'Odpri')) return renderStanje(etazaId);
-    r.stanje = 'Odprto'; stampPreg(r); r.dirty = true; await DB.put('preg', r.id, r);
+    r.stanje = 'Odprto'; delete r.skomZ; stampPreg(r); r.dirty = true; await DB.put('preg', r.id, r);
   }
   if (!r) {
     const tpl = P.predloge.find(t => t.tip === c.tip);

@@ -89,3 +89,5 @@ Glavna polja: `cona`, `tip`, `faza` (id faze projekta), `vrsta` (`PRVI` = faza z
 Točke v `predloga.postavke`: `st` je stalen ključ točke (nanj so vezani `odg`, `opombe` in splošni komentarji; ne spreminjaj), `oz` vidna številka (sklop.točka), `si` ime sklopa brez številke. Ob uvozu predloge iz Excela obdržijo ključ točke, ki se ujemajo po oznaki ali besedilu. `predlogaTs` je čas zadnje uskladitve odprtega seznama s predlogo.
 
 Točka s `sp: 1` je samodejna točka »Drugo«: vsak sklop ima natanko eno, vedno zadnjo in neobvezno. Če je v Excelu ni, jo aplikacija doda sama.
+
+Zadnji sklop vsake predloge je samodejni sklop »Drugo« z eno točko »Druge opombe« (`sz: 1`). `skomZ` so splošni komentarji, kakršni so bili ob zaključku seznama.
