@@ -231,7 +231,7 @@ async function applyZoneOps(P, ops) {
     if (o.k === 'upd') {
       if (o.z.ime !== o.ime) for (const r of prs) if (r.cona === o.z.ime) { r.cona = o.ime; await DB.put('preg', r.id, r); }
       Object.assign(o.z, { ime: o.ime, tip: o.tip, naziv: o.naziv });
-      if (o.pts) { o.z.pts = o.pts; o.z.crop = await makeCrop(o.z); }
+      if (o.pts) { const st = o.z.pts; o.z.pts = o.pts; o.z.crop = await makeCrop(o.z); await ohraniLego(P, o.z.ime, st, o.pts); }
     } else {
       loading(true, `Cona ${o.ime} …`);
       const z = { id: o.k === 'new' ? o.id : 'c_' + uid(), ime: o.ime, tip: o.tip, naziv: o.naziv, etaza: o.et.id, pts: o.k === 'new' ? o.pts : clone(o.z.pts) };

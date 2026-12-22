@@ -253,7 +253,7 @@ async function zoneForm(c) {
 async function newZone(pts) {
   if (Z.redraw) {
     const c = S.proj.cone.find(x => x.id === Z.redraw); Z.redraw = null;
-    if (c) { c.pts = pts; await run(async () => { c.crop = await makeCrop(c); }, 'Izrezujem cono …'); await saveProj(); toast('Oblika cone ' + c.ime + ' posodobljena.'); }
+    if (c) { const st = c.pts; c.pts = pts; await run(async () => { c.crop = await makeCrop(c); await ohraniLego(S.proj, c.ime, st, pts); }, 'Izrezujem cono …'); await saveProj(); toast('Oblika cone ' + c.ime + ' posodobljena.'); }
     Z.pts = []; Z.mode = 'pan'; return renderEtaza();
   }
   const f = await zoneForm({ ime: suggestName() });
@@ -294,6 +294,26 @@ async function etazaMenu() {
 }
 
 /* izrez cone iz tlorisa etaže; zunaj večkotnika posvetljeno */
+/* okvir izreza cone (lega opravil je shranjena glede nanj) */
+function okvirCone(pts) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), pad = 0.03;
+  return [Math.max(0, Math.min(...xs) - pad), Math.max(0, Math.min(...ys) - pad), Math.min(1, Math.max(...xs) + pad), Math.min(1, Math.max(...ys) + pad)];
+}
+/* nova oblika cone: opravila ostanejo na istem mestu tlorisa */
+async function ohraniLego(P, ime, stare, nove) {
+  if (!stare || stare.length < 3 || !nove || nove.length < 3) return 0;
+  const a = okvirCone(stare), b = okvirCone(nove); if (a.every((v, i) => Math.abs(v - b[i]) < 1e-9)) return 0;
+  const f = (v, i) => +Math.max(0, Math.min(1, (a[i] + v * (a[i + 2] - a[i]) - b[i]) / (b[i + 2] - b[i]))).toFixed(4), now = Date.now(); let n = 0;
+  for (const r of await pregledi(P.id)) {
+    if (r.cona !== ime) continue; let ch = false;
+    for (const o of (r.opombe || [])) {
+      const L = [o, ...(o.tocke || [])].filter(q => q.x !== '' && q.x != null); if (!L.length) continue;
+      r.ts = r.ts || {}; L.forEach(q => { q.x = f(+q.x, 0); q.y = f(+q.y, 1); }); zigDelov(r, o.id, ['lo'], now); ch = true; n++;
+    }
+    if (ch) { r.dirty = true; await DB.put('preg', r.id, r); }
+  }
+  return n;
+}
 async function makeCrop(c) {
   const e = S.proj.etaze.find(x => x.id === c.etaza);
   const img = await loadImage(await imgGet(e.img));
