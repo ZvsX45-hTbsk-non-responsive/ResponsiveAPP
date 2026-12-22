@@ -241,7 +241,7 @@ function renderSettings() {
       <div class="lbl">Tvoji podatki</div>
       ${nrow({ title: esc(CFG.user), sub: esc(CFG.ust || ''), on: 'osebaUredi()' })}
     </div>
-    <div class="sec">${nrow({ title: 'Kratka navodila', sub: 'pokaže gumbe za uvoz, iskanje, tloris, komentar in izvoz', on: 'vodZnova()' })}</div>
+    <div class="sec">${nrow({ title: 'Kratka navodila', sub: 'znova pokaže kratke namige pri gumbih', on: 'vodZnova()' })}</div>
     <div class="sec">
       <div class="lbl">Videz</div>
       <div class="seg">${[['auto', 'Samodejno'], ['light', 'Svetlo'], ['dark', 'Temno']].map(([t, n]) => `<button data-t="${t}" class="${(CFG.theme || 'auto') === t ? 'on' : ''}" onclick="setTheme('${t}')">${n}</button>`).join('')}</div>

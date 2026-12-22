@@ -61,3 +61,35 @@ async function stisniVse() {
   } catch (e) { stiskNapis('Na tej napravi ni uspelo. Fotografije so ostale nespremenjene.'); }
   finally { STISK.vse = null; storageText().then(t => { const e = $('#stInfo'); if (e) e.textContent = t; }); }
 }
+/* ---------------- ob izvozu: po želji najprej zmanjša fotografije, ki gredo v zip
+   Že pregledane (meta »stisnjene«) se ne berejo znova. Vrne false = izvoz preklican. */
+const izvFoto = L => [...new Set(L.flatMap(r => r.opombe.flatMap(n => n.foto.concat(...komList(n).map(k => k.foto || [])).map(f => f.a))))];
+async function stiskIzvoz(P) {
+  const znane = new Set(await DB.get('meta', 'stisnjene') || []), nove = [], shrani = () => DB.put('meta', 'stisnjene', [...znane]);
+  const ids = izvFoto(await pregledi(P.id)).filter(id => !znane.has(id));
+  try { for (let i = 0; i < ids.length; i++) { if (i % 20 === 0) loading(true, `Preverjam fotografije ${i} od ${ids.length} …`);
+    const u = await imgRaw(ids[i]); if (typeof u !== 'string') continue; if (jeStisnjena(u)) znane.add(ids[i]); else nove.push([ids[i], u.length]); } } finally { loading(false); }
+  await shrani(); if (!nove.length) return true;
+  const vel = nove.reduce((a, x) => a + x[1], 0);
+  const a = await choose(`Zmanjšam fotografije pred izvozom?\n\nNezmanjšanih: ${nove.length} (${mb(vel)} MB). Po tem so okoli tretjino manjše, ločljivost ostane ista. Zmanjšajo se tudi na tej napravi.${nove.length > 60 ? '\n\nTo lahko traja dlje. Aplikacija naj ostane odprta.' : ''}`, ['Zmanjšaj in izvozi', 'Izvozi brez zmanjšanja']);
+  if (a == null) return false; if (a === 1) return true;
+  let stoj = false, wl = null, nap = 0, konec = false; const t0 = Date.now();
+  try { wl = await navigator.wakeLock.request('screen'); } catch (e) {}
+  const okno = dialog('Zmanjšujem fotografije …', { choices: ['Preskoči ostale in izvozi'], cancel: 'Prekliči izvoz' }).then(v => { stoj = true; return v; });
+  for (let i = 0; i < nove.length && !stoj; i++) {
+    const s = i > 2 ? (Date.now() - t0) / i * (nove.length - i) / 1000 : 0, q = $('#dlg .q');
+    if (q) q.textContent = `Zmanjšujem fotografije: ${i + 1} od ${nove.length}${s > 90 ? `\nše približno ${Math.round(s / 60)} min` : s ? '\nše manj kot 2 min' : ''}`;
+    try { await stisniSliko(nove[i][0]); znane.add(nove[i][0]); } catch (e) { console.warn(e); if (++nap > 5 && nap > i) break; }
+    delete IMG[nove[i][0]]; if (i % 25 === 24) await shrani();
+  }
+  konec = !stoj; await shrani(); if (wl) wl.release().catch(() => {});
+  if (konec) { const b = $('#dlg [data-i="0"]'); if (b) b.click(); if (nap) toast(`Nezmanjšanih zaradi napake: ${nap}. V zipu so v prvotni velikosti.`, 5000); }
+  return (await okno) === 0;
+}
+/* uvoz: ista fotografija (isti id) je v zipu že zmanjšana, na napravi pa še velika → obvelja manjša, če se odpre in ima enake mere */
+async function zamenjajVecjo(id, f) {
+  const u = await imgRaw(id); if (typeof u !== 'string' || !/^data:image\/jpeg/.test(u) || jeStisnjena(u)) return false;
+  const nov = 'data:image/jpeg;base64,' + b64ofBuf(await f.get()); if (nov.length >= u.length || !jeStisnjena(nov)) return false;
+  const a = await loadImage(u), b = await loadImage(nov); if (a.naturalWidth !== b.naturalWidth || a.naturalHeight !== b.naturalHeight) return false;
+  await imgPutRaw(nov, id); return true;
+}

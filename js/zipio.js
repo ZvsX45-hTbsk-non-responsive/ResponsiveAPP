@@ -30,19 +30,19 @@ function snapProj(P) { S.projSnap = projKeys(P); S.projSnapId = P.id; }
    Fotografije gredo v zip bajt za bajtom (brez stiskanja, brez izgube kakovosti). Na koncu se zip prebere nazaj in preveri. */
 async function pregZipFiles(r, P) {
   const dir = 'Pregledi/' + safeName(pregFolder(r)) + '/', out = [];
-  const data = Object.assign(clone(r), { projekt: P.ime, fotoFiles: {} });
+  const data = Object.assign(clone(r), { projekt: P.ime, fotoFiles: {}, fotoManj: [] });   /* fotoManj: že zmanjšane, ob uvozu zamenjajo večje */
   delete data.merged;
   for (const n of r.opombe) for (let j = 0; j < n.foto.length; j++) {
     const f = n.foto[j], s = await imgRaw(f.a); if (!s) continue;
     loading(true, `${r.cona}: fotografija ${n.oznaka} …`);
     const fn = 'Fotografije/' + safeName(`${n.oznaka}_${stOz(r, n.st)}_${j + 1}_${f.a.slice(-4)}`) + '.jpg';
-    out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[f.a] = fn;
+    out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[f.a] = fn; if (jeStisnjena(s)) data.fotoManj.push(f.a);
   }
   /* slike komentarjev, ločeno od fotografij napake */
   for (const n of r.opombe) for (let i = 0; i < komList(n).length; i++) for (let j = 0; j < (n.komentarji[i].foto || []).length; j++) {
     const f = n.komentarji[i].foto[j], s = await imgRaw(f.a); if (!s) continue;
     const fn = 'Fotografije/' + safeName(`${n.oznaka}_komentar ${i + 1}_${j + 1}_${f.a.slice(-4)}`) + '.jpg';
-    out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[f.a] = fn;
+    out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[f.a] = fn; if (jeStisnjena(s)) data.fotoManj.push(f.a);
   }
   for (const who in (r.podpisi || {})) { const s = await imgRaw(r.podpisi[who]); if (!s) continue; const fn = 'Podpisi/' + safeName(who) + '.jpg'; out.push([dir + fn, dataUrlBytes(s)]); data.fotoFiles[r.podpisi[who]] = fn; }
   out.push([dir + 'pregled.json', JSON.stringify(data, null, 1)]);
@@ -55,6 +55,7 @@ async function pregZipFiles(r, P) {
 }
 async function exportZip() {
   const P = S.proj, zak = await zakIzvoz(P); if (zak === undefined) return;
+  if (!await stiskIzvoz(P)) return;
   await saveProj(P);
   const root = safeName(P.ime) + '/', jeZakl = zaklenjen(P), ime = safeName(`${P.ime} ${stampName()}`), name = `${ime} ${jeZakl ? 'zaklenjen' : 'odklenjen'}.zip`;
   await zipTmpClean();
@@ -201,8 +202,12 @@ async function zipPhotosToDb(j, e, ents) {
   const dir = e.path.replace(/[^/]*$/, ''), ids = Object.keys(j.fotoFiles || {});
   const byPath = new Map(ents.map(x => [x.path, x]));
   for (let i = 0; i < ids.length; i++) {
-    const id = ids[i]; if (await imgHas(id)) continue;
-    const f = byPath.get(dir + j.fotoFiles[id]); if (!f) continue;
+    const id = ids[i], f = byPath.get(dir + j.fotoFiles[id]);
+    if (await imgHas(id)) {
+      if (f && (j.fotoManj || []).includes(id)) { if (i % 5 === 0) loading(true, `Pregled ${j.cona}: fotografija ${i + 1} od ${ids.length} …`); try { await zamenjajVecjo(id, f); } catch (e) { console.warn(e); } }
+      continue;
+    }
+    if (!f) continue;
     if (i % 5 === 0) loading(true, `Pregled ${j.cona}: fotografija ${i + 1} od ${ids.length} …`);
     try { await imgPutRaw('data:image/jpeg;base64,' + b64ofBuf(await f.get()), id); } catch (err) { /* manjkajoče sporoči preverjanje po uvozu */ }
   }

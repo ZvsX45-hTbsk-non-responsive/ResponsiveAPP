@@ -113,4 +113,4 @@ Zaklep je varovalka pred nenamernim spreminjanjem, vsebina zipa ni šifrirana. `
 
 ## Fotografije
 
-JPEG, največ 1600 × 1600. Od 6.10.0 so v ozadju še enkrat zapisane z MozJPEG (q 78); takšna slika ima JPEG komentar `QI78` in se ne stisne znova.
+JPEG, največ 1600 × 1600. Od 6.10.0 so v ozadju še enkrat zapisane z MozJPEG (q 78); takšna slika ima JPEG komentar `QI78` in se ne stisne znova. `fotoManj` v pregled.json našteje take slike; ob uvozu zamenjajo večje z istim id in enakimi merami.

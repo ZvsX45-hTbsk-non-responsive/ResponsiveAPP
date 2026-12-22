@@ -159,7 +159,7 @@ async function applyRemotePregs(P, list) {
     await putEmbedded(R0);
     if (!loc) {
       const r = clone(R0);
-      delete r.projekt; delete r.fotoDrive; delete r.fotoData; delete r.fotoFiles;
+      delete r.projekt; delete r.fotoDrive; delete r.fotoData; delete r.fotoFiles; delete r.fotoManj;
       if (all.some(x => x.id === r.id)) r.id = 'r_' + uid();
       Object.assign(r, { proj: P.id, dirty: false, sync: { folder: pregFolder(R0), files: Object.assign({}, R0.fotoDrive || {}) }, ts: R0.ts || {} });
       await fetchMissingPhotos(r);
