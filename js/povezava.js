@@ -51,7 +51,7 @@ function splNaDrugo(r) {
   const z = r.predloga.postavke.find(p => p.sz); if (!z || jeZakljucen(r)) return 0;
   const L = r.opombe.filter(n => n.st === SPL), now = Date.now(); if (!L.length) return 0;
   r.ts = r.ts || {};
-  L.forEach(n => { n.st = z.st; r.ts['n.' + n.id] = now; });
+  L.forEach(n => { n.st = z.st; zigDelov(r, n.id, ['to'], now); });
   if (imaTocke(r) && L.some(n => n.stanje !== 'Odpravljeno')) { r.odg = r.odg || {}; r.odg[z.st] = Object.assign(r.odg[z.st] || {}, { o: 'Neustrezno' }); r.ts['o.' + z.st] = now; }
   return L.length;
 }
@@ -110,7 +110,7 @@ function prestaviNaDrugo(r, p, d) {
     n.st = d.st;
     const id = 'pt_' + n.id + '_' + p.st;
     if (!(n.komentarji || []).some(k => k.id === id)) n.komentarji = (n.komentarji || []).concat({ id, t: `Prestavljeno s točke ${ime} (izbrisana iz predloge).`, d: nowStr(), ms: now, avtor: CFG.user || '' });
-    r.ts['n.' + n.id] = now;
+    zigDelov(r, n.id, ['to', 'km'], now);
   }
   if (imaTocke(r)) {
     const nok = isNok(a.o) && !a.skom, zapis = a.k ? `${ime}: ${a.k}` : nok && !L.length ? `${ime}: Neustrezno` : '';

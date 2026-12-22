@@ -4,17 +4,57 @@
      h.datum / h.rok / h.stanje / h.zakljucil   glava pregleda
      p.<podpisnik>                               prisotni
      o.<točka>  k.<točka>                        ocena in komentar točke
-     n.<id opombe>                               opomba (izbrisana = žig brez opombe)
+     n.<id opombe>                               opomba kot celota (izbrisana = žig brez opombe)
+     d.<del>.<id opombe>                         posamezen del opombe (opis, lokacija, stanje … glej NDEL)
+     d.f:<fotografija>.<id opombe>               fotografija (izbrisana = žig brez fotografije)
    Pri združevanju za vsak ključ obvelja tista stran, ki ima novejši žig – ne glede na telefon. */
 
 const HKEYS = ['datum', 'rok', 'stanje', 'zakljucil', 'splosno'];
+/* deli opombe, ki se združujejo vsak zase: eden spremeni lokacijo, drugi opis → obveljata obe spremembi */
+const NDEL = { op: n => n.opis || '', lo: n => [n.x == null ? '' : n.x, n.y == null ? '' : n.y, n.tocke || []], sj: n => n.stanje || '', kp: n => n.kom || '', to: n => n.st || '', da: n => n.datum || '', km: n => komList(n).map(k => k.id + (k.po ? '!' : '')) };
+const NPUT = {
+  op: (n, v) => { n.opis = v.opis || ''; }, sj: (n, v) => { n.stanje = v.stanje || ''; }, kp: (n, v) => { n.kom = v.kom || ''; }, to: (n, v) => { n.st = v.st; }, da: (n, v) => { n.datum = v.datum || ''; },
+  lo: (n, v) => { n.x = v.x; n.y = v.y; if (v.tocke) n.tocke = clone(v.tocke); else delete n.tocke; } };
+const fotoKl = f => 'f:' + (f.o || f.a);
+const delKl = (d, id) => 'd.' + d + '.' + id;
+/* žigi delov opombe; prej neoznačeni deli dobijo dosedanji čas opombe */
+function zigDelov(r, id, deli, now) {
+  const T = r.ts = r.ts || {}, prej = T['n.' + id] || 0;
+  if (prej) for (const d in NDEL) if (!T[delKl(d, id)]) T[delKl(d, id)] = prej;
+  deli.forEach(d => { T[delKl(d, id)] = now; }); T['n.' + id] = now;
+}
+/* čas dela opombe. Če je opombo spreminjala starejša različica aplikacije (celota novejša od vseh delov), velja čas celote. */
+function casi(r, id) {
+  const T = r.ts || {}, n = T['n.' + id] || 0, suf = '.' + id; let mx = 0, ima = false;
+  for (const k in T) if (k[0] === 'd' && k[1] === '.' && k.endsWith(suf)) { ima = true; if (T[k] > mx) mx = T[k]; }
+  const cel = !ima || n > mx;
+  return d => cel && d[1] !== ':' ? n : T[delKl(d, id)] || 0;
+}
+/* združi opombo, ki je na obeh straneh; W = stran, katere celota je novejša (za dele brez razlike v času) */
+function zdruziOpombo(o, l, d, L, R, W, ts) {
+  const tl = casi(L, l.id), tr = casi(R, l.id), jedro = W === R ? d : l;
+  for (const k in NPUT) {
+    const a = tl(k), b = tr(k);
+    if (!same(NDEL[k](l), NDEL[k](d))) NPUT[k](o, a === b ? jedro : b > a ? d : l);
+    if (Math.max(a, b)) ts[delKl(k, l.id)] = Math.max(a, b);
+  }
+  /* fotografije: ohranijo se dodane z obeh naprav; izbrisana ostane izbrisana */
+  const drugo = jedro === l ? d : l, vse = (jedro.foto || []).concat((drugo.foto || []).filter(f => !(jedro.foto || []).some(g => fotoKl(g) === fotoKl(f))));
+  o.foto = vse.map(f => {
+    const k = fotoKl(f), a = (l.foto || []).find(g => fotoKl(g) === k), b = (d.foto || []).find(g => fotoKl(g) === k), ta = tl(k), tb = tr(k);
+    if (a && b) return same(a, b) ? a : ta === tb ? f : tb > ta ? b : a;
+    return a ? (tb > ta ? null : a) : (ta > tb ? null : b);
+  }).filter(Boolean).map(clone);
+  for (const X of [l, d]) dopolniKom(o, X);
+  const s = spNovejsi(l.sp, d.sp); if (s) o.sp = clone(s);
+}
 function pregKeys(r) {
   const m = {};
   HKEYS.forEach(k => m['h.' + k] = JSON.stringify(r[k] == null ? '' : r[k]));
   Object.keys(r.prisotni || {}).forEach(p => m['p.' + p] = JSON.stringify(r.prisotni[p] || ''));
   Object.keys(r.podpisi || {}).forEach(p => m['s.' + p] = JSON.stringify(r.podpisi[p] || ''));
   Object.keys(r.odg || {}).forEach(st => { const a = r.odg[st] || {}; m['o.' + st] = JSON.stringify(a.o || ''); m['k.' + st] = JSON.stringify(a.k || ''); });
-  (r.opombe || []).forEach(n => m['n.' + n.id] = JSON.stringify(n));
+  (r.opombe || []).forEach(n => { m['n.' + n.id] = JSON.stringify(n); for (const d in NDEL) m[delKl(d, n.id)] = JSON.stringify(NDEL[d](n)); (n.foto || []).forEach(f => m[delKl(fotoKl(f), n.id)] = JSON.stringify(f)); });
   return m;
 }
 /* ob vsakem shranjevanju: označi spremenjene ključe s trenutnim časom */
@@ -22,7 +62,14 @@ function stampPreg(r) {
   const cur = pregKeys(r), old = S.pregSnap;
   if (old && S.pregSnapId === r.id) {
     const now = Date.now(); r.ts = r.ts || {};
-    for (const k in cur) if (cur[k] !== old[k]) r.ts[k] = now;
+    for (const n of (r.opombe || [])) {   /* najprej deli opomb, dokler je znan prejšnji čas celote */
+      const kn = 'n.' + n.id; if (cur[kn] === old[kn]) continue;
+      const suf = '.' + n.id, deli = Object.keys(NDEL).filter(d => cur[delKl(d, n.id)] !== old[delKl(d, n.id)]);
+      for (const f of (n.foto || [])) if (cur[delKl(fotoKl(f), n.id)] !== old[delKl(fotoKl(f), n.id)]) deli.push(fotoKl(f));
+      for (const k in old) if (k.startsWith('d.f:') && k.endsWith(suf) && !(k in cur)) deli.push(k.slice(2, -suf.length));   /* izbrisana fotografija */
+      zigDelov(r, n.id, deli.length ? deli : ['km'], now);
+    }
+    for (const k in cur) if (k[0] !== 'd' && cur[k] !== old[k]) r.ts[k] = now;
     for (const k in old) if (!(k in cur) && k[0] === 'n') r.ts[k] = now;   // izbrisana opomba
   }
   S.pregSnap = cur; S.pregSnapId = r.id;
@@ -55,14 +102,18 @@ function mergePreg(L, R) {
   const keys = new Set([...Object.keys(pregKeys(L)), ...Object.keys(pregKeys(R)), ...Object.keys(LT), ...Object.keys(RT)]);
   let n = 0;
   for (const k of keys) {
+    if (k[0] === 'd') { if ((RT[k] || 0) > (res.ts[k] || 0)) res.ts[k] = RT[k]; continue; }   /* deli opomb: spodaj */
     const tl = LT[k] || 0, tr = RT[k] || 0, vl = getVal(L, k), vr = getVal(R, k);
     if (tr > tl) { if (!same(vl, vr)) { setVal(res, k, vr); n++; } res.ts[k] = tr; }
     else if (!tl && !tr && k[0] === 'n' && vl === undefined && vr !== undefined) { setVal(res, k, vr); n++; }   // stara opomba brez žiga
     else if (!tl && !tr && (vl === '' || vl == null) && vr) { setVal(res, k, vr); n++; }                     // prazno ← izpolnjeno
   }
-  /* komentarji: ohranijo se z obeh naprav, tudi če je opravilo spremenjeno na eni sami */
-  for (const o of res.opombe) for (const X of [L, R]) { const v = X.opombe.find(x => x.id === o.id); if (v) dopolniKom(o, v); }
-  for (const o of res.opombe) { const l = L.opombe.find(x => x.id === o.id); if (l && komList(o).length !== komList(l).length) n++; }
+  /* opombe po delih; komentarji in dodane fotografije se ohranijo z obeh naprav */
+  for (const o of res.opombe) {
+    const l = L.opombe.find(x => x.id === o.id), d = R.opombe.find(x => x.id === o.id); if (!l || !d) continue;
+    zdruziOpombo(o, l, d, L, R, (RT['n.' + o.id] || 0) > (LT['n.' + o.id] || 0) ? R : L, res.ts);
+    if (!same(o, l)) n++;
+  }
   n += zdruziPostavke(res, L, R);
   renumber(res);
   res.sync = Object.assign({}, L.sync || {});

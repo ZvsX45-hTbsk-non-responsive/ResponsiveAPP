@@ -5,7 +5,7 @@ const safeName = s => String(s || '').replace(/[\\\/:*?"<>|]/g, '_').trim();
 function projectDef(P, fileOf) {
   return {
     format: 'qi-projekt', verzija: 1, id: P.id, ime: P.ime, nast: P.nast, podpisniki: P.podpisniki, tipi: P.tipi,
-    etaze: P.etaze.map(e => ({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, file: fileOf(e) })),
+    etaze: P.etaze.map(e => ({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, ver: e.ver || 0, posodobljen: e.posodobljen || '', file: fileOf(e) })),
     cone: P.cone.map(c => ({ id: c.id, ime: c.ime, tip: c.tip, naziv: c.naziv, etaza: c.etaza, pts: c.pts })),
     predloge: P.predloge, skom: P.skom || [], faze: P.faze || [], shranil: CFG.user, shranjeno: nowStr()
   };
@@ -19,7 +19,7 @@ async function buildProjectFromDef(def, getPlan, extra) {
   for (const e of def.etaze) {
     loading(true, 'Tloris »' + e.ime + '« …');
     const img = await imgPut(await getPlan(e), 'plan_' + e.id);
-    P.etaze.push({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, img });
+    P.etaze.push(Object.assign({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, img }, e.ver ? { ver: e.ver, posodobljen: e.posodobljen } : {}));
   }
   const keep = S.proj; S.proj = P;
   try {

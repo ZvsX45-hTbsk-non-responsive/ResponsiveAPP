@@ -265,14 +265,21 @@ async function mergeProjDef(L, def, getPlan) {
   const ohranjeno = [], novTs = {};   /* sklopi, ki jih je kolega izbrisal, pri meni pa imajo opravila */
   let n = 0;
   // etaže: po ID ali imenu
-  const emap = {};
+  const emap = {}, novTloris = new Set();
   for (const e of def.etaze) {
     const loc = L.etaze.find(x => x.id === e.id) || L.etaze.find(x => nrm(x.ime) === nrm(e.ime));
-    if (loc) { emap[e.id] = loc.id; if (loc.id === e.id && tr('e.' + e.id) > tl('e.' + e.id) && (loc.ime !== e.ime || (loc.nad || '') !== (e.nad || ''))) { loc.ime = e.ime; loc.nad = e.nad || ''; n++; } continue; }
+    if (loc) { emap[e.id] = loc.id; if (loc.id === e.id && tr('e.' + e.id) > tl('e.' + e.id) && (loc.ime !== e.ime || (loc.nad || '') !== (e.nad || ''))) { loc.ime = e.ime; loc.nad = e.nad || ''; n++; }
+      /* zamenjan tloris: obvelja novejši, cone ostanejo na istih mestih */
+      if ((e.ver || 0) > (loc.ver || 0)) {
+        loading(true, 'Tloris ' + e.ime + ' …');
+        const u = await getPlan(e); loc.img = await imgPut(u, loc.img || 'plan_' + loc.id);
+        Object.assign(loc, { w: e.w, h: e.h, ver: e.ver, posodobljen: e.posodobljen || '' }); delete loc.pdf; novTloris.add(loc.id); n++;
+      }
+      continue; }
     if (tl('e.' + e.id) > tr('e.' + e.id)) continue;   // pri meni izbrisana kasneje
     loading(true, 'Tloris ' + e.ime + ' …');
     const img = await imgPut(await getPlan(e), 'plan_' + e.id);
-    L.etaze.push({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, img }); emap[e.id] = e.id; n++;
+    L.etaze.push(Object.assign({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, img }, e.ver ? { ver: e.ver, posodobljen: e.posodobljen } : {})); emap[e.id] = e.id; n++;
   }
   // podatki projekta
   if (def.faze && def.faze.length && tr('f') > tl('f') && JSON.stringify(def.faze) !== JSON.stringify(L.faze || [])) { L.faze = clone(def.faze); n++; }
@@ -296,6 +303,7 @@ async function mergeProjDef(L, def, getPlan) {
         }
       }
     }
+    for (const c of L.cone) if (novTloris.has(c.etaza)) { loading(true, 'Izrezujem ' + c.ime + ' …'); c.crop = await makeCrop(c); }
     const tids = new Set([...def.predloge.map(t => t.id), ...Object.keys(RT).filter(k => k.startsWith('t.')).map(k => k.slice(2))]);
     for (const id of tids) {
       const k = 't.' + id, rt = def.predloge.find(t => t.id === id), lt = L.predloge.find(t => t.id === id);

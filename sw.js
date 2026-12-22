@@ -1,5 +1,5 @@
 /* QI pregledi – service worker: celotna aplikacija deluje brez interneta */
-const CACHE = 'qi-pregledi-v6.7.0';
+const CACHE = 'qi-pregledi-v6.8.0';
 const FILES = [
   './', './index.html', './app.css', './defaults.js', './manifest.webmanifest',
   './js/core.js', './js/proj.js', './js/zones.js', './js/tpl.js', './js/povezava.js', './js/komentarji.js', './js/preg.js', './js/pdfpisava.js', './js/pdf.js', './js/docx.js', './js/backup.js', './js/folder.js', './js/merge.js', './js/zipstream.js', './js/zipio.js', './js/opravila.js', './js/stanje.js',
