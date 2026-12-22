@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.9.0';
+const APP_VERSION = '6.9.1';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -162,6 +162,7 @@ async function boot() {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     await loadProjects();
     if (!osebaOk()) await osebaVnos(true);
+    if (CFG.vodic !== VODIC_V) await vodic();
     const last = localStorage.getItem('qi_last');
     const p = last && S.projects.find(x => x.id === last);
     if (p) openProject(p.id); else renderHome();
@@ -235,6 +236,7 @@ function renderSettings() {
       <div class="lbl">Tvoji podatki</div>
       ${nrow({ title: esc(CFG.user), sub: esc(CFG.ust || ''), on: 'osebaUredi()' })}
     </div>
+    <div class="sec">${nrow({ title: 'Kratka navodila', sub: 'uvoz, iskanje, tloris, komentar, izvoz', on: 'vodic()' })}</div>
     <div class="sec">
       <div class="lbl">Videz</div>
       <div class="seg">${[['auto', 'Samodejno'], ['light', 'Svetlo'], ['dark', 'Temno']].map(([t, n]) => `<button data-t="${t}" class="${(CFG.theme || 'auto') === t ? 'on' : ''}" onclick="setTheme('${t}')">${n}</button>`).join('')}</div>

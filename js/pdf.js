@@ -346,11 +346,13 @@ async function pdfZbirni() {
   /* izberi fazo in predlogo (med prikazanimi) */
   const opts = [];
   fazeP().forEach(f => P.tipi.forEach(t => { const n = all.filter(r => fazaId(r) === f.id && (r.tip || coneTip[r.cona]) === t.tip && (!S.sezShown || S.sezShown.includes(r.id))).length;
-    if (n) opts.push({ f, t: t.tip, n: `${f.kr} – ${t.naziv} (${n})` }); }));
+    if (n) opts.push({ f, t: t.tip, k: n, n: `${f.kr} – ${t.naziv} (${n})` }); }));
   if (!opts.length) return toast('Ni pregledov za izvoz.');
-  const oi = opts.length === 1 ? 0 : await choose('Izvozi – izberi fazo in predlogo', opts.map(o => o.n)); if (oi == null) return;
+  const skupaj = opts.length > 1 ? [`Vse predloge skupaj (${opts.reduce((a, o) => a + o.k, 0)})`] : [];
+  let oi = opts.length === 1 ? 0 : await choose('Izvozi – izberi fazo in predlogo', skupaj.concat(opts.map(o => o.n))); if (oi == null) return;
+  if (skupaj.length && oi-- === 0) return zbirniVsi(opts, o => all.filter(r => fazaId(r) === o.f.id && (r.tip || coneTip[r.cona]) === o.t && (!S.sezShown || S.sezShown.includes(r.id))));
   const F = opts[oi].f; S.tip = opts[oi].t;
-  const faza = F.vrsta, fazaTxt = F.kr + ' – ' + F.ime.toLowerCase();
+  const fazaTxt = F.kr + ' – ' + F.ime.toLowerCase();
   let list = all.filter(r => fazaId(r) === F.id && (r.tip || coneTip[r.cona]) === S.tip);
   if (!list.length) return toast('Na tem seznamu ni pregledov.');
   /* izvozi tisto, kar je prikazano na seznamu (filtri Stanje, Etaža, Z odprtimi opravili, iskanje) */
@@ -364,58 +366,77 @@ async function pdfZbirni() {
   list.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
   const fmt = await choose(`Izvozi ${list.length} ${list.length === 1 ? 'seznam' : list.length === 2 ? 'seznama' : list.length < 5 ? 'sezname' : 'seznamov'}`, ['PDF', 'Word']); if (fmt == null) return;
   const etIme = list.every(r => coneEt[r.cona] === coneEt[list[0].cona]) && list.length < all.length ? etazaIme(coneEt[list[0].cona]) : '';
-  const keep = S.preg, parts = [];
-  if (fmt === 1) {
-    try {
-      const naslov = 'ZBIRNI ZAPISNIK – ' + fazaTxt.toUpperCase();
-      const info = [['Projekt', P.nast.PROJEKT || P.ime], ['Kontrolni seznam', tipNaziv(S.tip)]].concat(etIme ? [['Etaža', etIme]] : []).concat([['Število zapisnikov', String(list.length)], ['Izdelano', fmtDate(today())]]);
-      const blob = await buildDocxZbirni(list, naslov, info);
-      loading(false);
-      await shareFile(blob, `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${F.kr}_zbirni ${stampName()}.docx`.replace(/[\\\/:*?"<>|]/g, '_'));
-    } catch (e) { console.error(e); toast(errMsg(e), 6000); }
-    finally { loading(false); S.preg = keep; }
-    return;
-  }
-  try {
-    for (let k = 0; k < list.length; k++) {
-      S.preg = list[k]; loading(true, `Zbirni PDF ${k + 1}/${list.length}: ${list[k].cona} …`);
-      parts.push(await pdfPages(list[k], true));
-    }
-    /* naslovnica s kazalom: 1. prehod prešteje strani naslovnice, 2. vpiše številke strani */
-    const starts = []; parts.reduce((a, p) => (starts.push(a), a + p.length), 0);
-    const cover = nc => {
-      const D = pdfDoc();
-      pdfText(D, 'ZBIRNI ZAPISNIK – ' + fazaTxt.toUpperCase(), { pt: 13, bold: true, after: 10 });
-      pdfTable(D, [{ w: 28 }, { w: 72 }], [
-        { cells: ['Projekt', P.nast.PROJEKT || P.ime] },
-        { cells: ['Kontrolni seznam', tipNaziv(S.tip)] },
-        ...(etIme ? [{ cells: ['Etaža', etIme] }] : []),
-        { cells: ['Število zapisnikov', String(list.length)] },
-        { cells: ['Izdelano', fmtDate(new Date().toISOString().slice(0, 10))] }
-      ]);
-      pdfH(D, 'Kazalo');
-      pdfTable(D, [{ w: 13, label: 'Cona' }, { w: 33, label: 'Naziv' }, { w: 15, label: 'Datum' }, { w: 15, label: 'Stanje' }, { w: 15, label: 'Opravila' }, { w: 9, label: 'Stran' }],
-        list.map((r, k) => {
-          const n = r.opombe.length, odpr = r.opombe.filter(o => o.stanje !== 'Odpravljeno').length;
-          return { cells: [r.cona, coneOf(r).naziv || '', r.datum ? fmtDate(r.datum) : '', stanjeTxt(r), faza === 'KONČNI' ? `${n} (${odpr} odpr.)` : String(n), nc ? String(nc + starts[k] + 1) : ''] };
-        }), { head: true });
-      pdfSkom(D, list[0], 'Splošni komentarji – veljajo za vse zapisnike »' + tipNaziv(list[0].tip || S.tip) + '«');
-      return D;
-    };
-    const nc = cover(0).pages.length, D = cover(nc), tot = nc + parts.reduce((a, p) => a + p.length, 0);
-    const jc = D.pages.map((pg, i) => {
-      const g = pg.g; D.g = g; D.font(8); g.fillStyle = '#888';
-      const t = `${P.ime} · zbirni zapisnik · stran ${i + 1}/${tot}`;
-      g.fillText(t, PG.W - PG.M - g.measureText(t).width, PG.H - PG.M + 30);
-      return { ops: pg.ops, ov: D.ov[i] };
-    });
-    loading(true, 'Sestavljam PDF …');
-    const bytes = await pdfFinish(jc.concat(...parts));
-    const ime = `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${F.kr}_zbirni ${stampName()}.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
-    loading(false);
-    await shareFile(new Blob([bytes], { type: 'application/pdf' }), ime);
-  } catch (e) { console.error(e); toast(errMsg(e), 6000); }
+  const keep = S.preg;
+  try { const x = await zbirniDat(list, F, S.tip, fmt, etIme); loading(false); await shareFile(x.blob, x.ime); }
+  catch (e) { console.error(e); toast(errMsg(e), 6000); }
   finally { loading(false); S.preg = keep; }
+}
+/* vse predloge naenkrat: zip, v njem ena datoteka na predlogo (in fazo) */
+async function zbirniVsi(opts, seznami) {
+  const P = S.proj, keep = S.preg, tip0 = S.tip, vseh = opts.reduce((a, o) => a + o.k, 0);
+  const fmt = await choose(`Izvozi vse sezname (${vseh})\n\nDobiš en zip, v njem je ena datoteka za vsako predlogo.`, ['PDF', 'Word']); if (fmt == null) return;
+  const ime = `${P.ime} vsi zapisniki ${fmt ? 'Word' : 'PDF'} ${stampName()}.zip`.replace(/[\\\/:*?"<>|]/g, '_');
+  await zipTmpClean(); let sink = null;
+  try {
+    sink = await zipSink(ime); const zw = new ZipWriter(sink);
+    for (let i = 0; i < opts.length; i++) {
+      const o = opts[i], L = seznami(o).sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true })); if (!L.length) continue;
+      S.tip = o.t; const x = await zbirniDat(L, o.f, o.t, fmt, '', `${i + 1}/${opts.length} ${tipNaziv(o.t)}: `);
+      await zw.add(x.ime, new Uint8Array(await x.blob.arrayBuffer())); imgTrim();
+    }
+    loading(true, 'Zaključujem zip …'); await zw.finish();
+    if (sink.verify) await sink.verify(zw.entries, () => {});
+    const f = await sink.file('application/zip'); if (!sink.verify) await zipVerify(f, zw.entries, () => {});
+    sink = null; loading(false);
+    await shareFile(f, ime, `Vsi zapisniki so pripravljeni: ${zw.entries.length} datotek (${(f.size / 1048576).toFixed(1)} MB).`);
+  } catch (e) { console.error(e); if (sink) await sink.abort(); toast('Izvoz ni uspel: ' + errMsg(e), 6000); }
+  finally { loading(false); S.preg = keep; S.tip = tip0; setTimeout(() => zipTmpClean(), 120000); }
+}
+/* zbirna datoteka ene predloge → { blob, ime } */
+async function zbirniDat(list, F, tip, fmt, etIme, pred) {
+  const P = S.proj, faza = F.vrsta, fazaTxt = F.kr + ' – ' + F.ime.toLowerCase(), parts = [];
+  if (fmt === 1) {
+    const naslov = 'ZBIRNI ZAPISNIK – ' + fazaTxt.toUpperCase();
+    const info = [['Projekt', P.nast.PROJEKT || P.ime], ['Kontrolni seznam', tipNaziv(S.tip)]].concat(etIme ? [['Etaža', etIme]] : []).concat([['Število zapisnikov', String(list.length)], ['Izdelano', fmtDate(today())]]);
+    const blob = await buildDocxZbirni(list, naslov, info);
+    return { blob, ime: `${P.ime}_${tipNaziv(tip)}${etIme ? '_' + etIme : ''}_${F.kr}_zbirni ${stampName()}.docx`.replace(/[\\\/:*?"<>|]/g, '_') };
+  }
+  for (let k = 0; k < list.length; k++) {
+    S.preg = list[k]; loading(true, `${pred || 'Zbirni PDF '}${k + 1}/${list.length} ${list[k].cona} …`);
+    parts.push(await pdfPages(list[k], true));
+  }
+  /* naslovnica s kazalom: 1. prehod prešteje strani naslovnice, 2. vpiše številke strani */
+  const starts = []; parts.reduce((a, p) => (starts.push(a), a + p.length), 0);
+  const cover = nc => {
+    const D = pdfDoc();
+    pdfText(D, 'ZBIRNI ZAPISNIK – ' + fazaTxt.toUpperCase(), { pt: 13, bold: true, after: 10 });
+    pdfTable(D, [{ w: 28 }, { w: 72 }], [
+      { cells: ['Projekt', P.nast.PROJEKT || P.ime] },
+      { cells: ['Kontrolni seznam', tipNaziv(S.tip)] },
+      ...(etIme ? [{ cells: ['Etaža', etIme] }] : []),
+      { cells: ['Število zapisnikov', String(list.length)] },
+      { cells: ['Izdelano', fmtDate(new Date().toISOString().slice(0, 10))] }
+    ]);
+    pdfH(D, 'Kazalo');
+    pdfTable(D, [{ w: 13, label: 'Cona' }, { w: 33, label: 'Naziv' }, { w: 15, label: 'Datum' }, { w: 15, label: 'Stanje' }, { w: 15, label: 'Opravila' }, { w: 9, label: 'Stran' }],
+      list.map((r, k) => {
+        const n = r.opombe.length, odpr = r.opombe.filter(o => o.stanje !== 'Odpravljeno').length;
+        return { cells: [r.cona, coneOf(r).naziv || '', r.datum ? fmtDate(r.datum) : '', stanjeTxt(r), faza === 'KONČNI' ? `${n} (${odpr} odpr.)` : String(n), nc ? String(nc + starts[k] + 1) : ''] };
+      }), { head: true });
+    pdfSkom(D, list[0], 'Splošni komentarji – veljajo za vse zapisnike »' + tipNaziv(list[0].tip || S.tip) + '«');
+    return D;
+  };
+  const nc = cover(0).pages.length, D = cover(nc), tot = nc + parts.reduce((a, p) => a + p.length, 0);
+  const jc = D.pages.map((pg, i) => {
+    const g = pg.g; D.g = g; D.font(8); g.fillStyle = '#888';
+    const t = `${P.ime} · zbirni zapisnik · stran ${i + 1}/${tot}`;
+    g.fillText(t, PG.W - PG.M - g.measureText(t).width, PG.H - PG.M + 30);
+    return { ops: pg.ops, ov: D.ov[i] };
+  });
+  loading(true, 'Sestavljam PDF …');
+  const bytes = await pdfFinish(jc.concat(...parts));
+  const ime = `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${F.kr}_zbirni ${stampName()}.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
+  return { blob: new Blob([bytes], { type: 'application/pdf' }), ime };
 }
 
 async function pdfOnPhone() {
