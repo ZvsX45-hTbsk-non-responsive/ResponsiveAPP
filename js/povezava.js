@@ -21,6 +21,122 @@ function tplOf(P, r) {
   return P.predloge.find(t => t.id === r.predloga.id) || P.predloge.find(t => t.tip === r.tip) || null;
 }
 
+/* ================================================================ točka »Drugo«: p.sp = 1
+   Vsak sklop predloge ima natanko eno, samodejno in vedno zadnjo. Ni je mogoče izbrisati; opravila izbrisanih točk sklopa gredo nanjo.
+   Njen ključ je hkrati stalna oznaka sklopa (tudi če sklop preimenuješ). */
+const DRUGO_TXT = 'Drugo (opiši v opombi)';
+const jeDrugo = p => /^drugo\s*(\(.*\))?\s*[.:]?$/i.test(String(p.besedilo || '').trim());
+/* poskrbi za »Drugo« v vsakem sklopu; det = enak ključ na vseh napravah (prvi prehod obstoječih predlog) */
+function urediDrugo(L, det) {
+  const sig = () => JSON.stringify(L.map(p => [p.st, p.sp ? 1 : 0, p.obvezno])), prej = sig();
+  for (const sk of [...new Set(L.map(p => p.sklop))]) {
+    const G = L.filter(p => p.sklop === sk);
+    let d = G.find(p => p.sp) || G.filter(jeDrugo).pop();   /* ročno vpisano »Drugo« prevzame posebni status, da se ne podvoji */
+    if (!d) {
+      const oz = new Set(L.map(ozP)); let n = 1; while (oz.has('D' + n)) n++;
+      let st = 'drugo~' + pHash(pNorm(sk)); if (!det || L.some(p => p.st === st)) st = novKljuc('drugo');
+      d = { sklop: sk, st, besedilo: DRUGO_TXT, obvezno: 'NE', oz: 'D' + n };
+    }
+    G.forEach(p => { if (p !== d) delete p.sp; });
+    d.sp = 1; d.obvezno = 'NE';
+    const i = L.indexOf(d); if (i >= 0) L.splice(i, 1);
+    let k = L.length; const zadnji = L.map(p => p.sklop).lastIndexOf(sk);
+    if (zadnji >= 0) k = zadnji + 1; else if (i >= 0) k = i;
+    L.splice(k, 0, d);
+  }
+  return sig() !== prej;
+}
+/* sklop v L, kamor spada točka st iz starega seznama vir (po sosedah, sicer po imenu) */
+function ciljSklop(L, vir, st) {
+  const p = vir.find(q => q.st === st); if (!p) return null;
+  const by = new Map(L.map(q => [q.st, q])), c = {};
+  vir.forEach(q => { if (q.sklop === p.sklop && by.has(q.st)) { const s = by.get(q.st).sklop; c[s] = (c[s] || 0) + 1; } });
+  const s = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
+  return s != null ? s : L.some(q => q.sklop === p.sklop) ? p.sklop : null;
+}
+function ciljDrugo(L, vir, st) { const s = ciljSklop(L, vir, st); return s == null ? null : L.find(q => q.sp && q.sklop === s && q.st !== st) || null; }
+
+/* opravila, oceno »Neustrezno« in komentar izbrisane točke p prestavi na »Drugo« (d) istega sklopa; vrne število opravil */
+function prestaviNaDrugo(r, p, d) {
+  const now = Date.now(), ime = `${ozP(p)} ${p.besedilo}`.trim(), L = (r.opombe || []).filter(n => n.st === p.st), a = (r.odg || {})[p.st] || {};
+  r.ts = r.ts || {}; r.odg = r.odg || {};
+  for (const n of L) {
+    n.st = d.st;
+    const id = 'pt_' + n.id + '_' + p.st;
+    if (!(n.komentarji || []).some(k => k.id === id)) n.komentarji = (n.komentarji || []).concat({ id, t: `Prestavljeno s točke ${ime} (izbrisana iz predloge).`, d: nowStr(), avtor: CFG.user || '' });
+    r.ts['n.' + n.id] = now;
+  }
+  if (imaTocke(r)) {
+    const nok = isNok(a.o) && !a.skom, zapis = a.k ? `${ime}: ${a.k}` : nok && !L.length ? `${ime}: Neustrezno` : '';
+    const b = r.odg[d.st] || {};
+    if (zapis && !String(b.k || '').includes(zapis)) { b.k = [b.k, zapis].filter(Boolean).join('; '); r.ts['k.' + d.st] = now; r.odg[d.st] = b; }
+    if ((nok || L.some(n => n.stanje !== 'Odpravljeno')) && !isNok(b.o)) { b.o = 'Neustrezno'; r.ts['o.' + d.st] = now; r.odg[d.st] = b; }
+  }
+  delete r.odg[p.st];
+  return L.length;
+}
+
+/* ---------------- zaščita pred brisanjem */
+async function seznamiPredloge(P, tid) { return (await pregledi(P.id)).filter(r => (tplOf(P, r) || {}).id === tid); }
+/* isto opravilo, preneseno v kasnejšo fazo, šteje enkrat */
+function enkrat(L) { const ids = new Set(L.flatMap(r => r.opombe.map(n => n.id))); return n => !(n.izvor && ids.has(n.izvor)); }
+/* število opravil po sklopih shranjene predloge (ključ = »Drugo« sklopa), tudi iz zaključenih seznamov */
+async function opravilaSklopov(P, t) {
+  const m = {}, by = new Map(t.postavke.map(p => [p.st, p]));
+  const L = await seznamiPredloge(P, t.id), prvo = enkrat(L);
+  for (const r of L) for (const n of r.opombe) {
+    if (!n.st || n.st === SPL || !prvo(n)) continue;
+    const s = by.has(n.st) ? by.get(n.st).sklop : ciljSklop(t.postavke, r.predloga.postavke, n.st), d = s != null && t.postavke.find(p => p.sp && p.sklop === s);
+    if (d) m[d.st] = (m[d.st] || 0) + 1;
+  }
+  return m;
+}
+/* sklopi z opravili, ki jih v novih točkah ni več → sprememba ni dovoljena */
+async function izgubljeniSklopi(P, t, nove) {
+  const m = await opravilaSklopov(P, t), st = new Set(nove.map(p => p.st));
+  return t.postavke.filter(p => p.sp && m[p.st] && !st.has(p.st)).map(p => ({ sklop: p.sklop, n: m[p.st] }));
+}
+const oprN = n => `${n} ${n % 100 === 1 ? 'opravilo' : n % 100 === 2 ? 'opravili' : n % 100 === 3 || n % 100 === 4 ? 'opravila' : 'opravil'}`;
+const opozorilo = t => dialog(t, { ok: 'V redu', cancel: 'Zapri' });
+const sklopOpozorilo = L => opozorilo(`Sklopa ni mogoče izbrisati, ker so nanj vezana opravila (opombe):\n\n${L.map(x => `• ${x.sklop} – ${oprN(x.n)}`).join('\n')}\n\nIzbrišeš lahko posamezne točke. Njihova opravila se prestavijo na točko »Drugo« istega sklopa.`);
+/* preverjanje uvoza točk (Excel): izg = manjkajoči sklopi z opravili (uvoz ni dovoljen), brez = manjkajoči sklopi brez opravil,
+   tocke = manjkajoče točke z opravili (prestavijo se na »Drugo«) */
+async function preveriUvoz(P, t, nove) {
+  const st = new Set(nove.map(p => p.st)), izg = await izgubljeniSklopi(P, t, nove), tocke = [];
+  const L = await seznamiPredloge(P, t.id), prvo = enkrat(L);
+  for (const p of t.postavke) {
+    if (p.sp || st.has(p.st) || !ciljDrugo(nove, t.postavke, p.st)) continue;
+    const n = L.reduce((a, r) => a + r.opombe.filter(x => x.st === p.st && prvo(x)).length, 0);
+    if (n) tocke.push({ p, n, sklop: ciljSklop(nove, t.postavke, p.st) });
+  }
+  const brez = t.postavke.filter(p => p.sp && !st.has(p.st) && !izg.some(x => x.sklop === p.sklop)).map(p => p.sklop);
+  return { izg, brez, tocke };
+}
+const uvozTocke = L => L.map(x => `• ${ozP(x.p)} ${x.p.besedilo} – ${oprN(x.n)} → »Drugo« (${x.sklop})`).join('\n');
+/* opozorila pred uvozom v obstoječo predlogo; false = uvoz se ne izvede */
+async function smemUvoziti(P, t, nove) {
+  const q = await preveriUvoz(P, t, nove);
+  if (q.izg.length) {
+    await opozorilo(`Uvoz ni mogoč. V Excelu manjkajo sklopi, na katere so vezana opravila (opombe):\n\n${q.izg.map(x => `• ${x.sklop} – ${oprN(x.n)}`).join('\n')}\n\nPredloga ostane nespremenjena. Sklope dodaj v Excel in uvozi znova.`);
+    return false;
+  }
+  const v = [];
+  if (q.tocke.length) v.push(`V Excelu ni točk, na katere so vezana opravila. Opravila bodo prestavljena na »Drugo«:\n${uvozTocke(q.tocke)}\n\nV zaključenih seznamih ostanejo, kot so.`);
+  if (q.brez.length) v.push(`Izbrisani bodo sklopi brez opravil:\n${q.brez.map(s => '• ' + s).join('\n')}`);
+  return !v.length || !!(await sure(v.join('\n\n'), 'Vseeno uvozi'));
+}
+/* predloga z druge naprave: sklopi, na katere so pri meni vezana opravila, ostanejo; vrne njihova imena */
+async function ohraniSklope(P, t, nove) {
+  const izg = await izgubljeniSklopi(P, t, nove);
+  for (const x of izg) for (const p of t.postavke) if (p.sklop === x.sklop && !nove.some(q => q.st === p.st)) nove.push(clone(p));
+  return izg.map(x => x.sklop);
+}
+/* splošni komentarji izbrisanih točk gredo na »Drugo« istega sklopa */
+function skomNaDrugo(P, t, stare) {
+  const st = new Set(t.postavke.map(p => p.st));
+  for (const k of (P.skom || [])) if (k.tip === t.tip && k.st && k.st !== SPL && !st.has(k.st)) { const d = ciljDrugo(t.postavke, stare, k.st); if (d) k.st = d.st; }
+}
+
 /* sočasna zamenjava ključev v seznamu; map = { from: { to, t } } */
 function rekey(r, map) {
   const to = st => Object.prototype.hasOwnProperty.call(map, st) ? map[st].to : st;
@@ -37,10 +153,10 @@ function izvorSledi(r, src) {
     if (!n.izvor) continue;
     if (String(n.izvor).startsWith('odg:')) {
       const m = (src.prek || []).find(x => 'odg:' + x.from === n.izvor);
-      if (m) { n.izvor = 'odg:' + m.to; if (!jeZakljucen(r)) n.st = m.to; ch = true; }
+      if (m) { n.izvor = 'odg:' + m.to; if (!jeZakljucen(r) && n.st === m.from) n.st = m.to; ch = true; }
     } else {
       const o = src.opombe.find(x => x.id === n.izvor);
-      if (o && o.st !== n.st && !jeZakljucen(r)) { n.st = o.st; ch = true; }
+      if (o && !jeZakljucen(r) && (src.prek || []).some(m => m.from === n.st && m.to === o.st)) { n.st = o.st; ch = true; }
     }
   }
   return ch;
@@ -70,6 +186,7 @@ function primerjaj(r, t) {
 
 /* enkratna povezava vseh starih seznamov projekta (vidna vsebina se ne spremeni) */
 async function poveziProjekt(P) {
+  if (P.predloge.map(t => urediDrugo(t.postavke, true)).some(Boolean)) { await DB.put('proj', P.id, P); if (S.projSnapId === P.id) snapProj(P); }
   const all = await pregledi(P.id), ch = new Set();
   for (const r of all) {
     if (r.idv) continue;
@@ -106,7 +223,7 @@ async function potrdiPovezave(P, t) {
     if (Object.keys(map).length) rekey(r, map);
     delete r.nep;
   }
-  for (const r of all) { const src = r.izvor && all.find(x => x.id === r.izvor); if (src && izvorSledi(r, src)) { dopolniPostavke(r, [src]); ch.add(r); } }
+  for (const r of all) { const src = r.izvor && all.find(x => x.id === r.izvor); if (src && izvorSledi(r, src)) { urediTocke(r, [src]); ch.add(r); } }
   for (const r of ch) { r.dirty = true; await DB.put('preg', r.id, r); }
   if (S.preg) S.preg = null;   /* v pomnilniku je stara različica seznama */
   return true;
@@ -144,13 +261,28 @@ function dopolniPostavke(r, viri) {
   return n;
 }
 
+/* odprt seznam: opravila točk, ki jih ni več, gredo na »Drugo« svojega sklopa; če sklopa ni, se točka ohrani */
+function urediTocke(r, viri) {
+  const L = r.predloga.postavke; let n = 0;
+  if (!jeZakljucen(r)) for (const st of new Set((r.opombe || []).map(x => x.st).concat(Object.keys(r.odg || {})))) {
+    if (!st || st === SPL || L.some(p => p.st === st)) continue;
+    const v = viri.find(x => x && x.predloga.postavke.some(p => p.st === st)), d = v && ciljDrugo(L, v.predloga.postavke, st);
+    if (d) { prestaviNaDrugo(r, v.predloga.postavke.find(p => p.st === st), d); n++; }
+  }
+  return n + dopolniPostavke(r, viri);
+}
+
 /* odprt seznam uskladi s predlogo; vrne povzetek ali null, če sprememb ni */
 function uskladiSeznam(r, t) {
   const cur = r.predloga.postavke, out = clone(t.postavke), has = new Set(out.map(p => p.st)), old = new Map(cur.map(p => [p.st, p]));
-  const q = { nove: 0, sprem: 0, odstr: 0, ohr: 0 };
-  for (const p of cur) if (!has.has(p.st)) { if (tockaVRabi(r, p.st)) { vstaviTocko(out, p, cur); q.ohr++; } else q.odstr++; }
+  const q = { nove: 0, sprem: 0, odstr: 0, prest: 0, ohr: 0 };
+  for (const p of cur) if (!has.has(p.st)) {
+    const d = ciljDrugo(out, cur, p.st);
+    if (d) { q.prest += prestaviNaDrugo(r, p, d); q.odstr++; }
+    else if (tockaVRabi(r, p.st)) { vstaviTocko(out, p, cur); q.ohr++; } else q.odstr++;
+  }
   for (const p of t.postavke) { const o = old.get(p.st); if (!o) q.nove++; else if (postSig([o]) !== postSig([p])) q.sprem++; }
-  if (postSig(cur) === postSig(out) && cur.every((p, i) => p.st === out[i].st)) return null;
+  if (postSig(cur) === postSig(out) && cur.every((p, i) => p.st === out[i].st && !p.sp === !out[i].sp)) return null;
   const v = new Set(out.map(p => p.st));
   for (const st in r.odg) if (!v.has(st)) delete r.odg[st];
   Object.assign(r.predloga, { id: t.id, naziv: t.naziv, verzija: t.verzija, postavke: out });
@@ -164,10 +296,10 @@ async function ponudiUskladitev(P, t, rocno) {
   const odprti = (await pregledi(P.id)).filter(r => !jeZakljucen(r) && tplOf(P, r) === t);
   const L = odprti.filter(r => (r.nep && r.nep.length) || uskladiSeznam(clone(r), t));
   if (!L.length) { if (rocno) toast(odprti.length ? 'Vsi odprti seznami so že posodobljeni.' : 'Ni odprtih seznamov te predloge.', 3000); return 0; }
-  const s = { nove: 0, sprem: 0, odstr: 0, ohr: 0 };
-  L.forEach(r => { const q = uskladiSeznam(clone(r), t); if (q) for (const k in s) s[k] = Math.max(s[k], q[k]); });
+  const s = { nove: 0, sprem: 0, odstr: 0, prest: 0, ohr: 0 };
+  L.forEach(r => { const q = uskladiSeznam(clone(r), t); if (q) for (const k in s) s[k] = k === 'prest' ? s[k] + q[k] : Math.max(s[k], q[k]); });
   const vrst = [s.sprem && `spremenjene točke: ${s.sprem}`, s.nove && `nove točke: ${s.nove}`, s.odstr && `odstranjene točke: ${s.odstr}`, s.ohr && `izbrisane, a ostanejo zaradi ocene ali opravila: ${s.ohr}`].filter(Boolean);
-  if (!await sure(`Posodobim odprte sezname »${tipNaziv(t.tip)}« po predlogi? (${L.length})\n\nNajveč v enem seznamu:\n• ${vrst.join('\n• ') || 'vrstni red točk'}\n\nOcene, opravila in fotografije ostanejo. Zaključeni seznami se ne spremenijo.`, 'Posodobi')) return 0;
+  if (!await sure(`Posodobim odprte sezname »${tipNaziv(t.tip)}« po predlogi? (${L.length})\n\nNajveč v enem seznamu:\n• ${vrst.join('\n• ') || 'vrstni red in točke »Drugo«'}${s.prest ? `\n\nNa »Drugo« istega sklopa se prestavi: ${oprN(s.prest)}.` : ''}\n\nOpravila in fotografije ostanejo. Ocena »Ustrezno« izbrisane točke se odstrani. Zaključeni seznami se ne spremenijo.`, 'Posodobi')) return 0;
   if (!await potrdiPovezave(P, t)) { toast('Seznami niso posodobljeni.', 3000); return 0; }
   let n = 0;
   for (const r of await pregledi(P.id)) {
@@ -190,6 +322,12 @@ function poveziUvoz(stare, nove) {
   najdi((s, p) => pTxt(s) === pTxt(p));
   najdi((s, p) => ozP(s) === p.oz);
   out.forEach(p => { if (!p.st) p.st = novKljuc(p.oz); });
+  /* »Drugo« obdrži ključ, tudi če ga v Excelu ni */
+  for (const s of stare.filter(q => q.sp)) {
+    const p = out.find(q => q.st === s.st); if (p) { p.sp = 1; continue; }
+    const sk = ciljSklop(out, stare, s.st); if (sk != null && !out.some(q => q.sp && q.sklop === sk)) out.push(Object.assign(clone(s), { sklop: sk }));
+  }
+  urediDrugo(out);
   return out;
 }
 
@@ -214,6 +352,6 @@ function zdruziPostavke(res, L, R) {
   const prej = postSig(L.predloga.postavke) + L.predloga.postavke.map(p => p.st);
   res.predloga = clone(v.predloga);
   if (v.predlogaTs) res.predlogaTs = v.predlogaTs; else delete res.predlogaTs;
-  dopolniPostavke(res, [L, R]);
+  urediTocke(res, [L, R]);
   return postSig(res.predloga.postavke) + res.predloga.postavke.map(p => p.st) !== prej ? 1 : 0;
 }

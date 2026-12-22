@@ -177,7 +177,7 @@ async function ustvari() {
         if (!await sure(`${fazaKr(prej)} cone ${cona} se zaključi in zaklene.\n\nOd zdaj urejaš samo v ${F.kr}, ${fazaKr(prej)} ostane kot zapisnik.`, 'Nadaljuj')) return;
         prej.stanje = 'Zaključeno'; prej.zakljucil = (CFG.user || '') + ', ' + nowStr(); stampPreg(prej); prej.dirty = true; await DB.put('preg', prej.id, prej);
       }
-      r.izvor = prej.id; carryPrej(r, prej); dopolniPostavke(r, [prej].concat(prs)); prefillOdg(r, prs);
+      r.izvor = prej.id; carryPrej(r, prej); urediTocke(r, [prej].concat(prs)); prefillOdg(r, prs);
       if (prej.prisotni) r.prisotni = clone(prej.prisotni);
     }
     await DB.put('preg', r.id, r); novi = r.id;
@@ -377,7 +377,8 @@ async function delProjekt(id) {
 }
 async function delTplId(id) {
   const P = S.proj, t = P.predloge.find(x => x.id === id); if (!t) return;
-  if (!await sure(`Izbrišem predlogo »${t.naziv}«?\n\nObstoječi pregledi ostanejo.`, 'Izbriši', true)) return;
+  if (!await smemIzbrisatiTpl(t)) return;
+  if (!await sure(`Izbrišem predlogo »${t.naziv}«?`, 'Izbriši', true)) return;
   P.predloge = P.predloge.filter(x => x.id !== id); await saveProj(); renderProj('predloge');
 }
 async function delPreg(id) {

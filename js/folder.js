@@ -70,7 +70,17 @@ async function planImport(P, items) {
   if (plan.zoneRows && P.cone.length) { const z = zoneOps(P, plan.zoneRows); if (!z.ops.length && !z.fatal) plan.zoneRows = null; }
   plan.pregN = plan.pregs.length ? (P.cone.length ? await countRemotePregs(P, plan.pregs) : plan.pregs.length) : 0;
   plan.tplNew = plan.tpls.filter(t => !P.predloge.some(x => nrm(x.naziv) === nrm(t.naziv))).length;
-  plan.tplUpd = plan.tpls.filter(t => { const x = P.predloge.find(y => nrm(y.naziv) === nrm(t.naziv)); return x && postSig(x.postavke) !== postSig(t.postavke); }).length;
+  plan.tplUpd = plan.tpls.filter(t => { const x = P.predloge.find(y => nrm(y.naziv) === nrm(t.naziv)); return x && postSig(x.postavke) !== postSig(poveziUvoz(x.postavke, t.postavke)); }).length;
+  /* opozorila pred uvozom predlog: manjkajoči sklopi z opravili, točke z opravili */
+  plan.tplOpoz = [];
+  if (plan.tplUpd) await poveziProjekt(P);
+  for (const t of plan.tpls) {
+    const x = P.predloge.find(y => nrm(y.naziv) === nrm(t.naziv)); if (!x) continue;
+    const nove = poveziUvoz(x.postavke, t.postavke); if (postSig(x.postavke) === postSig(nove)) continue;
+    const q = await preveriUvoz(P, x, nove);
+    if (q.izg.length) plan.tplOpoz.push(`Predloga »${x.naziv}« ne bo posodobljena. V Excelu manjkajo sklopi z opravili:\n${q.izg.map(s => `• ${s.sklop} – ${oprN(s.n)}`).join('\n')}`);
+    else if (q.tocke.length) plan.tplOpoz.push(`Predloga »${x.naziv}«: v Excelu ni točk z opravili, zato bodo opravila prestavljena:\n${uvozTocke(q.tocke)}`);
+  }
   return plan;
 }
 
@@ -94,11 +104,17 @@ async function applyImport(P, plan) {
     for (const t of plan.tpls) {
       const x = P.predloge.find(y => nrm(y.naziv) === nrm(t.naziv));
       if (!x) { P.predloge.push({ id: 't_' + uid(), tip: t.tip, naziv: t.naziv, verzija: 1, uvod: t.uvod || window.QI_DEFAULTS.predloge[0].uvod, postavke: t.postavke }); res.tplNew++; }
-      else if (postSig(x.postavke) !== postSig(t.postavke) || x.tip !== t.tip) { Object.assign(x, { tip: t.tip, postavke: poveziUvoz(x.postavke, t.postavke), uvod: t.uvod || x.uvod, verzija: x.verzija + 1 }); res.tplUpd++; }
+      else {
+        const nove = poveziUvoz(x.postavke, t.postavke); if (postSig(x.postavke) === postSig(nove) && x.tip === t.tip) continue;
+        const izg = await izgubljeniSklopi(P, x, nove);
+        if (izg.length) { res.err.push(`predloga »${x.naziv}« ni posodobljena – manjkajo sklopi z opravili: ${izg.map(q => q.sklop).join(', ')}`); continue; }
+        const stare = x.postavke;
+        Object.assign(x, { tip: t.tip, postavke: nove, uvod: t.uvod || x.uvod, verzija: x.verzija + 1 }); skomNaDrugo(P, x, stare); res.tplUpd++;
+      }
     }
     if (plan.zoneRows) {
       const z = zoneOps(P, plan.zoneRows);
-      res.err = z.err;
+      res.err = res.err.concat(z.err);
       if (!z.fatal) res.zones = await applyZoneOps(P, z.ops);
     }
     P.updated = nowStr();
@@ -140,7 +156,7 @@ async function runImport(P, items, isNew) {
       (plan.notes.length ? '\n\nNa telefonu je že ' + plan.notes.length + ' tlorisov z istimi imeni.' : '') + (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : ''), { ok: 'V redu' });
   }
   if (!await sure((isNew ? `Nov projekt »${P.ime}«:` : `Posodobitev projekta »${P.ime}«:`) + '\n• ' + L.join('\n• ') +
-    (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : '') + (plan.pregN ? '\n\nPri pregledih za vsako točko in opombo obvelja zadnja sprememba.' : '\n\nTvoji pregledi ostanejo.'), isNew ? 'Uvozi' : 'Posodobi')) return;
+    (plan.tplOpoz.length ? '\n\n' + plan.tplOpoz.join('\n\n') : '') + (plan.skipped.length ? '\n\nPreskočeno: ' + plan.skipped.join(', ') : '') + (plan.pregN ? '\n\nPri pregledih za vsako točko in opombo obvelja zadnja sprememba.' : '\n\nTvoji pregledi ostanejo.'), isNew ? 'Uvozi' : 'Posodobi')) return;
   const res = await run(() => applyImport(P, plan), 'Uvažam …');
   if (isNew && !P.predloge.length) { P.predloge = clone(window.QI_DEFAULTS.predloge); await DB.put('proj', P.id, P); }
   await loadProjects();

@@ -87,3 +87,5 @@ Naslovna vrstica v 5. vrstici: **ID | Etaža | Cona | Tip | Opis | Oblika**
 Glavna polja: `cona`, `tip`, `faza` (id faze projekta), `vrsta` (`PRVI` = faza z ocenjevanjem točk, `KONČNI` = samo preverjanje opravil), `izvor` (id prejšnje faze cone, iz katere so prevzeta opravila – prevzeta opravila imajo `izvor` = id opravila v prejšnji fazi), `stanje` (Odprto / Zaključeno; starejši »Ni začeto« in »Začeto« pomenita Odprto), `datum`, `prisotni` {podpisnik: ime}, `odg` {točka: {o: Ustrezno|Neustrezno, k: komentar}}, `opombe` (opravila: `oznaka`, `st` točka, `opis`, `datum`, `x`,`y` + `tocke` [dodatne točke], `foto` [datoteke], `stanje` v PRIM), `splosno`, `ts` (časovni žigi polj za združevanje).
 
 Točke v `predloga.postavke`: `st` je stalen ključ točke (nanj so vezani `odg`, `opombe` in splošni komentarji; ne spreminjaj), `oz` vidna oznaka, če se razlikuje od ključa. Ob uvozu predloge iz Excela obdržijo ključ točke, ki se ujemajo po oznaki ali besedilu. `predlogaTs` je čas zadnje uskladitve odprtega seznama s predlogo.
+
+Točka s `sp: 1` je samodejna točka »Drugo«: vsak sklop ima natanko eno, vedno zadnjo in neobvezno. Če je v Excelu ni, jo aplikacija doda sama.

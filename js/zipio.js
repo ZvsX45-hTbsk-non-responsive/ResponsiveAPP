@@ -248,6 +248,7 @@ async function importDef(def, ents, target) {
   const ch = st.n + res.nNew + res.nUpd;
   await dialog(ch ? `Projekt »${L.ime}« združen. Obveljale so zadnje spremembe.\n\n• spremembe projekta (etaže, cone, predloge): ${st.n}\n• pregledov novih: ${res.nNew}\n• pregledov posodobljenih: ${res.nUpd}`
     : `Ni novosti – projekt »${L.ime}« je že posodobljen.`, { ok: 'V redu' });
+  if (st.ohranjeno.length) await opozorilo(`V predlogi z druge naprave manjkajo sklopi, na katere so tukaj vezana opravila. Sklopi zato ostanejo:\n\n• ${st.ohranjeno.join('\n• ')}`);
   await openProject(L.id, S.tab || 'pregledi');
   if (st.n) for (const t of S.proj.predloge.slice()) if (await ponudiUskladitev(S.proj, t)) renderProj();   /* predloge s kolegove naprave → moji odprti seznami */
 }
@@ -255,6 +256,7 @@ async function importDef(def, ents, target) {
 async function mergeProjDef(L, def, getPlan) {
   const LT = L.ts || {}, RT = def.ts || {};
   const tl = k => LT[k] || 0, tr = k => RT[k] || 0;
+  const ohranjeno = [], novTs = {};   /* sklopi, ki jih je kolega izbrisal, pri meni pa imajo opravila */
   let n = 0;
   // etaže: po ID ali imenu
   const emap = {};
@@ -293,8 +295,13 @@ async function mergeProjDef(L, def, getPlan) {
       const k = 't.' + id, rt = def.predloge.find(t => t.id === id), lt = L.predloge.find(t => t.id === id);
       if (rt && !lt) { if (tl(k) > tr(k)) continue; const same = L.predloge.find(t => nrm(t.naziv) === nrm(rt.naziv)); if (same && JSON.stringify(same.postavke) === JSON.stringify(rt.postavke)) continue; L.predloge.push(clone(rt)); n++; }
       else if (lt && tr(k) > tl(k)) {
-        if (!rt) { L.predloge = L.predloge.filter(t => t !== lt); n++; }
-        else if (JSON.stringify(lt) !== JSON.stringify(rt)) { Object.assign(lt, clone(rt)); n++; }
+        if (!rt) { if ((await seznamiPredloge(L, lt.id)).length) continue; L.predloge = L.predloge.filter(t => t !== lt); n++; }   /* predloga s seznami ostane */
+        else if (JSON.stringify(lt) !== JSON.stringify(rt)) {
+          const nt = clone(rt); urediDrugo(nt.postavke, true);
+          const ohr = await ohraniSklope(L, lt, nt.postavke), stare = lt.postavke;
+          if (ohr.length) { ohranjeno.push(`${nt.naziv}: ${ohr.join(', ')}`); novTs[k] = Date.now(); }
+          Object.assign(lt, nt); skomNaDrugo(L, lt, stare); n++;
+        }
       }
     }
     /* splošni komentarji */
@@ -308,8 +315,9 @@ async function mergeProjDef(L, def, getPlan) {
   } finally { S.proj = keep; }
   L.ts = Object.assign({}, LT);
   for (const k in RT) if (RT[k] > (L.ts[k] || 0)) L.ts[k] = RT[k];
+  Object.assign(L.ts, novTs);
   L.updated = nowStr();
   await DB.put('proj', L.id, L);
   if (S.projSnapId === L.id) snapProj(L);
-  return { n };
+  return { n, ohranjeno };
 }

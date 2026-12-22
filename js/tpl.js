@@ -18,6 +18,7 @@ function newTpl() {
 }
 
 function renderTpl() {
+  urediDrugo(T.postavke);
   const groups = [];
   T.postavke.forEach((p, i) => { if (!groups.length || groups[groups.length - 1].sklop !== p.sklop) groups.push({ sklop: p.sklop, idx: [] }); groups[groups.length - 1].idx.push(i); });
   const val = v => v ? esc(v) : '<span class="nv">ni vpisano</span>';
@@ -34,6 +35,7 @@ function renderTpl() {
     ${groups.map(g => `<div class="sec tree">
       ${swipe(`<div class="tnode f nofold" onclick="sklopMenu(${g.idx[0]})">${ICO.folder}<b>${esc(g.sklop)}</b><span class="tc">${g.idx.length}</span><span class="tmore">⋯</span></div>`, [['Preimenuj', `sklopRename(${g.idx[0]})`], ['Izbriši', `sklopDel(${g.idx[0]})`, 'del']])}
       ${g.idx.map(i => { const p = T.postavke[i];
+        if (p.sp) return nrow({ title: `<span class="stc">${esc(ozP(p))}</span>${esc(p.besedilo)}`, sub: 'samodejna točka · neobvezna', on: `drugoInfo()`, cls: 'titm' });
         return swipe(nrow({ title: `<span class="stc">${esc(ozP(p))}</span>${p.besedilo ? esc(p.besedilo) : '<span class="nv">prazna točka – tapni za vnos</span>'}`, sub: p.obvezno !== 'NE' ? '' : 'neobvezna', on: `itemMenu(${i})`, cls: 'titm' }), [['Uredi', `editItem(${i})`], ['Izbriši', `tplDelItem(${i})`, 'del']]); }).join('')}
       ${nrow({ title: '+ točka', on: `addItem(${g.idx[g.idx.length - 1]})`, cls: 'addr' })}
     </div>`).join('')}
@@ -61,7 +63,9 @@ async function importIntoTpl(input) {
     const t = rowsToTpl(await xlsxRows(await f.arrayBuffer()));
     if (!t.postavke.length) return toast('V Excelu ni nobene točke.');
     if (!await sure(`Zamenjam točke predloge s ${t.postavke.length} točkami iz ${f.name}?\n\nDokler ne shraniš, lahko prekličeš.`, 'Zamenjaj')) return;
-    T.postavke = poveziUvoz(T.postavke, t.postavke); if (t.uvod) T.uvod = t.uvod; if (t.tip && S.proj.tipi.some(x => x.tip === t.tip)) T.tip = t.tip;
+    const nove = poveziUvoz(T.postavke, t.postavke), sh = S.proj.predloge.find(x => x.id === T.id);
+    if (sh && !await smemUvoziti(S.proj, sh, nove)) return;
+    T.postavke = nove; if (t.uvod) T.uvod = t.uvod; if (t.tip && S.proj.tipi.some(x => x.tip === t.tip)) T.tip = t.tip;
     renderTpl(); toast('Točke uvožene – shrani predlogo.', 3000);
   } catch (e) { toast('Uvoz ni uspel: ' + errMsg(e), 6000); }
 }
@@ -75,14 +79,16 @@ async function itemMenu(i) {
   const p = T.postavke[i];
   const a = await choose(`${ozP(p)} ${p.besedilo || ''}`.trim(), ['Uredi', 'Nova točka pod njo', 'Premakni gor', 'Premakni dol', 'Izbriši']);
   if (a === 0) return editItem(i);
-  if (a === 1) { addItem(i); return editItem(i + 1); }
+  if (a === 1) return editItem(addItem(i));
   if (a === 2) moveItem(i, -1);
   if (a === 3) moveItem(i, 1);
   if (a === 4) tplDelItem(i);
 }
 async function tplDelItem(i) {
-  const p = T.postavke[i];
-  if (!await sure(`Izbrišem točko ${ozP(p)}${p.besedilo ? ' »' + p.besedilo + '«' : ''}?`, 'Izbriši', true)) return;
+  const p = T.postavke[i]; if (p.sp) return drugoInfo();
+  let odp = 0, zak = 0; for (const r of await seznamiPredloge(S.proj, T.id)) { const k = r.opombe.filter(n => n.st === p.st).length; if (jeZakljucen(r)) zak += k; else odp += k; }
+  const opr = odp + zak ? `\n\nNanjo so vezana opravila.` + (odp ? `\nV odprtih seznamih (${oprN(odp)}) se prestavijo na točko »Drugo« tega sklopa, ko shraniš predlogo in potrdiš posodobitev.` : '') + (zak ? `\nV zaključenih seznamih (${oprN(zak)}) ostanejo, kot so. Ob prenosu v novo fazo gredo na »Drugo«.` : '') : '';
+  if (!await sure(`Izbrišem točko ${ozP(p)}${p.besedilo ? ' »' + p.besedilo + '«' : ''}?${opr}`, 'Izbriši', true)) return;
   T.postavke.splice(i, 1); renderTplKeep();
 }
 async function editItem(i) {
@@ -96,32 +102,61 @@ async function editItem(i) {
   Object.assign(p, { besedilo: f.besedilo, obvezno: f.obvezno });
   renderTplKeep();
 }
+function drugoInfo() { toast('Točka »Drugo« je v vsakem sklopu samodejna in vedno zadnja. Ni je mogoče izbrisati.', 4500); }
+/* sklop z vsaj enim opravilom se ne sme izbrisati */
+async function smemIzbrisatiSklop(sk) {
+  const t = S.proj.predloge.find(x => x.id === T.id); if (!t) return true;
+  const L = await izgubljeniSklopi(S.proj, t, T.postavke.filter(p => p.sklop !== sk));
+  const ta = T.postavke.filter(p => p.sklop === sk && p.sp).map(p => p.st), M = await opravilaSklopov(S.proj, t), n = ta.reduce((a, st) => a + (M[st] || 0), 0);
+  if (!n) return true;
+  await sklopOpozorilo(L.length ? L : [{ sklop: sk, n }]); return false;
+}
+/* predloga, iz katere je že kakšen seznam, se ne sme izbrisati */
+async function smemIzbrisatiTpl(t) {
+  const L = await seznamiPredloge(S.proj, t.id); if (!L.length) return true;
+  const z = L.filter(jeZakljucen).length, cone = [...new Set(L.map(r => r.cona))];
+  await opozorilo(`Predloge »${t.naziv}« ni mogoče izbrisati, ker so iz nje že ustvarjeni seznami.\n\n• odprti: ${L.length - z}\n• zaključeni: ${z}\n• cone: ${cone.slice(0, 8).join(', ')}${cone.length > 8 ? ' …' : ''}`);
+  return false;
+}
 async function sklopRename(i) { const sk = T.postavke[i].sklop, v = await ask('Ime sklopa', sk); if (v != null && v.trim()) renameSklop(i, v); }
 async function sklopDel(i) {
-  const sk = T.postavke[i].sklop, n = T.postavke.filter(p => p.sklop === sk).length;
+  const sk = T.postavke[i].sklop, n = T.postavke.filter(p => p.sklop === sk && !p.sp).length;
+  if (!await smemIzbrisatiSklop(sk)) return;
   if (await sure(`Izbrišem sklop »${sk}« in njegovih ${n} točk?`, 'Izbriši', true)) { T.postavke = T.postavke.filter(p => p.sklop !== sk); renderTplKeep(); }
 }
 async function sklopMenu(i) {
   const sk = T.postavke[i].sklop;
   const a = await choose(sk, ['Preimenuj sklop', 'Izbriši sklop z vsemi točkami']);
   if (a === 0) { const v = await ask('Ime sklopa', sk); if (v != null && v.trim()) renameSklop(i, v); }
-  if (a === 1 && await sure(`Izbrišem sklop »${sk}« in vse njegove točke?`, 'Izbriši', true)) { T.postavke = T.postavke.filter(p => p.sklop !== sk); renderTplKeep(); }
+  if (a === 1) return sklopDel(i);
 }
 function renderTplKeep() { const y = window.scrollY; renderTpl(); window.scrollTo(0, y); }
 async function tplBack() { await closeEdit(tplDirty(), () => saveTpl(true), () => renderProj('predloge')); }
-function renameSklop(i, v) { const old = T.postavke[i].sklop; for (let j = i; j < T.postavke.length && T.postavke[j].sklop === old; j++) T.postavke[j].sklop = v.trim(); renderTplKeep(); }
+function renameSklop(i, v) { const old = T.postavke[i].sklop; if (v.trim() !== old && T.postavke.some(p => pNorm(p.sklop) === pNorm(v) && p.sklop !== old)) return toast('Sklop s tem imenom že obstaja.'); for (let j = i; j < T.postavke.length && T.postavke[j].sklop === old; j++) T.postavke[j].sklop = v.trim(); renderTplKeep(); }
 function nextSt(i) {
-  const p = T.postavke[i]; const m = ozP(p).match(/^(.*?)(\d+)$/);
-  return m ? m[1] + (+m[2] + 1) : ozP(p) + '.1';
+  const oz = ozP(T.postavke[i]), m = oz.match(/^(.*?)(\d+)$/), ima = new Set(T.postavke.map(ozP));
+  const n = m ? m[1] + (+m[2] + 1) : oz + '.1'; if (!ima.has(n)) return n;
+  for (const c of 'abcdefghijklmnoprstuvz') if (!ima.has(oz + c)) return oz + c;   /* T13 je že v naslednjem sklopu → T12a */
+  return n;
 }
-function addItem(i) { T.postavke.splice(i + 1, 0, { sklop: T.postavke[i].sklop, st: novKljuc(nextSt(i)), oz: nextSt(i), besedilo: '', obvezno: 'DA' }); renderTplKeep(); return i + 1; }
+function addItem(i) {
+  const sk = T.postavke[i].sklop; let vz = i;
+  if (T.postavke[i].sp) { i--; if (i >= 0 && T.postavke[i].sklop === sk) vz = i; }   /* »Drugo« ostane zadnja */
+  const oz = nextSt(vz), p = { sklop: sk, st: novKljuc(oz), oz, besedilo: '', obvezno: 'DA' };
+  T.postavke.splice(i + 1, 0, p); renderTplKeep(); return T.postavke.indexOf(p);
+}
 function addSklop() {
-  const n = new Set(T.postavke.map(p => p.sklop)).size + 1;
+  const ime = new Set(T.postavke.map(p => p.sklop)), ozn = new Set(T.postavke.map(ozP));
+  let n = ime.size + 1; while (ime.has(n + '. Sklop') || ozn.has('T' + n + '.1')) n++;
   T.postavke.push({ sklop: n + '. Sklop', st: novKljuc('T' + n + '.1'), oz: 'T' + n + '.1', besedilo: '', obvezno: 'DA' });
   renderTplKeep(); window.scrollTo(0, document.body.scrollHeight);
 }
 function moveItem(i, d) {
-  const j = i + d; if (j < 0 || j >= T.postavke.length) return;
+  const j = i + d; if (j < 0 || j >= T.postavke.length || T.postavke[i].sp) return;
+  if (d > 0 && T.postavke[j].sp) {   /* čez »Drugo« v naslednji sklop */
+    const nasl = T.postavke[j + 1]; if (!nasl) return;
+    const [p] = T.postavke.splice(i, 1); p.sklop = nasl.sklop; T.postavke.splice(j, 0, p); return renderTplKeep();
+  }
   if (T.postavke[j].sklop !== T.postavke[i].sklop) T.postavke[i].sklop = T.postavke[j].sklop;
   else { const a = T.postavke[i]; T.postavke[i] = T.postavke[j]; T.postavke[j] = a; }
   renderTplKeep();
@@ -129,13 +164,16 @@ function moveItem(i, d) {
 function tplValid(t) {
   if (!t.naziv.trim()) return 'Vpiši naziv predloge.';
   t.postavke = t.postavke.filter(p => String(p.besedilo).trim());
-  if (!t.postavke.length) return 'Predloga nima nobene točke z besedilom.';
+  if (!t.postavke.some(p => !p.sp)) return 'Predloga nima nobene točke z besedilom.';
   const seen = {};
   for (const p of t.postavke) { const oz = ozP(p); if (!oz) return 'Vsaka točka potrebuje oznako (npr. T1.1).'; if (seen[oz]) return 'Oznaka ' + oz + ' se ponovi.'; seen[oz] = 1; }
   return '';
 }
 async function saveTpl(zapri) {
+  urediDrugo(T.postavke);
   const err = tplValid(T); if (err) return toast(err, 4000);
+  const stara = S.proj.predloge.find(x => x.id === T.id), izg = stara ? await izgubljeniSklopi(S.proj, stara, T.postavke) : [];
+  if (izg.length) return sklopOpozorilo(izg);
   const t = clone(T); delete t.isNew; delete t.kratko; delete t.kopija; t.verzija = (t.verzija || 0) + 1;
   /* predloga = skupina con: vsaka predloga ima svoj tip (ustvari se sam), kratko ime je naziv tipa */
   const P = S.proj, ime = (T.kratko || '').trim() || (T.tip ? tipNaziv(T.tip) : '') || t.naziv.replace(/^.*:\s*/, '').trim() || 'Predloga';
@@ -146,6 +184,7 @@ async function saveTpl(zapri) {
   } else { const x = P.tipi.find(x => x.tip === t.tip); if (x) x.naziv = ime; else P.tipi.push({ tip: t.tip, naziv: ime }); }
   const i = S.proj.predloge.findIndex(x => x.id === t.id);
   if (i >= 0) S.proj.predloge[i] = t; else S.proj.predloge.push(t);
+  if (stara) skomNaDrugo(P, t, stara.postavke);
   await saveProj(); toast('Predloga shranjena (v' + t.verzija + ').');
   if (i >= 0) await ponudiUskladitev(P, t);
   if (zapri) return renderProj('predloge');
@@ -161,7 +200,8 @@ async function copyTpl() {
   renderTpl();
 }
 async function delTpl() {
-  if (!await sure('Izbrišem predlogo »' + T.naziv + '«? Obstoječi pregledi ostanejo.', 'Izbriši', true)) return;
+  if (!await smemIzbrisatiTpl(T)) return;
+  if (!await sure('Izbrišem predlogo »' + T.naziv + '«?', 'Izbriši', true)) return;
   S.proj.predloge = S.proj.predloge.filter(x => x.id !== T.id);
   await saveProj(); renderProj('predloge');
 }
@@ -273,11 +313,15 @@ async function applyImportedTpl(t, fileName) {
     const a = await choose(`Predloga »${ex.naziv}« že obstaja.\nSpremembe: +${add} novih, −${del} odstranjenih, ${chg} spremenjenih točk.`, ['Zamenjaj obstoječo (nova verzija)', 'Dodaj kot novo predlogo']);
     if (a === null) return;
     if (a === 0) {
+      if (!await smemUvoziti(S.proj, ex, t.postavke)) return;
+      const stare = ex.postavke;
       Object.assign(ex, { tip: t.tip, uvod: t.uvod || ex.uvod, postavke: t.postavke, verzija: ex.verzija + 1 });
+      skomNaDrugo(S.proj, ex, stare);
       await saveProj(); toast('Predloga posodobljena (v' + ex.verzija + ').'); await ponudiUskladitev(S.proj, ex); return renderProj('predloge');
     }
     t.naziv += ' (uvoz)';
   }
+  urediDrugo(t.postavke);
   S.proj.predloge.push({ id: 't_' + uid(), tip: t.tip, naziv: t.naziv, verzija: 1, uvod: t.uvod || window.QI_DEFAULTS.predloge[0].uvod, postavke: t.postavke });
   await saveProj(); toast('Predloga »' + t.naziv + '« uvožena (' + t.postavke.length + ' točk).', 3500);
   renderProj('predloge');

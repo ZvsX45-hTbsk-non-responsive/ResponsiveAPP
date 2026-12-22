@@ -18,8 +18,8 @@ async function openPreg(id) {
     if (!S.preg.izvor && !imaTocke(S.preg)) { const p = prs.filter(x => fazaIx(x) < fazaIx(S.preg)).sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1))[0]; if (p) S.preg.izvor = p.id; }
     const src = S.preg.izvor && all.find(x => x.id === S.preg.izvor);
     const n = src && S.preg.stanje !== 'Zaključeno' ? carryPrej(S.preg, src) : 0;
-    /* točke, izbrisane iz predloge, ostanejo pri prevzetih opravilih (sklop, oznaka, besedilo) */
-    const dop = S.preg.stanje !== 'Zaključeno' ? dopolniPostavke(S.preg, prs.filter(x => x.id !== S.preg.id).reverse()) : 0;
+    /* opravila točk, ki jih v predlogi ni več, gredo na »Drugo« istega sklopa */
+    const dop = S.preg.stanje !== 'Zaključeno' ? urediTocke(S.preg, prs.filter(x => x.id !== S.preg.id).reverse()) : 0;
     if (dop && !n) { S.preg.dirty = true; await DB.put('preg', S.preg.id, S.preg); }
     const v = tockeVir(S.preg, prs); S.prviOdg = v ? v.odg : null; S.prviKr = v ? fazaKr(v) : '';
     S.zdaj = zdajStanje(S.preg, prs);
