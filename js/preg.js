@@ -37,7 +37,7 @@ async function openPreg(id) {
 function skomApply(r) {
   if (r.vrsta !== 'PRVI' || r.stanje === 'Zaključeno') return false;
   const sts = new Set((S.proj.skom || []).filter(k => k.tip === r.tip && k.st && k.st !== SPL).map(k => k.st));
-  let ch = false;
+  let ch = !!dodajSkomTocke(r);
   for (const it of r.predloga.postavke) {
     const a = r.odg[it.st];
     if (sts.has(it.st)) { if (!a || !isNok(a.o)) { r.odg[it.st] = Object.assign(a || {}, { o: 'Neustrezno', skom: true }); ch = true; } }
@@ -780,7 +780,7 @@ async function onPhoto(input) {
     if (AN.nextFiles) files.push(...AN.nextFiles);
     if (res === false) continue;
     const origId = await imgPut(base.toDataURL('image/jpeg', 0.85));
-    const aId = res ? await imgPut(res.url) : origId;
+    const aId = res ? await imgPut(res.url) : origId; [origId, aId].forEach(stisniKmalu);
     fotoL().push({ a: aId, o: origId, s: res ? res.shapes : [] });
     refreshThumbs();
   }
@@ -950,7 +950,7 @@ async function camFlow() {
       const res = await annotate(shot, [], 'cam');
       if (res !== false) {
         const origId = await imgPut(shot.toDataURL('image/jpeg', 0.85));
-        const aId = res ? await imgPut(res.url) : origId;
+        const aId = res ? await imgPut(res.url) : origId; [origId, aId].forEach(stisniKmalu);
         fotoL().push({ a: aId, o: origId, s: res ? res.shapes : [] });
         refreshThumbs();
         if (CAM) CAM.fly = res ? res.url : shot.toDataURL('image/jpeg', 0.8);
@@ -1067,6 +1067,7 @@ async function reAnnotate(i) {
   const res = await annotate(c, clone(f.s || []));
   if (res === false) { S.fotoKom = false; return; }
   if (res) { f.a = await imgPut(res.url); f.s = res.shapes; } else { f.a = f.o; f.s = []; }
+  stisniKmalu(f.a);
   refreshThumbs(); S.fotoKom = false;
 }
 function removePhoto(i) { fotoL().splice(i, 1); closeOv(); refreshThumbs(); S.fotoKom = false; }

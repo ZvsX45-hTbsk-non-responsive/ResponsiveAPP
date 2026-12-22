@@ -49,7 +49,8 @@ function recCtx(page, D) {
 function pdfDoc() {
   const D = { pages: [], ov: [], g: null, y: 0 };
   D.newPage = () => {
-    const pg = { ops: [] }; pg.g = recCtx(pg, D);
+    const pg = { ops: [] }, st = D.g; pg.g = recCtx(pg, D);
+    if (st) ['font', 'fillStyle', 'strokeStyle', 'lineWidth'].forEach(k => { pg.g[k] = st[k]; });   /* besedilo čez prelom strani obdrži pisavo in barvo */
     D.pages.push(pg); D.ov.push([]); D.g = pg.g; D.y = PG.M;
   };
   D.overlay = (src, x, y, w, h) => { D.ov[D.ov.length - 1].push({ src, x, y, w, h }); };
@@ -200,8 +201,8 @@ function pdfSkom(D, r, title) {
   const skom = skomNum(r); if (!skom.length) return;
   pdfH(D, title || 'Splošni komentarji');
   const X = PG.M + 64, W = PG.W - PG.M - X;
-  skom.forEach((k, i) => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();
-    D.need(40);
+  skom.forEach((k, i) => { const it = skomTocka(r, k.st), op = (k.opis || '').trim();
+    { const fs = D.font(10, true); D.need(D.wrap(op, W).length * fs * 1.3 + 34); }   /* komentar ostane v celoti na eni strani */
     if (i) { D.g.fillStyle = '#ddd'; D.g.fillRect(PG.M, D.y - 10, PG.W - 2 * PG.M, 1); }
     D.font(10, true); D.g.fillStyle = '#888'; D.g.fillText(k.oz, PG.M, D.y);
     if (op) pdfText(D, op, { pt: 10, bold: true, x: X, w: W, after: 1 });
@@ -264,7 +265,9 @@ async function pdfPages(r, zb) {
     const fsT = D.font(10.5, true), title = `${n.st === 'SPL' ? '' : ((r.predloga.postavke.find(p => p.st === n.st) || {}).sklop || '') + '  ›  ' + stOz(r, n.st) + '  '}${it.besedilo || ''}`;
     const badgeW = D.g.measureText(n.oznaka).width + 30;
     const tl = D.wrap(title, W - badgeW - 60), hh = Math.max(tl.length * fsT * 1.3, fsT * 1.3) + 28;
-    D.need(hh + 220);
+    /* glava, opis in prva vrsta slik ostanejo skupaj na isti strani */
+    const imaSl = ptsOf(n).length || n.foto.length, fO = D.font(10), hO = n.opis ? D.wrap(n.opis, W - 24).length * fO * 1.3 + 10 : 0; D.font(10.5, true);
+    D.need(Math.min(PG.H - 2 * PG.M - 40, hh + 60 + hO + (imaSl ? (W - 40) / 3 + 30 : 60)));
     const y0 = D.y;
     D.g.fillStyle = '#9a9a9a'; D.g.fillRect(PG.M, y0, W, 1);
     /* oznaka */
@@ -348,9 +351,10 @@ async function pdfZbirni() {
   fazeP().forEach(f => P.tipi.forEach(t => { const n = all.filter(r => fazaId(r) === f.id && (r.tip || coneTip[r.cona]) === t.tip && (!S.sezShown || S.sezShown.includes(r.id))).length;
     if (n) opts.push({ f, t: t.tip, k: n, n: `${f.kr} – ${t.naziv} (${n})` }); }));
   if (!opts.length) return toast('Ni pregledov za izvoz.');
-  const skupaj = opts.length > 1 ? [`Vse predloge skupaj (${opts.reduce((a, o) => a + o.k, 0)})`] : [];
-  let oi = opts.length === 1 ? 0 : await choose('Izvozi – izberi fazo in predlogo', skupaj.concat(opts.map(o => o.n))); if (oi == null) return;
-  if (skupaj.length && oi-- === 0) return zbirniVsi(opts, o => all.filter(r => fazaId(r) === o.f.id && (r.tip || coneTip[r.cona]) === o.t && (!S.sezShown || S.sezShown.includes(r.id))));
+  /* ena predloga = ena datoteka; več izbranih = zip z eno datoteko na predlogo */
+  const izb = opts.length === 1 ? [0] : await dialog('Izvozi – izberi eno ali več predlog', { checks: opts.map(o => o.n), vse: `Vse predloge (${opts.reduce((a, o) => a + o.k, 0)})`, ok: 'Naprej' }); if (!izb || !izb.length) return;
+  const oi = izb[0];
+  if (izb.length > 1) return zbirniVsi(izb.map(i => opts[i]), o => all.filter(r => fazaId(r) === o.f.id && (r.tip || coneTip[r.cona]) === o.t && (!S.sezShown || S.sezShown.includes(r.id))));
   const F = opts[oi].f; S.tip = opts[oi].t;
   const fazaTxt = F.kr + ' – ' + F.ime.toLowerCase();
   let list = all.filter(r => fazaId(r) === F.id && (r.tip || coneTip[r.cona]) === S.tip);
@@ -374,8 +378,8 @@ async function pdfZbirni() {
 /* vse predloge naenkrat: zip, v njem ena datoteka na predlogo (in fazo) */
 async function zbirniVsi(opts, seznami) {
   const P = S.proj, keep = S.preg, tip0 = S.tip, vseh = opts.reduce((a, o) => a + o.k, 0);
-  const fmt = await choose(`Izvozi vse sezname (${vseh})\n\nDobiš en zip, v njem je ena datoteka za vsako predlogo.`, ['PDF', 'Word']); if (fmt == null) return;
-  const ime = `${P.ime} vsi zapisniki ${fmt ? 'Word' : 'PDF'} ${stampName()}.zip`.replace(/[\\\/:*?"<>|]/g, '_');
+  const fmt = await choose(`Izvozi sezname (${vseh})\n\nDobiš en zip, v njem je ena datoteka za vsako predlogo.`, ['PDF', 'Word']); if (fmt == null) return;
+  const ime = `${P.ime} zapisniki ${fmt ? 'Word' : 'PDF'} ${stampName()}.zip`.replace(/[\\\/:*?"<>|]/g, '_');
   await zipTmpClean(); let sink = null;
   try {
     sink = await zipSink(ime); const zw = new ZipWriter(sink);
@@ -418,7 +422,7 @@ async function zbirniDat(list, F, tip, fmt, etIme, pred) {
       { cells: ['Izdelano', fmtDate(new Date().toISOString().slice(0, 10))] }
     ]);
     pdfH(D, 'Kazalo');
-    pdfTable(D, [{ w: 13, label: 'Cona' }, { w: 33, label: 'Naziv' }, { w: 15, label: 'Datum' }, { w: 15, label: 'Stanje' }, { w: 15, label: 'Opravila' }, { w: 9, label: 'Stran' }],
+    pdfTable(D, [{ w: 19, label: 'Cona' }, { w: 27, label: 'Naziv' }, { w: 15, label: 'Datum' }, { w: 15, label: 'Stanje' }, { w: 15, label: 'Opravila' }, { w: 9, label: 'Stran' }],
       list.map((r, k) => {
         const n = r.opombe.length, odpr = r.opombe.filter(o => o.stanje !== 'Odpravljeno').length;
         return { cells: [r.cona, coneOf(r).naziv || '', r.datum ? fmtDate(r.datum) : '', stanjeTxt(r), faza === 'KONČNI' ? `${n} (${odpr} odpr.)` : String(n), nc ? String(nc + starts[k] + 1) : ''] };
@@ -470,10 +474,12 @@ async function locCrop(r, n) {
   const c0 = coneOf(r); if (!c0.crop) return null;
   const cs = await imgGet(c0.crop); if (!cs) return null;
   const ci = await loadImage(cs), c = document.createElement('canvas'), k = Math.min(1, 1200 / ci.naturalWidth);
-  c.width = ci.naturalWidth * k; c.height = ci.naturalHeight * k;
-  const g = c.getContext('2d'); g.drawImage(ci, 0, 0, c.width, c.height);
-  const rad = Math.max(10, c.width / 35);
-  ptsOf(n).forEach(p => { g.beginPath(); g.arc(p.x * c.width, p.y * c.height, rad, 0, Math.PI * 2); g.fillStyle = '#e8542a'; g.fill(); });
+  const w = ci.naturalWidth * k, h = ci.naturalHeight * k, rad = Math.max(10, w / 35), T = ptsOf(n), m = rad + 6;
+  /* točka ob robu: bel rob na tisti strani, da krog ni odrezan */
+  const l = Math.max(0, ...T.map(p => m - p.x * w)), d = Math.max(0, ...T.map(p => p.x * w + m - w)), z = Math.max(0, ...T.map(p => m - p.y * h)), s = Math.max(0, ...T.map(p => p.y * h + m - h));
+  c.width = w + l + d; c.height = h + z + s;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(ci, l, z, w, h);
+  T.forEach(p => { g.beginPath(); g.arc(l + p.x * w, z + p.y * h, rad, 0, Math.PI * 2); g.fillStyle = '#e8542a'; g.fill(); });
   return c.toDataURL('image/jpeg', 0.88);
 }
 async function pinImage(r) {

@@ -67,6 +67,19 @@ function skomSplNaDrugo(P) {
   return n;
 }
 
+/* točka splošnega komentarja; če je v seznamu še ni (starejša različica predloge), jo vzame iz predloge */
+function skomTocka(r, st) {
+  const f = L => L.find(p => p.st === st), t = f(r.predloga.postavke) ? null : tplOf(S.proj, r);
+  return f(r.predloga.postavke) || (t && f(t.postavke)) || null;
+}
+/* odprt seznam: točke s splošnim komentarjem, ki jih v njem še ni, doda iz predloge */
+function dodajSkomTocke(r) {
+  const L = r.predloga.postavke, t = tplOf(S.proj, r); let n = 0;
+  if (t) for (const k of (S.proj.skom || [])) if (k.tip === r.tip && k.st && k.st !== SPL && !L.some(p => p.st === k.st)) { const p = t.postavke.find(q => q.st === k.st); if (p) { vstaviTocko(L, p, t.postavke); n++; } }
+  if (n) r.predlogaTs = Date.now();
+  return n;
+}
+
 /* samodejne številke po vrstnem redu: sklop »2. Ime«, točka 2.3 */
 function ostevilci(L) {
   const G = []; L.forEach(p => { const g = G[G.length - 1]; if (g && g[0].sklop === p.sklop) g.push(p); else G.push([p]); });
@@ -116,8 +129,6 @@ function prestaviNaDrugo(r, p, d) {
   r.ts = r.ts || {}; r.odg = r.odg || {};
   for (const n of L) {
     n.st = d.st;
-    const id = 'pt_' + n.id + '_' + p.st;
-    if (!(n.komentarji || []).some(k => k.id === id)) n.komentarji = (n.komentarji || []).concat({ id, t: `Prestavljeno s točke ${ime} (izbrisana iz predloge).`, d: nowStr(), ms: now, avtor: CFG.user || '' });
     zigDelov(r, n.id, ['to', 'km'], now);
   }
   if (imaTocke(r)) {
@@ -254,6 +265,7 @@ function oceniOpravila(r) {
 /* odprti seznami: ocene točk z opravili in krajše besedilo »Drugo« */
 async function urediSezname(P) {
   let c = 0;
+  for (const r of (await DB.all('preg')).filter(r => r.proj === P.id)) if (brezPrest(r)) await DB.put('preg', r.id, r);
   for (const r of await pregledi(P.id)) {
     if (jeZakljucen(r) || !r.predloga) continue;
     let ch = oceniOpravila(r);

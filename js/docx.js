@@ -51,7 +51,7 @@ function dxDoc() {
 function dxSkom(D, r, title) {
   const skom = skomNum(r); if (!skom.length) return;
   D.h(title || 'Splošni komentarji');
-  skom.forEach(k => { const it = r.predloga.postavke.find(p => p.st === k.st), op = (k.opis || '').trim();
+  skom.forEach(k => { const it = skomTocka(r, k.st), op = (k.opis || '').trim();
     D.text(k.oz + (it ? '   ' + it.sklop + ' › ' + ozP(it) + ' ' + it.besedilo : ''), { sz: 9.5, b: !op, after: op ? 0 : 120 });
     if (op) D.text(op, { sz: 10, b: true }); });
 }

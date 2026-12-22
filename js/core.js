@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.9.2';
+const APP_VERSION = '6.10.0';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -52,6 +52,7 @@ function dialog(q, opt) {
       f.choices ? `<select data-f="${i}">${f.choices.map(c => `<option value="${esc(c.v)}" ${c.v === f.value ? 'selected' : ''}>${esc(c.t)}</option>`).join('')}</select>`
       : f.multi ? `<textarea data-f="${i}">${esc(f.value || '')}</textarea>`
       : `<input type="${f.type || 'text'}" data-f="${i}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" autocomplete="off">`}</div>`).join('');
+    else if (opt.checks) body = `<div class="chks"><label class="all"><input type="checkbox" id="dlgVse"><span>${esc(opt.vse || 'Vse')}</span></label>${opt.checks.map((c, i) => `<label><input type="checkbox" data-c="${i}"><span>${esc(c)}</span></label>`).join('')}</div>`;
     else if (opt.check) body = `<label class="dchk"><input type="checkbox" id="dlgChk"> ${esc(opt.check)}</label>`;
     else if (opt.input) body = opt.multi ? `<textarea id="dlgIn">${esc(opt.value || '')}</textarea>` : `<input type="text" id="dlgIn" value="${esc(opt.value || '')}" autocomplete="off">`;
     d.innerHTML = `<div class="box"><div class="q">${esc(q)}</div>${body}<div class="b">
@@ -63,15 +64,18 @@ function dialog(q, opt) {
         const el = d.querySelector(`[data-sh="${i}"]`), src = d.querySelector(`[data-f="${k}"]`); if (el && src) el.style.display = src.value === f.showIf.v ? '' : 'none'; });
       d.querySelectorAll('select[data-f]').forEach(x => x.addEventListener('change', sync)); sync(); }
     if (opt.check) { const b = $('#dlgOk'), c = $('#dlgChk'); b.disabled = true; c.onchange = () => { b.disabled = !c.checked; }; }
+    if (opt.checks) { const b = $('#dlgOk'), v = $('#dlgVse'), C = [...d.querySelectorAll('[data-c]')], sync = () => { const n = C.filter(c => c.checked).length; b.disabled = !n; v.checked = n === C.length; v.indeterminate = n > 0 && n < C.length; };
+      v.onchange = () => { C.forEach(c => c.checked = v.checked); sync(); }; C.forEach(c => c.onchange = sync); sync(); }
     const done = v => { d.style.display = 'none'; d.innerHTML = ''; res(v); };
     $('#dlgNo').onclick = () => done(null);
     if (opt.choices) d.querySelectorAll('[data-i]').forEach(b => b.onclick = () => done(Number(b.dataset.i)));
     else $('#dlgOk').onclick = () => {
       if (opt.onOk) return done(opt.onOk());   // klic v istem dotiku (iOS deljenje)
       if (opt.fields) { const o = {}; opt.fields.forEach((f, i) => { o[f.key] = d.querySelector(`[data-f="${i}"]`).value.trim(); }); done(o); }
+      else if (opt.checks) done([...d.querySelectorAll('[data-c]')].filter(c => c.checked).map(c => Number(c.dataset.c)));
       else done(opt.input ? $('#dlgIn').value : true);
     };
-    const inp = d.querySelector('input,textarea'); if (inp && !opt.noFocus) setTimeout(() => inp.focus(), 60);
+    const inp = opt.checks ? null : d.querySelector('input,textarea'); if (inp && !opt.noFocus) setTimeout(() => inp.focus(), 60);
   });
 }
 const ask = (q, value, multi) => dialog(q, { input:true, value, multi });
@@ -140,7 +144,9 @@ const S = { projects: [], proj: null, preg: null, nap: null, tab: 'pregledi', ti
 
 async function loadProjects() { S.projects = (await DB.all('proj')).sort((a, b) => a.ime.localeCompare(b.ime, 'sl')); }
 async function saveProj(p) { p = p || S.proj; if (zaklenjen(p)) return; p.updated = nowStr(); p.dirty = true; stampProj(p); await DB.put('proj', p.id, p); }
-async function pregledi(projId) { return (await DB.all('preg')).filter(r => r.proj === projId); }
+/* samodejni zapis »Prestavljeno s točke …« (do 6.9) se ne prikazuje in ne izvaža več */
+function brezPrest(r) { let ch = false; for (const n of r.opombe || []) if ((n.komentarji || []).some(k => /^pt_/.test(k.id))) { n.komentarji = n.komentarji.filter(k => !/^pt_/.test(k.id)); ch = true; } return ch; }
+async function pregledi(projId) { const L = (await DB.all('preg')).filter(r => r.proj === projId); L.forEach(brezPrest); return L; }
 
 let pregT = null;
 function savePreg(now) {
@@ -243,6 +249,7 @@ function renderSettings() {
     <div class="sec">
       <div class="lbl">Prostor na telefonu</div>
       <div class="pad hint" id="stInfo" style="padding-top:0">…</div>
+      ${nrow({ title: 'Zmanjšaj fotografije', sub: `<span id="stiskTxt">${esc(STISK.txt || 'okoli tretjino manjše, ista ločljivost; nove se zmanjšajo same')}</span>`, on: 'stisniVse()' })}
     </div>
     <div class="pad hint" style="text-align:center">Spremembe se shranijo same.</div>
   </main>`);

@@ -110,3 +110,7 @@ Pri `zdruzeni` se stari seznam odstrani, če po času `cas` v njem ni bilo sprem
 `zaklep: { s, h, kdo, cas }` v `projekt.json`: sol in zgoščena vrednost gesla (PBKDF2, SHA-256); gesla v zipu ni. Uvožen projekt je zaklenjen (tudi kot nov projekt):
 brez gesla se dajo dodajati le komentarji s slikami. `samoKom: true` = izvoz iz zaklenjenega projekta; ob združevanju se prevzamejo samo novi komentarji.
 Zaklep je varovalka pred nenamernim spreminjanjem, vsebina zipa ni šifrirana. `osebe: { ime: institucija }`.
+
+## Fotografije
+
+JPEG, največ 1600 × 1600. Od 6.10.0 so v ozadju še enkrat zapisane z MozJPEG (q 78); takšna slika ima JPEG komentar `QI78` in se ne stisne znova.

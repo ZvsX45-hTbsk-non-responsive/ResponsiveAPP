@@ -1,8 +1,8 @@
 /* QI pregledi – service worker: celotna aplikacija deluje brez interneta */
-const CACHE = 'qi-pregledi-v6.9.2';
+const CACHE = 'qi-pregledi-v6.10.0';
 const FILES = [
   './', './index.html', './app.css', './defaults.js', './manifest.webmanifest',
-  './js/core.js', './js/proj.js', './js/zones.js', './js/tpl.js', './js/povezava.js', './js/komentarji.js', './js/preg.js', './js/pdfpisava.js', './js/pdf.js', './js/docx.js', './js/backup.js', './js/folder.js', './js/merge.js', './js/zipstream.js', './js/zipio.js', './js/opravila.js', './js/stanje.js', './js/zaklep.js', './js/vodic.js',
+  './js/core.js', './js/proj.js', './js/zones.js', './js/tpl.js', './js/povezava.js', './js/komentarji.js', './js/preg.js', './js/pdfpisava.js', './js/pdf.js', './js/docx.js', './js/backup.js', './js/folder.js', './js/merge.js', './js/zipstream.js', './js/zipio.js', './js/opravila.js', './js/stanje.js', './js/zaklep.js', './js/vodic.js', './js/stisk.js', './js/stisk-delavec.js', './lib/mozjpeg_enc.js', './lib/mozjpeg_enc.wasm',
   './lib/jszip.min.js', './lib/pdf.min.mjs', './lib/pdf.worker.min.mjs',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];

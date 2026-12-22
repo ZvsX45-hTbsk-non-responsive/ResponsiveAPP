@@ -466,6 +466,9 @@ header button.plus { font-size:28px; font-weight:300; line-height:1; min-width:4
 .lpress { background:var(--cf0efec) !important; transition:background .5s; }
 .dchk { display:flex; align-items:center; gap:10px; margin:14px 0 4px; padding:12px; border:1px solid var(--ce6cfcd); border-radius:8px; font-size:15px; font-weight:600; color:var(--red); cursor:pointer; }
 .dchk input { width:22px; height:22px; margin:0; flex:none; }
+#dlg .chks label { display:flex; align-items:center; gap:12px; min-height:46px; padding:8px 2px; border-bottom:1px solid var(--line); font-size:15px; cursor:pointer; }
+#dlg .chks label.all { font-weight:700; }
+#dlg .chks input { width:22px; height:22px; margin:0; flex:none; accent-color:var(--red); }
 #dlg .btn:disabled { opacity:.35; }
 /* večja gumba levo in desno v glavi */
 header button:not(.gear):not(.plus) { font-size:17px; font-weight:500; opacity:.9; padding:6px 4px; min-width:64px; }
