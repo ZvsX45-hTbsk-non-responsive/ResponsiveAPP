@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.12.4';
+const APP_VERSION = '6.13.0';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -30,7 +30,8 @@ function fazeP(P) {
   return P.faze;
 }
 const fazaId = r => r.faza || (r.vrsta === 'KONČNI' ? 'PRIM' : 'QAC');
-function fazaOf(r) { return fazeP().find(f => f.id === fazaId(r)) || { id: fazaId(r), ime: fazaId(r), kr: fazaId(r), vrsta: r.vrsta }; }
+function fazaOf(r) { return fazeP().find(f => f.id === fazaId(r)) || { id: fazaId(r), ime: fazaCisto(r), kr: fazaCisto(r), vrsta: r.vrsta }; }
+const fazaCisto = r => String(fazaId(r)).replace(/[<>"'&`]/g, '');
 const fazaKr = r => fazaOf(r).kr;
 const fazaIx = (r, P) => { const i = fazeP(P).findIndex(f => f.id === fazaId(r)); return i < 0 ? 99 : i; };
 /* faze se razlikujejo le po vrstnem redu: vsaka nova faza prevzame odprta opravila iz zadnje faze cone,
@@ -55,6 +56,7 @@ async function run(fn, txt) { loading(true, txt); try { return await fn(); } cat
 
 function dialog(q, opt) {
   opt = opt || {};
+  if (dialog.zapri) dialog.zapri();   /* novo okno čez odprto: prejšnje je preklicano, sicer bi njegova koda čakala v nedogled */
   return new Promise(res => {
     const d = $('#dlg');
     let body = '';
@@ -77,7 +79,8 @@ function dialog(q, opt) {
     if (opt.check) { const b = $('#dlgOk'), c = $('#dlgChk'); b.disabled = true; c.onchange = () => { b.disabled = !c.checked; }; }
     if (opt.checks) { const b = $('#dlgOk'), v = $('#dlgVse'), C = [...d.querySelectorAll('[data-c]')], sync = () => { const n = C.filter(c => c.checked).length; b.disabled = !n; v.checked = n === C.length; v.indeterminate = n > 0 && n < C.length; };
       v.onchange = () => { C.forEach(c => c.checked = v.checked); sync(); }; C.forEach(c => c.onchange = sync); sync(); }
-    const prej = document.activeElement, done = v => { setTimeout(() => { if (prej && prej.isConnected && d.style.display === 'none') prej.focus({ preventScroll: true }); }, 0); d.style.display = 'none'; d.innerHTML = ''; res(v); };
+    const prej = document.activeElement, done = v => { if (dialog.zapri === zapri) dialog.zapri = null; setTimeout(() => { if (prej && prej.isConnected && d.style.display === 'none') prej.focus({ preventScroll: true }); }, 0); d.style.display = 'none'; d.innerHTML = ''; res(v); };
+    const zapri = () => done(null); dialog.zapri = zapri;
     $('#dlgNo').onclick = () => done(null);
     if (opt.choices) d.querySelectorAll('[data-i]').forEach(b => b.onclick = () => done(Number(b.dataset.i)));
     else $('#dlgOk').onclick = () => {
@@ -108,7 +111,7 @@ async function closeEdit(dirty, save, leave) {
   const a = await choose('Spremembe niso shranjene.', ['Shrani', 'Zavrzi spremembe']);
   if (a === 0) await save(); else if (a === 1) leave();
 }
-function render(html) { S.view = null; app().innerHTML = html; window.scrollTo(0, 0); }
+function render(html) { clearTimeout(S.pqT); S.view = null; app().innerHTML = html; window.scrollTo(0, 0); }
 
 /* ================================================================ IndexedDB */
 const DB = {
@@ -122,7 +125,13 @@ const DB = {
       r.onerror = () => rej(r.error || new Error('Shramba naprave ni dosegljiva.'));
     });
   },
+  /* iPhone po daljšem ozadju izgubi povezavo s shrambo: zahteva pade, zato jo odpri znova in enkrat ponovi */
   async tx(store, mode, fn) {
+    try { return await this.tx1(store, mode, fn); }
+    catch (e) { if (!e || !/^(UnknownError|InvalidStateError|AbortError|TransactionInactiveError)$/.test(e.name)) throw e;
+      const db = this.db; this.db = null; try { if (db) db.close(); } catch (x) {} return this.tx1(store, mode, fn); }
+  },
+  async tx1(store, mode, fn) {
     let db = await this.open(), t;
     try { t = db.transaction(store, mode); } catch (e) { this.db = null; db = await this.open(); t = db.transaction(store, mode); }   /* povezavo je brskalnik zaprl: odpri znova */
     return new Promise((res, rej) => {
@@ -130,7 +139,7 @@ const DB = {
       let out; const r = fn(s);
       if (r) r.onsuccess = () => { out = r.result; };
       t.oncomplete = () => res(out);
-      t.onerror = t.onabort = () => rej(t.error || new Error('Napaka shrambe.'));
+      t.onerror = t.onabort = ev => rej(t.error || (ev.target && ev.target.error) || new Error('Napaka shrambe.'));
     });
   },
   get(store, key) { return this.tx(store, 'readonly', s => s.get(key)); },
@@ -164,7 +173,7 @@ async function imgPocisti(ids, brez) {
   ids = [...new Set(ids)].filter(Boolean); if (!ids.length) return;
   const v = new Set(); brez = brez || {};
   for (const r of await DB.all('preg')) if (r.id !== brez.preg && r.proj !== brez.proj) { r.opombe.forEach(n => napFoto(n).forEach(f => { v.add(f.a); v.add(f.o); })); Object.values(r.podpisi || {}).forEach(x => v.add(x)); }
-  const os = await DB.get('meta', 'osnutek'); if (os) { (os.sl || []).forEach(x => v.add(x)); napFoto(os.nap).concat((os.kom || {}).foto || []).forEach(f => { v.add(f.a); v.add(f.o); }); }   /* neshranjeno opravilo */
+  for (const os of await osnVsi()) { (os.sl || []).forEach(x => v.add(x)); napFoto(os.nap).concat((os.kom || {}).foto || []).forEach(f => { v.add(f.a); v.add(f.o); }); }   /* neshranjeno opravilo */
   for (const p of await DB.all('proj')) if (p.id !== brez.proj) { p.etaze.forEach(e => { v.add(e.img); if (e.pdf) v.add(e.pdf.k); }); p.cone.forEach(c => v.add(c.crop)); }
   for (const id of ids) if (!v.has(id)) await imgDel(id);
 }
@@ -221,7 +230,8 @@ function savePreg(now) {
   const doit = async () => {
     pregT = pregDo = null; let n = 0;
     try { await DB.spremeni('preg', r.id, d => { if (d && d._v !== r._v) { const m = mergePreg(r, d); n = m.n; Object.assign(r, m.r); snapPreg(r); } return r; }); }
-    catch (e) { napakaShrambe(e); return false; }
+    catch (e) { S.nezap = r.id; napakaShrambe(e); return false; }
+    if (S.nezap === r.id) S.nezap = null;
     if (n && S.preg === r) { toast('Prevzete so spremembe iz drugega zavihka.', 3000); if ($('#skom') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) renderPregKeep(); }
     return true;
   };
@@ -234,7 +244,7 @@ const pregZdaj = () => { if (pregDo) { clearTimeout(pregT); pregDo(); } };
 addEventListener('pagehide', pregZdaj);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pregZdaj(); });
 /* ali je v odprtem seznamu kaj, kar še ni v shrambi */
-const pregSprem = () => !!pregDo || !!S.preg && (S.pregSnapId !== S.preg.id || JSON.stringify(pregKeys(S.preg)) !== JSON.stringify(S.pregSnap));
+const pregSprem = () => !!pregDo || !!S.preg && S.nezap === S.preg.id || !!S.preg && (S.pregSnapId !== S.preg.id || JSON.stringify(pregKeys(S.preg)) !== JSON.stringify(S.pregSnap));
 
 /* ================================================================ zagon */
 async function boot() {
@@ -253,7 +263,7 @@ async function boot() {
 }
 
 async function renderHome() {
-  localStorage.removeItem('qi_last');
+  localStorage.removeItem('qi_last'); clearTimeout(S.pqT);
   S.proj = null; S.preg = null;
   await loadProjects(); if (S.proj) return;   /* medtem je bil projekt že odprt */
   render(head(`<span style="min-width:44px"></span>`, 'Projekti', `<button class="r gear" onclick="renderSettings()" aria-label="Nastavitve">${GEAR}</button>`) + `
@@ -482,7 +492,7 @@ function histChips() { return ''; }   /* predlogi iz zgodovine izklopljeni */
    Izračuna se enkrat na sliko (predpomnjeno), slike z razredom .plan-t se zamenjajo samodejno. */
 const PLAN_T = new Map();
 /* je bila slika res narisana? (tloris je neprosojen; preveri vzorec pikslov) */
-const platnoOk = a => { const k = Math.max(1, Math.floor(a.length / 240)); let n = 0; for (let i = 0; i < 60 && i * k * 4 + 3 < a.length; i++) if (a[i * k * 4 + 3]) n++; return n > 3; };
+const platnoOk = (a, vse) => { const k = Math.max(1, Math.floor(a.length / 240)); let n = 0, m = 0; for (let i = 0; i < 60 && i * k * 4 + 3 < a.length; i++) { m++; if (a[i * k * 4 + 3]) n++; } return vse ? n === m : n > 3; };
 function planTransparent(src) {
   if (PLAN_T.has(src)) return PLAN_T.get(src);
   const p = new Promise((res, rej) => {

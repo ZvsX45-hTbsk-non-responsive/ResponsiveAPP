@@ -13,32 +13,39 @@ function osnStanje() {
   if (!D && !S.moveFrom && JSON.stringify(S.nap) === S.nap0) return null;
   return { pid: S.proj.id, rid: S.preg.id, cona: S.preg.cona, nap: S.nap, nap0: S.nap0, nov: S.napNew, kom: D, moveFrom: S.moveFrom || null, obhod: S.obhod || null, sl: [...(S.napSl || [])] };
 }
+/* vsak zavihek (zagon) ima svoj osnutek: »Pozneje« ga ohrani, tudi če medtem urejaš drugo opravilo */
+const OSN_K = 'osnutek:' + OSN.tab;
+const osnVsi = async () => { const V = IDBKeyRange.bound('osnutek', 'osnutek;'), k = await DB.tx('meta', 'readonly', s => s.getAllKeys(V)), v = await DB.tx('meta', 'readonly', s => s.getAll(V)); return v.map((o, i) => Object.assign(o, { k: k[i] })).sort((a, b) => b.ms - a.ms); };
 async function osnZdaj() {
+  if (S.napShr) return;   /* se ravno shranjuje */
   const o = osnStanje(); if (!o) return OSN.zad && napOdprt() ? osnBrisi() : undefined;
   const j = JSON.stringify(o); if (j === OSN.zad) return; OSN.zad = j;
-  await DB.put('meta', 'osnutek', Object.assign(JSON.parse(j), { tab: OSN.tab, ms: Date.now() })).catch(e => console.warn(e));
+  await DB.put('meta', OSN_K, Object.assign(JSON.parse(j), { tab: OSN.tab, ms: Date.now() })).catch(e => console.warn(e));
 }
-async function osnBrisi() { if (!OSN.zad) return; OSN.zad = ''; await DB.del('meta', 'osnutek').catch(e => console.warn(e)); }
+async function osnBrisi() { if (!OSN.zad) return; OSN.zad = ''; await DB.del('meta', OSN_K).catch(e => console.warn(e)); }
 setInterval(() => { if (OSN.zad || napOdprt()) osnZdaj(); }, 1000);
 addEventListener('pagehide', osnZdaj);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') osnZdaj(); });
 async function osnPonudi() {
-  const o = await DB.get('meta', 'osnutek'); if (!o) return;
-  if (navigator.locks && (await navigator.locks.query()).held.some(l => l.name === 'qi_' + o.tab)) return;   /* ureja se v drugem zavihku */
-  const P = S.projects.find(p => p.id === o.pid), r = await DB.get('preg', o.rid), brisi = () => DB.del('meta', 'osnutek');
-  if (!P || !r || (!o.nov && !r.opombe.some(n => n.id === o.nap.id))) return brisi();
+  const zivi = navigator.locks ? (await navigator.locks.query()).held.map(l => l.name) : [];
+  for (const o of await osnVsi()) if (!zivi.includes('qi_' + o.tab) && await osnPonudi1(o)) return;   /* živi se urejajo v drugem zavihku */
+}
+async function osnPonudi1(o) {
+  const P = S.projects.find(p => p.id === o.pid), r = await DB.get('preg', o.rid), brisi = () => DB.del('meta', o.k);
+  if (!P || !r || (!o.nov && !r.opombe.some(n => n.id === o.nap.id))) { await brisi(); return false; }
   const a = await dialog(`Neshranjeno opravilo ${o.nap.oznaka} v coni ${o.cona} (${relCas(o.ms)}).\n\nAplikacija se je zaprla, preden je bilo shranjeno.`, { choices: ['Nadaljuj', 'Zavrzi'], cancel: 'Pozneje' });
   if (a === 1) {
     await brisi(); await imgPocisti([...o.sl, ...((o.kom || {}).foto || []).flatMap(f => [f.a, f.o])]);
     if (o.moveFrom && o.moveFrom.tNew && !r.opombe.length) await DB.del('preg', r.id);
   }
-  if (a !== 0) return;
+  if (a !== 0) return a !== 1;
   if (!S.proj || S.proj.id !== o.pid) await openProject(o.pid);
   await openPreg(o.rid);
   Object.assign(S, { nap: o.nap, napNew: o.nov, napBack: null, moveFrom: o.moveFrom, obhod: o.obhod, komD: null });
   if (o.nov && R().opombe.some(n => n.oznaka === o.nap.oznaka)) S.nap.oznaka = nextOznaka();
   renderNap(); S.nap0 = o.nap0; S.napSl = new Set(o.sl);
   if (o.kom) { S.komD = Object.assign({ of: S.nap, uredi: !o.kom.vloga, err: {} }, o.kom); komOsvezi(); }
+  OSN.zad = ''; await osnZdaj(); if (OSN.zad) await brisi(); return true;   /* prevzet v osnutek tega zavihka */
 }
 /* odprt vnos: nova različica aplikacije počaka z osvežitvijo */
 const zaseden = () => napOdprt() || !!STK.zapri || ['#dlg', '#ov', '#load'].some(vidno) || !!$('#sigFs') || ($('#zsvg') && Z.mode !== 'pan') || ($('#app [onclick="saveTpl()"]') && tplDirty())
@@ -69,6 +76,8 @@ function nazaj() {
   b.click(); return true;
 }
 if (!(history.state && history.state.qi)) { history.replaceState({ qi: 0 }, ''); history.pushState({ qi: 1 }, ''); }
+/* po izhodu, ki ga brskalnik ni izvedel, je varovalni vnos porabljen: na naslednjem zaslonu ga postavi znova */
+{ const rn = window.render; window.render = html => { rn(html); if (history.state && history.state.qi === 0 && $('#app header button:not(.r)')) history.pushState({ qi: 1 }, ''); }; }
 addEventListener('popstate', e => {
   if (e.state && e.state.qi) return;
   if (nazaj()) history.pushState({ qi: 1 }, ''); else history.back();   /* na seznamu projektov: iz aplikacije */
@@ -148,7 +157,18 @@ document.addEventListener('paste', e => { if (e.clipboardData && fotoOd(e.clipbo
     y0 = y; x0 = x; if (!dy || !lahko(e.target, dy, d)) e.preventDefault(); }, { passive: false });
   document.addEventListener('wheel', e => { const d = okno(e); if (d && !e.ctrlKey && !lahko(e.target, -e.deltaY, d)) e.preventDefault(); }, { passive: false });
   /* ob odprti tipkovnici je okno v vidnem delu nad njo, zato strani ni treba premikati */
-  const vv = window.visualViewport; if (vv) { const f = () => { const s = document.documentElement.style, t = innerHeight - vv.height > 80;
+  const vv = window.visualViewport; if (vv) { const f = () => { const s = document.documentElement.style, t = vv.scale < 1.05 && innerHeight - vv.height > 80;
       if (t) { s.setProperty('--vt', vv.offsetTop + 'px'); s.setProperty('--vh', vv.height + 'px'); } else { s.removeProperty('--vt'); s.removeProperty('--vh'); } };
     vv.addEventListener('resize', f); vv.addEventListener('scroll', f); }
+}
+
+/* ---------------- dvojni tap: drugi dotik na istem mestu ne sme sprožiti tega, kar se je medtem pojavilo pod prstom
+   (potrditev okna, naslednje opravilo na seznamu, gumb novega zaslona) */
+{
+  let z = null; const plast = el => el.closest('.gl,#dlg,#ov,#sigFs,#load') || document.body;
+  document.addEventListener('click', e => {
+    if (!e.isTrusted || !e.detail) return; const t = e.target, zdaj = performance.now();
+    if (z && zdaj - z.ms < 420 && Math.hypot(e.clientX - z.x, e.clientY - z.y) < 30 && t !== z.t && (!z.t.isConnected || plast(t) !== z.p)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    z = { t, p: plast(t), ms: zdaj, x: e.clientX, y: e.clientY };
+  }, true);
 }

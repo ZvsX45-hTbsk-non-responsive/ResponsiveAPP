@@ -12,8 +12,9 @@ async function backupBanner(P) {
   if (!b.need) return '';
   return `<div class="bkp2" onclick="exportZip()"><span>Varnostna kopija: zadnji izvoz ${agoTxt(b.age)}${b.dirty ? ' · ' + b.dirty + ' sprememb' : ''}</span><b>Izvozi</b></div>`;
 }
-async function askBackupAfterFinish() {
-  const P = S.proj, b = await backupInfo(P);
+async function askBackupAfterFinish(id) {
+  const P = S.proj; if (!P) return; const b = await backupInfo(P);
+  if (S.proj !== P || !S.preg || S.preg.id !== id || S.preg.stanje !== 'Zaključeno' || vidno('#dlg') || vidno('#ov') || STK.zapri) return;   /* uporabnik že dela nekaj drugega */
   if (b.age < 2 * 3600e3) return;
   if (await sure(`Pregled je zaključen.\n\nShranim varnostno kopijo projekta (zip)? Zadnji izvoz: ${agoTxt(b.age)}.\nShrani jo npr. v iCloud ali na Drive.`, 'Izvozi')) exportZip();
 }
@@ -220,8 +221,12 @@ async function obhodAt(fx, fy, etazaId) {
   const c = hits[0], all = await pregledi(P.id);
   /* opravilo se doda v zadnjo fazo cone (prejšnje so zamrznjene) */
   let r = all.filter(x => x.cona === c.ime).sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1))[0];
+  let st = ''; S.obhodZak = null;
+  const tocka = async () => { const f = await izberiTocko(r, `${c.ime} – novo opravilo`); return f ? f.st : ''; };   /* pred zapisom: preklic ne spremeni ničesar */
   if (r && r.stanje === 'Zaključeno') {
     if (!await sure(`${fazaKr(r)} cone ${c.ime} je zaključen.\n\nGa ponovno odprem in dodam opravilo?`, 'Odpri')) return renderStanje(etazaId);
+    if (!(st = await tocka())) return renderStanje(etazaId);
+    const zak = { id: r.id, skomZ: r.skomZ }; S.obhodZak = zak;
     r.stanje = 'Odprto'; delete r.skomZ; stampPreg(r); r.dirty = true; await DB.put('preg', r.id, r);
   }
   if (!r) {
@@ -237,10 +242,9 @@ async function obhodAt(fx, fy, etazaId) {
   const b = c.box || coneBox(c);
   const lx = +((fx - b[0]) / (b[2] - b[0])).toFixed(4), ly = +((fy - b[1]) / (b[3] - b[1])).toFixed(4);
   await openPreg(r.id);
-  const f = await izberiTocko(R(), `${c.ime} – novo opravilo`);
-  if (!f) return renderStanje(etazaId);
+  if (!st) { r = R(); if (!(st = await tocka())) return renderStanje(etazaId); }
   S.obhod = etazaId; S.tlIzb = c.ime;   /* točka postane Neustrezno šele ob Shrani */
-  await newNap(f.st);
+  await newNap(st);
   S.nap.x = lx; S.nap.y = ly;
   renderNap();
   if (canCam()) camFlow();

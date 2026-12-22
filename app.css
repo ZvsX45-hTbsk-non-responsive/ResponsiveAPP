@@ -923,7 +923,7 @@ select { pointer-events:none; } *:has(> select) { cursor:pointer; -webkit-tap-hi
 .gm.dej .gi > div { grid-template-columns:1fr; padding-left:14px; } .gm.dej .gi > div > span { grid-column:1; } .gi > div.rd { color:#a8322d; }
 .gp { position:absolute; left:10px; right:10px; border-radius:20px; background:var(--gs); transition:top .16s ease-out; }
 .gm > .g1 { animation:gnot .14s ease-out; } .gi { animation:gbes .16s ease-out; }
-.gl.bye { pointer-events:none; } .gl.bye .gm > * { opacity:0; transition:opacity .11s linear; }
+.gl.bye .gm > * { opacity:0; transition:opacity .11s linear; }
 /* prehod: samo prosojnost posameznih plasti in rahel premik besedila – steklo se ne razteguje (na iPhonu se je zatikalo).
    Prosojnosti na .gm ne sme biti: izklopila bi zameglitev ozadja. */
 @keyframes gnot { from { opacity:0; } } @keyframes gbes { from { opacity:0; transform:translateY(-6px); } }

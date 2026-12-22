@@ -225,7 +225,7 @@ function nrow(o) {
     <div class="nb"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ''}</div>${o.right != null && o.right !== '' ? `<span class="nr${o.rcls ? ' ' + o.rcls : ''}">${o.right}</span>` : ''}</div>`;
 }
 function fnode(key, title, right, open, sub) {
-  return `<div class="tnode f" onclick="S.fold['${key}']=!S.fold['${key}'];${S.view === 'proj' ? 'renderProj()' : 'S.rerender()'}"><span class="tw">${open ? '⌄' : '›'}</span>${ICO.folder}<b>${title}</b><span class="tc">${right}</span></div>`;
+  return `<div class="tnode f" onclick="S.fold[${jsq(key)}]=!S.fold[${jsq(key)}];${S.view === 'proj' ? 'renderProj()' : 'S.rerender()'}"><span class="tw">${open ? '⌄' : '›'}</span>${ICO.folder}<b>${title}</b><span class="tc">${right}</span></div>`;
 }
 /* naslov razdelka v enakem slogu kot mape */
 function shead(ico, title, right, extra) {
@@ -277,7 +277,7 @@ async function renderSeznam() {
   L.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
   S.sezShown = L.map(r => r.id);   // za izvoz »vsi prikazani«
   const chip = (key, label, on) => `<button class="fchip${on ? ' on' : ''}" onclick="sezFilter('${key}')">${esc(label)}${on ? ' ✕' : ''}</button>`;
-  render(head(`<button onclick="S.seznam=false;renderProj('pregledi')">Nazaj</button>`, tipNaziv(S.tip) + ' · ' + (v === 'KONČNI' ? 'PRIM' : 'QAC'), `<button class="r plus" onclick="S.novVrsta='${v}';renderNovi()" aria-label="Nov pregled">+</button>`) + `
+  render(head(`<button onclick="S.seznam=false;renderProj('pregledi')">Nazaj</button>`, tipNaziv(S.tip) + ' · ' + (v === 'KONČNI' ? 'PRIM' : 'QAC'), `<button class="r plus" onclick="S.novVrsta=${jsq(v)};renderNovi()" aria-label="Nov pregled">+</button>`) + `
   <main>
     <div class="srch">${ICO.search}<input type="search" placeholder="Iskanje" value="${esc(S.sq || '')}" oninput="S.sq=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(()=>{renderSeznam().then(()=>{const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}})},250)"></div>
     <div class="fchips">
@@ -288,7 +288,7 @@ async function renderSeznam() {
     <div class="sec">${L.length ? pregRows(L) : `<div class="empty">${tot ? 'Ni zadetkov.' : 'Še ni pregledov.'}</div>`}</div>
     ${tot ? `<div class="hint" style="text-align:center">${L.length}${L.length !== tot ? ' od ' + tot : ''} ${obl(tot, 'seznam', 'seznama', 'seznami', 'seznamov')}</div>` : ''}
   </main>
-  <div class="bar"><button class="btn" onclick="renderStanje()">Tloris</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn" onclick="pdfZbirni()">Izvozi</button><button class="btn pri" onclick="S.novVrsta='${v}';renderNovi()">+ Nov ${v === 'KONČNI' ? 'PRIM' : 'QAC'}</button></div>`);
+  <div class="bar"><button class="btn" onclick="renderStanje()">Tloris</button><button class="btn" onclick="renderOpravilaVse()">Opravila</button><button class="btn" onclick="pdfZbirni()">Izvozi</button><button class="btn pri" onclick="S.novVrsta=${jsq(v)};renderNovi()">+ Nov ${v === 'KONČNI' ? 'PRIM' : 'QAC'}</button></div>`);
 }
 async function sezFilter(key) {
   const f = S.sezF, P = S.proj;

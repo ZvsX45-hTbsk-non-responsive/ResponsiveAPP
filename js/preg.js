@@ -315,7 +315,7 @@ function setAns(i, o) {
   if (R().opombe.some(n => n.st === it.st && !n.izvor && n.stanje !== 'Odpravljeno') && (!isNok(o) || isNok(a.o))) return toast('Točka ima opravilo, zato je »Neustrezno«. Za spremembo najprej izbriši opravilo.', 4000);
   S.ansPrej = { rid: R().id, st: it.st, o: a.o || '' };   /* če pri novem opravilu izbereš drugo točko, se tej vrne prejšnja ocena */
   a.o = a.o === o ? '' : o;
-  savePreg();
+  savePreg(true);
   $('#it-' + i).outerHTML = itemHtml(it, i);
   refreshGrp(it.sklop);
   if (a.o && isNok(a.o) && !R().opombe.some(n => n.st === it.st)) {
@@ -368,7 +368,7 @@ async function finishPreg() {
   R().stanje = 'Zaključeno'; zamrzniSkom(R()); R().zakljucil = (CFG.user || '') + ', ' + nowStr();
   if (!await savePreg(true)) { R().stanje = 'Odprto'; return; }
   toast('Zaključeno. Zapisnik (PDF ali Word) dobiš z »Izvozi seznam«.', 4000); renderPreg();
-  setTimeout(askBackupAfterFinish, 600);
+  setTimeout(askBackupAfterFinish, 600, S.preg.id);
 }
 async function reopenPreg() {
   const later = (S.conaPrs || []).find(x => x.id !== R().id && fazaIx(x) > fazaIx(R()));
@@ -664,12 +664,14 @@ async function cancelNap() {
 async function napLeave() {
   await osnBrisi(); await napPocisti();
   if (S.moveFrom && await cancelMove()) return;
+  /* obhod: brez novega opravila ostane pregled zaključen, kot je bil */
+  const z = S.obhodZak; S.obhodZak = null; if (S.obhod && z && z.id === R().id) { R().stanje = 'Zaključeno'; if (z.skomZ) R().skomZ = z.skomZ; await savePreg(true); }
   if (S.obhod) { const e = S.obhod; S.obhod = null; return renderStanje(e); }
   if (napBack()) return;
   renderPregKeep();
 }
 async function saveNap() {
-  if (S.napShr) return; S.napShr = true;
+  if (S.napShr) return; osnZdaj(); S.napShr = true;
   try { await saveNap1(); } finally { S.napShr = false; }
 }
 async function saveNap1() {
@@ -808,14 +810,16 @@ async function fotoDodaj(base, res) {
   } catch (e) { napakaShrambe(e); return false; }
 }
 async function onPhoto(input) {
-  const files = [...(input.files || [])], n0 = S.nap ? fotoL().length : 0; let nap = 0;
+  const files = [...(input.files || [])], N = S.nap, n0 = N ? fotoL().length : 0; let nap = 0;
+  const zaprto = () => { if (S.nap === N && napOdprt()) return false; toast('Fotografija ni dodana, ker je bilo opravilo medtem zaprto.', 4000); return true; };
   input.value = '';
   while (files.length) {
     const f = files.shift();
     let base;
     try { base = await readPhoto(f); } catch (e) { nap++; toast(errMsg(e), 6000); continue; }
+    if (zaprto()) return;
     AN.nextFiles = null;
-    const res = await annotate(base, [], true);
+    const res = await annotate(base, [], true); if (zaprto()) return;
     if (AN.nextFiles) files.push(...AN.nextFiles);
     if (res === false) continue;
     if (!await fotoDodaj(base, res)) return;
@@ -832,10 +836,12 @@ async function camStart() {
   CAM = { stream }; return stream;
 }
 function camStop() { if (CAM && CAM.stream) CAM.stream.getTracks().forEach(t => t.stop()); CAM = null; }
-function camShot() {
+function camShot(odprto) {
   return new Promise(async resolve => {
     let stream;
     try { stream = await camStart(); } catch (e) { toast(/NotAllowed|Security/.test(e.name) ? 'Kamera je blokirana. Dovoli jo v nastavitvah brskalnika za to stran ali uporabi »Iz galerije«.' : /NotFound|Overconstrained/.test(e.name) ? 'Naprava nima kamere. Uporabi »Iz galerije«.' : 'Kamera ni dostopna. Morda jo uporablja druga aplikacija.', 6000); return resolve(undefined); }
+    for (let k = 0; odprto && k < 20 && !odprto(); k++) await sleep(50);   /* novo opravilo se morda še izrisuje */
+    if (odprto && !odprto()) { camStop(); return resolve(undefined); }   /* opravilo je bilo medtem zaprto */
     const ov = $('#ov');
     ov.innerHTML = `<div class="top"><button id="camX">Zavrzi</button><span>${S.nap ? fotoL().length + ' foto' : ''}</span><button id="camOk"><b>Uporabi</b></button></div>
       <div class="cv"><div class="camwrap"><video id="camV" playsinline autoplay muted></video><button class="camz" id="camZ">1×</button></div></div>
@@ -969,11 +975,11 @@ function camFly(src) {
   setTimeout(() => { if (im.isConnected) done(); }, 800);
 }
 async function camFlow() {
-  if (!S.nap || S.camTece) return;      /* dvojni dotik ne odpre kamere dvakrat */
+  if (!S.nap || S.camTece) return; const N = S.nap, odprto = () => S.nap === N && napOdprt();      /* dvojni dotik ne odpre kamere dvakrat */
   const n0 = fotoL().length; S.camTece = true;
   try {
     for (;;) {
-      const shot = await camShot();
+      const shot = await camShot(odprto); if (!odprto()) return;
       if (shot === 'zavrzi') {   /* zavrzi vse fotografije tega slikanja */
         const m = fotoL().length - n0;
         if (m && !await sure(`Zavržem ${sklon(m, 'fotografijo', 'fotografiji', 'fotografije', 'fotografij')}?`, 'Zavrzi', true)) continue;

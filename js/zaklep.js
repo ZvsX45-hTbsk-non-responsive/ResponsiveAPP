@@ -127,7 +127,7 @@ async function shraniKomentarje(r) {
   for (const f of F) {
     const g = window[f]; if (typeof g !== 'function') { console.warn('zaklep: ni funkcije', f); continue; }
     window[f] = function (...a) {
-      if (!zaklenjen()) return g.apply(this, a);
+      if (!zaklenjen() || (f === 'signPerson' && !a[1] && S.preg && (S.preg.podpisi || {})[podpisnikiOf(S.preg)[a[0]]])) return g.apply(this, a);   /* podpis se sme pogledati */
       if (a[0] && a[0].type === 'file') a[0].value = '';
       odkleni(); return Promise.resolve(null);
     };

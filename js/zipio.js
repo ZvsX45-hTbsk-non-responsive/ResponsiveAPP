@@ -249,9 +249,10 @@ function kopijaId(def, pregs, M) {
 /* podatki iz zipa so tuji: števila so res števila, kratice faz brez znakov za HTML, slike le slike */
 function ocistiUvoz(def, pregs) {
   const st = v => v === '' || v == null ? '' : Number.isFinite(+v) ? +v : '', cisto = s => String(s == null ? '' : s).replace(/[<>"'&`]/g, '');
-  (def.faze || []).forEach(f => { f.kr = cisto(f.kr); }); (def.predloge || []).forEach(t => { t.verzija = +t.verzija || 1; });
+  (def.faze || []).forEach(f => { f.kr = cisto(f.kr); f.id = cisto(f.id); }); (def.predloge || []).forEach(t => { t.verzija = +t.verzija || 1; });
   (def.etaze || []).forEach(e => { e.w = +e.w || 1; e.h = +e.h || 1; }); (def.cone || []).forEach(c => { if (Array.isArray(c.pts)) c.pts = c.pts.map(p => [+p[0] || 0, +p[1] || 0]); });
   for (const r of pregs) {
+    if (r.faza) r.faza = cisto(r.faza); if (r.vrsta) r.vrsta = cisto(r.vrsta);
     r.opombe = r.opombe || []; r.odg = r.odg || {}; r.predloga = r.predloga || { postavke: [] }; r.predloga.verzija = +r.predloga.verzija || 1;
     for (const n of r.opombe) { n.x = st(n.x); n.y = st(n.y); if (n.tocke) n.tocke = n.tocke.map(q => ({ x: st(q.x), y: st(q.y) })).filter(q => q.x !== '' && q.y !== ''); n.foto = n.foto || []; }
   }

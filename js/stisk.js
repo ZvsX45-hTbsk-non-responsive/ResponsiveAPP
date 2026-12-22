@@ -14,7 +14,9 @@ function stiskDelavec(d, w, h) {
 async function stisniUrl(u) {
   const im = await loadImage(u), c = document.createElement('canvas'), w = c.width = im.naturalWidth, h = c.height = im.naturalHeight;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-  const d = g.getImageData(0, 0, w, h).data.buffer; c.width = c.height = 0;
+  const D = g.getImageData(0, 0, w, h).data; c.width = c.height = 0;
+  if (!platnoOk(D, true)) throw new Error('Slike ni bilo mogoče narisati.');   /* iPhone brez pomnilnika: prazno platno bi fotografijo prepisalo s črno */
+  const d = D.buffer;
   const b = new Uint8Array(await stiskDelavec(d, w, h));
   if (b[0] !== 0xFF || b[1] !== 0xD8 || b.length < 500) throw new Error('Napaka pri stiskanju.');
   /* oznaka (COM) za segmentom APP0 */
@@ -23,8 +25,12 @@ async function stisniUrl(u) {
   const nov = 'data:image/jpeg;base64,' + b64ofBuf(o.buffer);
   if (nov.length > u.length * 0.93) return null;
   const t = await loadImage(nov); if (t.naturalWidth !== w || t.naturalHeight !== h) throw new Error('Napaka pri stiskanju.');
+  /* zmanjšana mora biti ista slika kot izvirnik, sicer ostane stara */
+  const A = slikaVzorec(im), B = slikaVzorec(t); let raz = 0; for (let i = 0; i < A.length; i++) raz += Math.abs(A[i] - B[i]);
+  if (!platnoOk(A, true) || !platnoOk(B, true) || raz / A.length > 12) throw new Error('Zmanjšana slika se ne ujema z izvirnikom.');
   return nov;
 }
+function slikaVzorec(im) { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; c.width = c.height = 0; return d; }
 /* zamenja sliko samo, če je medtem nihče ni spremenil ali izbrisal; vrne [prej, potem] */
 async function stisniSliko(id) {
   const u = await DB.get('img', id); if (typeof u !== 'string' || !/^data:image\/jpeg/.test(u)) return null;
