@@ -102,6 +102,12 @@ function itToggle(i) {
   [prev, S.itOpen].forEach(k => { if (k != null && its[k] && $('#it-' + k)) $('#it-' + k).outerHTML = itemHtml(its[k], k); });
 }
 
+/* polji »Splošne ugotovitve« in »Splošne pomanjkljivosti« sta ukinjeni; pokažemo samo, kar je bilo v starih seznamih že vpisano */
+function stariVnosiHtml(ro) {
+  const r = R(), L = r.vrsta === 'KONČNI' ? [] : r.opombe.filter(n => n.st === SPL && !n.izvor);
+  return (r.splosno ? `<div class="sec">${shead('note', 'Prej vpisane ugotovitve')}<div class="pad"><textarea ${ro} style="min-height:90px" onchange="R().splosno=this.value.trim();savePreg()">${esc(r.splosno)}</textarea></div></div>` : '')
+    + (L.length ? `<div class="sec">${shead('task', 'Prej vpisana opravila brez točke', L.length)}<div class="pad acts">${L.map(taskChip).join('')}</div></div>` : '');
+}
 function renderPreg() {
   const r = R(), P = S.proj, c = coneOf(r), ro = closed() ? 'disabled' : '';
   let lastSk = null, items = '';
@@ -127,15 +133,7 @@ function renderPreg() {
     <div class="sec" id="skom">${skomHtml()}</div>
     ${r.vrsta === 'KONČNI' ? `<div class="sec" id="kopr">${koncniHtml()}</div>` : `${r.opombe.some(n => n.izvor) ? `<div class="sec" id="kopr">${koncniHtml()}</div>` : ''}<div id="psum" hidden></div>
     <div class="sec">${items}</div>`}
-    <div class="sec">
-      ${shead('note', 'Ugotovitve – samo ta seznam')}
-      <div class="pad"><textarea ${ro} style="min-height:90px" placeholder="Npr. vse ustrezno, razen …" onchange="R().splosno=this.value.trim();savePreg()">${esc(r.splosno || '')}</textarea></div>
-      ${r.vrsta === 'KONČNI' ? '' : `${shead('task', 'Pomanjkljivosti brez točke – samo ta seznam', r.opombe.filter(n => n.st === SPL).length || '')}
-      <div class="pad acts">
-        ${r.opombe.filter(n => n.st === SPL).map(taskChip).join('')}
-        ${closed() ? '' : `<span class="chip" onclick="newNap(SPL)">+ splošna pomanjkljivost</span>`}
-      </div>`}
-    </div>
+    ${stariVnosiHtml(ro)}
     ${S.cropSrc ? `<div class="sec">${shead('plan', 'Tloris cone ' + esc(r.cona))}<div class="pad">${zoneHtml(null, false)}</div></div>` : ''}
     <div class="sec">
       ${shead('people', 'Prisotni in podpisi', P.podpisniki.filter(p => (r.podpisi || {})[p]).length + '/' + P.podpisniki.length)}
@@ -235,9 +233,16 @@ async function taskKom(id) {
 function stChoices(r, splLabel) {
   return [{ v: SPL, t: splLabel || 'Splošno (ni vezano na točko)' }].concat(r.predloga.postavke.map(p => ({ v: p.st, t: `${p.sklop} – ${ozP(p)} ${p.besedilo}` })));
 }
+/* novo opravilo je vedno vezano na točko; za ostalo je »Drugo« v vsakem sklopu */
+async function izberiTocko(r, naslov) {
+  const f = await dialog(naslov, { fields: [{ key: 'st', label: 'Sklop in točka', value: '', choices: [{ v: '', t: 'Izberi točko …' }].concat(stChoices(r).slice(1)) }], ok: 'Naprej' });
+  if (!f) return null;
+  if (!f.st) { toast('Izberi točko. Če nobena ne ustreza, izberi »Drugo« v pravem sklopu.', 4000); return izberiTocko(r, naslov); }
+  return f;
+}
 async function newQacTask() {
   const r = R();
-  const f = await dialog('Novo opravilo – izberi točko', { fields: [{ key: 'st', label: 'Sklop in točka', choices: stChoices(r), value: SPL }], ok: 'Naprej' });
+  const f = await izberiTocko(r, 'Novo opravilo – izberi točko');
   if (!f) return;
   if (f.st !== SPL) { (r.odg[f.st] = r.odg[f.st] || {}).o = 'Neustrezno'; await savePreg(true); }
   await newNap(f.st);
@@ -245,8 +250,7 @@ async function newQacTask() {
 }
 async function newKoncniTask() {
   const r = R();
-  const choices = [{ v: SPL, t: 'Splošno (ni vezano na točko)' }].concat(r.predloga.postavke.map(p => ({ v: p.st, t: `${p.sklop} – ${ozP(p)} ${p.besedilo}` })));
-  const f = await dialog('Novo opravilo – izberi točko iz kvalitativnega seznama', { fields: [{ key: 'st', label: 'Sklop in točka', choices, value: SPL }], ok: 'Naprej' });
+  const f = await izberiTocko(r, 'Novo opravilo – izberi točko');
   if (!f) return;
   newNap(f.st);
 }
@@ -722,9 +726,10 @@ async function moveOpr() {
     await DB.put('preg', t.id, t); }
   const n = clone(r.opombe.find(x => x.id === N.id));
   S.moveFrom = { rid: r.id, nid: n.id, cona: r.cona, staro: n.oznaka, tid: t.id, tNew };
+  const vir = r.predloga.postavke;
   await openPreg(t.id);
   n.id = ''; n.oznaka = nextOznaka(); n.x = ''; n.y = ''; n.tocke = [];
-  if (!R().predloga.postavke.some(p => p.st === n.st)) n.st = SPL;
+  if (!R().predloga.postavke.some(p => p.st === n.st)) n.st = (ciljDrugo(R().predloga.postavke, vir, n.st) || { st: SPL }).st;
   S.napBack = null; S.nap = n; S.napNew = true; renderNap();
   toast(`Označi lokacijo v coni ${cona} in shrani – šele takrat se ${S.moveFrom.staro} premakne.`, 5000);
 }

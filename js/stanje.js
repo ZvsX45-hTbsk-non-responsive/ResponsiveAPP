@@ -229,7 +229,7 @@ async function obhodAt(fx, fy, etazaId) {
   const b = c.box || coneBox(c);
   const lx = +((fx - b[0]) / (b[2] - b[0])).toFixed(4), ly = +((fy - b[1]) / (b[3] - b[1])).toFixed(4);
   await openPreg(r.id);
-  const f = await dialog(`${c.ime} – novo opravilo`, { fields: [{ key: 'st', label: 'Sklop in točka', choices: stChoices(R()), value: SPL }], ok: 'Naprej' });
+  const f = await izberiTocko(R(), `${c.ime} – novo opravilo`);
   if (!f) return renderStanje(etazaId);
   if (f.st !== SPL && imaTocke(R())) { const a = (R().odg[f.st] = R().odg[f.st] || {}); if (!isNok(a.o)) a.o = 'Neustrezno'; await savePreg(true); }
   S.obhod = etazaId; S.tlSel = c.ime;
