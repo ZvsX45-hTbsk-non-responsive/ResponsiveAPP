@@ -10,7 +10,7 @@ const agoTxt = ms => ms === Infinity ? 'še nikoli' : ms < 3600e3 ? 'pred manj k
 async function backupBanner(P) {
   const b = await backupInfo(P);
   if (!b.need) return '';
-  return `<div class="bkp2" onclick="exportZip()"><span>Varnostna kopija: zadnji izvoz ${agoTxt(b.age)}${b.dirty ? ' · ' + b.dirty + ' sprememb' : ''}</span><b>Izvozi</b></div>`;
+  return `<div class="bkp2" onclick="exportZip()"><span>Varnostna kopija: zadnji izvoz ${agoTxt(b.age)}${b.dirty ? ' · ' + sklon(b.dirty, 'sprememba', 'spremembi', 'spremembe', 'sprememb') : ''}</span><b>Izvozi</b></div>`;
 }
 async function askBackupAfterFinish(id) {
   const P = S.proj; if (!P) return; const b = await backupInfo(P);

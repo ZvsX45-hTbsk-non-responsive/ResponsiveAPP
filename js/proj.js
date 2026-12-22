@@ -69,7 +69,7 @@ async function renderProj(tab) {
         ${nrow({ ico: 'xls', title: 'Izvozi cone', on: 'exportZones()' })}
         <label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi cone</b></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importZonesFile(this)"></label>
       </div>` : ''}`;
-    bar = `<label class="btn pri fileb">+ Dodaj tehnični prikaz<input type="file" accept="application/pdf,image/*" onchange="onTlorisFile(this)"></label>`;
+    bar = `<label class="btn pri fileb">+ Dodaj tloris<input type="file" accept="application/pdf,image/*" onchange="onTlorisFile(this)"></label>`;
   } else if (S.tab === 'predloge') {
     body = `<div class="sec" style="margin-top:6px">${P.predloge.length ? P.predloge.map(t => swipe(nrow({ ico: 'list', title: esc(tipNaziv(t.tip)), sub: sklon(t.postavke.length, 'točka', 'točki', 'točke', 'točk') + ((n => n ? ' · splošni komentarji: ' + n : '')((P.skom || []).filter(k => k.tip === t.tip).length)), right: 'v' + (+t.verzija || 1), on: `openTpl(${jsq(t.id)})` }), [['Splošni komentarji', `renderSkomTpl(${jsq(t.tip)})`], ['Izbriši', `delTplId(${jsq(t.id)})`, 'del']])).join('') : '<div class="empty">Ni še predlog.</div>'}</div>
       <div class="sec">${nrow({ ico: 'xls', title: 'Izvozi predloge', on: 'exportAllTpl()' })}<label class="nrow fileb">${ICO.xls}<div class="nb"><b>Uvozi predlogo</b></div><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="importTplFile(this)"></label></div>
@@ -84,7 +84,7 @@ async function renderProj(tab) {
         ${nrow({ title: val(P.podpisniki.join(', ')), sub: 'Podpisniki na zapisniku', on: "editProjField('podpisniki')", cls: 'kv' })}
       </div>
       <div class="sec tree">
-        <div class="tnode f nofold">${ICO.zip}<b>Uvoz in izvoz</b></div>
+        <div class="tnode f nofold" id="uvIzv">${ICO.zip}<b>Uvoz in izvoz</b></div>
         ${nrow({ title: 'Izvozi projekt', sub: 'zadnji izvoz: ' + esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity)), on: 'exportZip()' })}
         ${(P.gesla || []).length ? nrow({ title: 'Gesla mojih izvozov', sub: 'samo na tej napravi', on: 'pokaziGesla()' }) : ''}
         <label class="nrow fileb"><div class="nb"><b>Uvozi projekt</b><small>obvelja zadnja sprememba</small></div><input type="file" multiple accept=".zip,application/zip,application/x-zip-compressed" onchange="openZipInput(this, S.proj.id)"></label>
@@ -510,7 +510,7 @@ async function renderProjSet() {
       ${nrow({ ico: 'list', title: 'Predloge', sub: `${sklon(P.predloge.length, 'predloga', 'predlogi', 'predloge', 'predlog')} · splošni komentarji: ${(P.skom || []).length}`, on: "renderProj('predloge')" })}
     </div>
     <div class="sec">
-      ${nrow({ ico: 'zip', title: 'Varnostna kopija', sub: (bi && bi.need ? '<b style="color:var(--ink);font-weight:600">priporočen izvoz</b> · ' : '') + 'zadnji izvoz: ' + esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity)), on: "renderProj('projekt')" })}
+      ${nrow({ ico: 'zip', title: 'Varnostna kopija', sub: (bi && bi.need ? '<b style="color:var(--ink);font-weight:600">priporočen izvoz</b> · ' : '') + 'zadnji izvoz: ' + esc(agoTxt(P.lastExport ? Date.now() - P.lastExport : Infinity)), on: 'naKopijo()' })}
     </div>
     <div class="sec">${nrow({ title: 'Aplikacija', sub: 'tvoje ime, videz, prostor', on: 'renderSettings()' })}</div>
   </main>`);
@@ -569,3 +569,6 @@ async function fazaEdit(id) {
   else F.push({ id: 'f_' + uid(), ime: r.ime.trim(), kr, vrsta: r.vrsta });
   await saveProj(); renderFaze();
 }
+
+/* Varnostna kopija: podatki projekta, pomaknjeni na uvoz in izvoz */
+async function naKopijo() { await renderProj('projekt'); const e = $('#uvIzv'); if (e) e.scrollIntoView({ block: 'center' }); }

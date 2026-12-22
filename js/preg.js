@@ -231,7 +231,7 @@ async function taskKom(id) {
   n.kom = t.trim(); zabSp(n); await savePreg(true); $('#kopr').innerHTML = koncniHtml();
 }
 function stChoices(r, splLabel) {
-  return [{ v: SPL, t: splLabel || 'Splošno (ni vezano na točko)' }].concat(r.predloga.postavke.map(p => ({ v: p.st, t: `${p.sklop} – ${ozP(p)} ${p.besedilo}` })));
+  return [{ v: SPL, t: splLabel || 'Splošno (ni vezano na točko)' }].concat(r.predloga.postavke.map(p => ({ v: p.st, g: p.sklop, t: `${ozP(p)} ${p.besedilo}` })));
 }
 /* novo opravilo je vedno vezano na točko; za ostalo je »Drugo« v vsakem sklopu */
 async function izberiTocko(r, naslov) {
@@ -341,7 +341,7 @@ async function editKom(i) {
   savePreg();
 }
 async function pregMenu() {
-  const a = await meni(R().cona + ' – ' + VRSTA(R().vrsta), ['Izvozi seznam', 'Vsa opravila cone ' + R().cona, 'Izbriši pregled']);
+  const a = await meni(R().cona + ' – ' + VRSTA(R().vrsta), ['Izvozi seznam', 'Vsa opravila cone ' + R().cona, 'Izbriši seznam']);
   if (a === 0) izvoziSeznam();
   else if (a === 1) { await savePreg(true); renderOpravila(R().cona, 'preg'); }
   else if (a === 2) { await savePreg(true); return delPreg(R().id); }
@@ -358,7 +358,7 @@ async function finishPreg() {
   const m = missing(R());
   if (m.length) {
     if (!R().datum) { S.pdOpen = true; renderPreg(); }
-    const i = R().vrsta === 'KONČNI' ? -1 : R().predloga.postavke.findIndex(it => it.obvezno !== 'NE' && !(R().odg[it.st] || {}).o), el = m[0] === 'prisotni' || m[0] === 'datum' ? null : $('#it-' + i) || $('#kopr');
+    const i = R().vrsta === 'KONČNI' ? -1 : R().predloga.postavke.findIndex(it => it.obvezno !== 'NE' && !(R().odg[it.st] || {}).o), el = $('#it-' + i) || (m.some(x => x.endsWith('(odpravljeno?)')) ? $('#kopr') : m.includes('datum') ? null : $('#app .prow'));
     if (el) el.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0);
     if (el && el.id !== 'kopr') { el.classList.add('manjka'); setTimeout(() => el.classList.remove('manjka'), 2500); }
     return toast('Manjka: ' + m.slice(0, 12).join(', ') + (m.length > 12 ? ` in še ${m.length - 12}` : ''), 6000);
@@ -554,14 +554,14 @@ function nextOznaka(r) {
   return pf + (max + 1);
 }
 function newNap(st) {
-  S.napBack = null;
+  S.napBack = null; S.zoom = 1;
   S.nap = { id: '', st, oznaka: nextOznaka(), opis: '', oseba: S.proj.nast.ODGOVORNA_OSEBA || '', rok: R().rok || '', datum: today(), x: '', y: '', foto: [],
     stanje: R().vrsta === 'KONČNI' ? '' : 'Odprto', avtor: CFG.user, created: nowStr() };
   S.napNew = true; S.komD = null;
   renderNap();
 }
 function openNap(id) {
-  S.napBack = null; const n = R().opombe.find(n => n.id === id); if (!n) return toast('Opravila ni več v tem seznamu.');
+  S.napBack = null; S.zoom = 1; const n = R().opombe.find(n => n.id === id); if (!n) return toast('Opravila ni več v tem seznamu.');
   S.nap = clone(n); S.komD = null;
   S.napNew = false;
   renderNap();
@@ -1143,12 +1143,12 @@ function annotate(baseCanvas, shapes, more) {
     Object.assign(AN, { shapes: shapes || [], cur: null, base: baseCanvas, res: resolve, more: more === 'cam' ? 'cam' : !!more });
     const ov = $('#ov');
     const tb = (t, l, title) => `<button data-t="${t}" class="${AN.tool === t ? 'on' : ''}" onclick="anTool('${t}')" title="${title}">${l}</button>`;
-    ov.innerHTML = `<div class="top"><button onclick="anCancel()">Zavrzi</button><span style="opacity:.8">Označi mesto</span><button onclick="anSave()"><b>Uporabi</b></button></div>
+    ov.innerHTML = `<div class="top"><button onclick="anCancel()">Zavrzi</button><span style="opacity:.8">Označi mesto</span><span style="min-width:60px"></span></div>
       <div class="cv"><canvas id="anc"></canvas></div>
       <div class="cols">${COLS.map(c => `<button style="background:${c}" class="${AN.col === c ? 'on' : ''}" onclick="anCol('${c}',this)"></button>`).join('')}</div>
       <div class="tools">${tb('arrow', ANI.arrow, 'Puščica')}${tb('circle', ANI.circle, 'Krog')}${tb('rect', ANI.rect, 'Okvir')}${tb('pen', ANI.pen, 'Prostoročno')}${tb('text', ANI.text, 'Besedilo')}
         <button onclick="AN.shapes.pop();anDraw()" title="Razveljavi">${ANI.undo}</button></div>
-      <div class="bot">${AN.more === 'cam' ? `<button class="btn" onclick="AN.nextCam=false;anSave()">Končaj</button><button class="btn pri" onclick="AN.nextCam=true;anSave()">✓ V redu</button>` : AN.more ? `<label class="btn fileb">+ Naslednja<input type="file" accept="image/*" capture="environment" onchange="anSaveNext(this)"></label>` : `<button class="btn" onclick="anSave(true)">Brez oznak</button>`}${AN.more === 'cam' ? '' : `<button class="btn pri" onclick="anSave()">Shrani</button>`}</div>`;
+      <div class="bot">${AN.more === 'cam' ? `<button class="btn" onclick="AN.nextCam=false;anSave()">Končaj</button><button class="btn pri" onclick="AN.nextCam=true;anSave()">Slikaj naslednjo</button>` : AN.more ? `<label class="btn fileb">+ Naslednja<input type="file" accept="image/*" capture="environment" onchange="anSaveNext(this)"></label>` : `<button class="btn" onclick="anSave(true)">Brez oznak</button>`}${AN.more === 'cam' ? '' : `<button class="btn pri" onclick="anSave()">Shrani</button>`}</div>`;
     ov.style.display = 'flex';
     const c = AN.c = $('#anc');
     c.width = baseCanvas.width; c.height = baseCanvas.height;

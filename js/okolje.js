@@ -165,10 +165,12 @@ document.addEventListener('paste', e => { if (e.clipboardData && fotoOd(e.clipbo
 /* ---------------- dvojni tap: drugi dotik na istem mestu ne sme sprožiti tega, kar se je medtem pojavilo pod prstom
    (potrditev okna, naslednje opravilo na seznamu, gumb novega zaslona) */
 {
+  /* isti gumb, le na novo izrisan (odpri/zapri mapo), ostane hiter; ocena točke ne: dvojni tap bi jo izbrisal */
+  const isti = el => { const g = el.closest('[onclick]'), o = g ? g.getAttribute('onclick') : ''; return !o || o.startsWith('setAns') ? '' : o + '|' + g.className.replace(/\b(on|open)\b/g, '').trim(); };
   let z = null; const plast = el => el.closest('.gl,#dlg,#ov,#sigFs,#load') || document.body;
   document.addEventListener('click', e => {
     if (!e.isTrusted || !e.detail) return; const t = e.target, zdaj = performance.now();
-    if (z && zdaj - z.ms < 420 && Math.hypot(e.clientX - z.x, e.clientY - z.y) < 30 && t !== z.t && (!z.t.isConnected || plast(t) !== z.p)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    z = { t, p: plast(t), ms: zdaj, x: e.clientX, y: e.clientY };
+    if (z && zdaj - z.ms < 420 && Math.hypot(e.clientX - z.x, e.clientY - z.y) < 30 && t !== z.t && (!z.t.isConnected || plast(t) !== z.p) && !(z.k && z.k === isti(t) && plast(t) === z.p)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    z = { t, k: isti(t), p: plast(t), ms: zdaj, x: e.clientX, y: e.clientY };
   }, true);
 }

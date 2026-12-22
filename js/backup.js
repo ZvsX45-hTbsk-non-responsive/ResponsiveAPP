@@ -92,7 +92,7 @@ async function importProjectFile(input) {
       }
     }, 'Uvažam preglede …');
     await loadProjects();
-    toast(`Projekt »${P.ime}« uvožen${withPreg ? ' s ' + preg.length + ' pregledi' : ''}.`, 4000);
+    toast(`Projekt »${P.ime}« uvožen${withPreg ? ' (' + sklon(preg.length, 'pregled', 'pregleda', 'pregledi', 'pregledov') + ')' : ''}.`, 4000);
     openProject(P.id, 'tlorisi');
   } catch (e) { toast('Uvoz ni uspel: ' + errMsg(e), 6000); }
 }

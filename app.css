@@ -894,7 +894,7 @@ html.pc .zakl { max-width:1040px; margin:0 auto; width:100%; }
 :root { --mut:#6b6b69; } html.dark { --mut:#a3a3a0; }
 #toast.akc { pointer-events:auto; } #toast button { margin-left:12px; background:none; border:0; border-left:1px solid currentColor; padding:2px 0 2px 12px; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
 .item.manjka { background:var(--redbg); transition:background .3s; }
-.zgumbi { position:absolute; right:10px; bottom:10px; z-index:5; display:flex; flex-direction:column; gap:6px; }
+.zgumbi { position:absolute; right:10px; top:10px; z-index:5; display:flex; flex-direction:column; gap:6px; }
 .zgumbi button { width:38px; height:38px; border:1px solid var(--line2); border-radius:8px; background:var(--cffffff); color:var(--ink); font-size:20px; line-height:1; cursor:pointer; opacity:.94; }
 :focus-visible { outline:2px solid var(--blue); outline-offset:-2px; } #dlg .box:focus { outline:none; }
 .vec3 { flex:none; align-self:center; width:32px; height:32px; margin-left:4px; border:0; border-radius:6px; background:none; color:var(--mut); font-size:18px; line-height:1; cursor:pointer; } .vec3:hover { background:var(--cf0efec, #efeeeb); color:var(--ink); }
@@ -908,7 +908,7 @@ html.pc .zone:not(.draw):not(.add) { cursor:grab; } html.pc .zone.vlece { cursor
 
 /* ================================================================ prosojen stekleni meni (js/steklo.js) */
 select { pointer-events:none; } *:has(> select) { cursor:pointer; -webkit-tap-highlight-color:transparent; }
-.gl { position:fixed; inset:0; z-index:9999; touch-action:none; }
+.gl { position:fixed; inset:0; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); z-index:9999; touch-action:none; }
 .gm { --gs:rgba(120,135,170,.2); position:absolute; display:flex; box-sizing:border-box; max-width:min(440px, calc(100vw - 16px)); border-radius:30px; color:#101114; font-size:14.5px; -webkit-user-select:none; user-select:none;
   text-shadow:0 0 5px rgba(255,255,255,.95), 0 0 2px rgba(255,255,255,.9); }
 .gm > .g1 { box-shadow:0 0 1.5px rgba(30,40,70,.45), 0 14px 40px rgba(30,40,70,.2), inset 0 0 5px rgba(255,255,255,.9), inset 0 0 20px rgba(255,255,255,.7), inset 10px 0 26px -16px rgba(255,90,160,.2), inset -10px 0 28px -16px rgba(0,170,255,.26), inset 0 -12px 28px -16px rgba(255,180,50,.2); }
@@ -958,3 +958,13 @@ html.dark #dlg:not(.poln) .btn { background:rgba(255,255,255,.08); }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { #dlg:not(.poln) .box { background:#fff !important; } html.dark #dlg:not(.poln) .box { background:#25282c !important; } }
 /* vrstica nad seznamom: Seznami/Opravila, prikaz in filter so enako visoki */
 .pgtop .seg button, .pgtop .seg.ic2 button, .pgtop .pgf { box-sizing:border-box; height:34px; padding-top:0; padding-bottom:0; } .pgtop .pgf { min-height:0; }
+/* dolgo okno: gumbi pripeti na dnu, nad njimi prehod nakaže nadaljevanje */
+#dlg:not(.poln) .box.dolg { padding-bottom:0; } #dlg:not(.poln) .box.dolg > .b { position:sticky; bottom:0; z-index:3; margin:10px -20px 0; padding:12px 20px 16px; background:linear-gradient(rgba(244,246,251,0), rgba(244,246,251,.96) 14px); }
+html.dark #dlg:not(.poln) .box.dolg > .b { background:linear-gradient(rgba(38,42,49,0), rgba(38,42,49,.97) 14px); } .box.dolg > .b .btn { background:#fff; } html.dark .box.dolg > .b .btn { background:#33373e; }
+html:not(.dark) #dlg .oerr { color:#a93a10; }
+/* oznaka cone se ne lomi, dokler je zanjo dovolj prostora */
+.ogrp b, .p1 b { flex:0 0 auto; max-width:62%; overflow-wrap:anywhere; }
+.gi > p.sk { font-weight:600; padding-top:12px; }
+.manjka { background:var(--redbg); transition:background .3s; }
+/* ležeče: vsebina ne sega pod izrez */
+body { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); } .bar { left:env(safe-area-inset-left); right:env(safe-area-inset-right); }

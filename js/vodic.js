@@ -17,7 +17,7 @@ const NAMIGI = [
   { id: 'n_lega', str: 'opravilo', ko: () => napOdprt() && S.napNew, c: '#pzone', n: 'Lokacija', t: 'Tapni mesto na tlorisu. Brez fotografije in lokacije se novo opravilo ne shrani.' },
   { id: 'n_opravilo', str: 'opravila', ko: () => vodSez() && S.pgKind === 'opr', c: '.orow', n: 'Opravilo', t: 'Odpre opis, fotografije in komentarje.' },
   { id: 'n_komentar', str: 'opravilo', ko: () => S.proj && S.nap && !S.napNew, c: '#komO', n: 'Komentar', t: 'Napiši komentar, lahko dodaš sliko.' },
-  { id: 'n_kopija', str: 'nastavitve', ko: () => S.proj, c: '[onclick="renderProj(\'projekt\')"]', zad: 1, n: 'Varnostna kopija', t: 'Tukaj je izvoz projekta.' },
+  { id: 'n_kopija', str: 'nastavitve', ko: () => S.proj, c: '[onclick="naKopijo()"]', zad: 1, n: 'Varnostna kopija', t: 'Tukaj je izvoz projekta.' },
   { id: 'n_izvoz', str: 'izvoz', ko: () => S.proj, c: '[onclick="exportZip()"].nrow', n: 'Izvozi projekt', t: 'Naredi zip za sodelavca ali varnostno kopijo.' }
 ];
 let VOD = null;

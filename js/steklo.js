@@ -12,11 +12,12 @@ function stekloMeni(L, izb, r, naslov) {
   return new Promise(res => {
     const gl = document.createElement('div'), prej = document.activeElement; gl.className = 'gl';
     gl.innerHTML = `<div class="gm${izb == null ? ' dej' : ''}"><b class="g1"></b><b class="g3"></b><div class="gi" role="${izb == null ? 'menu' : 'listbox'}" tabindex="-1"${naslov ? ` aria-label="${esc(naslov)}"` : ''}>${naslov ? `<p>${esc(naslov)}</p>` : ''}<i class="gp"></i>${
-      L.map((o, i) => `<div data-g="${i}" role="${izb == null ? 'menuitem' : 'option'}"${izb == null ? '' : ` aria-selected="${i === izb}"`}${o.rdec ? ' class="rd"' : ''}><span>${esc(o.t)}</span></div>`).join('')}</div></div>`;
+      L.map((o, i) => `${o.g && (!i || L[i - 1].g !== o.g) ? `<p class="sk">${esc(o.g)}</p>` : ''}<div data-g="${i}" role="${izb == null ? 'menuitem' : 'option'}"${izb == null ? '' : ` aria-selected="${i === izb}"`}${o.rdec ? ' class="rd"' : ''}><span>${esc(o.t)}</span></div>`).join('')}</div></div>`;
     document.body.appendChild(gl);
     const gm = gl.firstChild, gi = gm.querySelector('.gi'), gp = gm.querySelector('.gp'), V = [...gi.querySelectorAll('[data-g]')];
     /* lega: pod okvirjem, če ni prostora nad njim; vedno cela na zaslonu (tudi ob odprti tipkovnici) */
-    const vv = window.visualViewport, y0 = (vv ? vv.offsetTop : 0) + 8, y1 = (vv ? vv.offsetTop + vv.height : innerHeight) - 8, W = document.documentElement.clientWidth;
+    const cs = getComputedStyle(gl), rob = k => parseFloat(cs.getPropertyValue('padding-' + k)) || 0;   /* izrez in spodnja črta iPhona */
+    const vv = window.visualViewport, y0 = Math.max(vv ? vv.offsetTop : 0, rob('top')) + 8, y1 = Math.min(vv ? vv.offsetTop + vv.height : innerHeight, innerHeight - rob('bottom')) - 8, W = document.documentElement.clientWidth;
     gm.style.minWidth = Math.min(W - 16, Math.max(r.width, 210)) + 'px';
     const dol = y1 - r.bottom - 6, gor = r.top - 6 - y0, h0 = gm.offsetHeight, pod = h0 <= dol || dol >= gor, h = Math.min(h0, Math.max(140, pod ? dol : gor));
     gm.style.maxHeight = h + 'px'; const w = gm.offsetWidth, desno = r.width < 60 && r.left > W / 2;
@@ -58,7 +59,7 @@ function meni(naslov, dejanja) {
 /* spustni seznami: sistemski select ostane v obrazcu (vrednost, oznaka, fokus), odpre pa se stekleni meni */
 async function stekloSelect(s) {
   if (s.disabled) return;
-  const i = await stekloMeni([...s.options].map(o => ({ t: o.text })), s.selectedIndex, s.getBoundingClientRect());
+  const i = await stekloMeni([...s.options].map(o => ({ t: o.text, g: o.parentElement.label || '' })), s.selectedIndex, s.getBoundingClientRect());
   if (i == null || i === s.selectedIndex || !s.isConnected) return;
   s.selectedIndex = i; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true }));
 }

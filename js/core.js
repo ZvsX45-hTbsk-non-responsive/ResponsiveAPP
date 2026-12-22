@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.13.0';
+const APP_VERSION = '6.13.1';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -50,10 +50,15 @@ function errMsg(e) { return String(e && e.message || e); }
 /* akc = { t: napis, f: dejanje } → gumb v sporočilu (npr. Razveljavi) */
 function toast(t, ms, akc) { const el = $('#toast'); el.textContent = tp(t); el.classList.toggle('akc', !!akc);
   if (akc) { const b = document.createElement('button'); b.textContent = akc.t; b.onclick = () => { el.style.display = 'none'; akc.f(); }; el.appendChild(b); }
-  el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms || 2600); }
+  el.style.display = 'block'; toast.ms = Date.now(); clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms || 2600); }
+/* prvi naslednji dotik skrije sporočilo, da ne prekriva okna ali novega zaslona (razen, kadar ponuja dejanje) */
+addEventListener('pointerdown', e => { const el = $('#toast'); if (el && el.style.display === 'block' && !el.classList.contains('akc') && Date.now() - toast.ms > 700) { clearTimeout(toast.t); el.style.display = 'none'; } }, true);
 function loading(on, txt) { const el = $('#load'); el.textContent = txt || 'Nalagam …'; el.style.display = on ? 'flex' : 'none'; }
 async function run(fn, txt) { loading(true, txt); try { return await fn(); } catch (e) { console.error(e); toast(errMsg(e), 6000); throw e; } finally { loading(false); } }
 
+/* okno, daljše od zaslona: gumbi ostanejo pripeti na dnu */
+function dlgDolg() { const b = $('#dlg .box'); if (b) { b.classList.remove('dolg'); b.classList.toggle('dolg', b.scrollHeight > b.clientHeight + 4); } }
+addEventListener('resize', () => dlgDolg()); if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(dlgDolg, 0));
 function dialog(q, opt) {
   opt = opt || {};
   if (dialog.zapri) dialog.zapri();   /* novo okno čez odprto: prejšnje je preklicano, sicer bi njegova koda čakala v nedogled */
@@ -62,7 +67,7 @@ function dialog(q, opt) {
     let body = '';
     if (opt.choices) body = opt.choices.map((c, i) => `<button class="btn full" style="margin-top:6px" data-i="${i}">${esc(c)}</button>`).join('');
     else if (opt.fields) body = opt.fields.map((f, i) => `<div class="f"${f.showIf ? ` data-sh="${i}"` : ''}><label for="dlgF${i}">${esc(f.label)}${f.req ? ' *' : ''}</label>${
-      f.choices ? `<select id="dlgF${i}" data-f="${i}">${f.choices.map(c => `<option value="${esc(c.v)}" ${c.v === f.value ? 'selected' : ''}>${esc(c.t)}</option>`).join('')}</select>`
+      f.choices ? `<select id="dlgF${i}" data-f="${i}">${f.choices.map((c, k, L) => `${c.g && (!k || L[k - 1].g !== c.g) ? `<optgroup label="${esc(c.g)}">` : ''}<option value="${esc(c.v)}" ${c.v === f.value ? 'selected' : ''}>${esc(c.t)}</option>${c.g && (L[k + 1] || {}).g !== c.g ? '</optgroup>' : ''}`).join('')}</select>`
       : f.multi ? `<textarea id="dlgF${i}" data-f="${i}">${esc(f.value || '')}</textarea>`
       : `<input type="${f.type || 'text'}" id="dlgF${i}" data-f="${i}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" autocomplete="off">`}<small class="oerr" role="alert"></small></div>`).join('');
     else if (opt.checks) body = `<div class="chks"><label class="all"><input type="checkbox" id="dlgVse"><span>${esc(opt.vse || 'Vse')}</span></label>${opt.checks.map((c, i) => `<label><input type="checkbox" data-c="${i}"><span>${esc(c)}</span></label>`).join('')}</div>`;
@@ -71,7 +76,7 @@ function dialog(q, opt) {
     d.innerHTML = `<div class="box" role="dialog" aria-modal="true" tabindex="-1"><div class="q">${esc(q)}</div>${body}<div class="b">
       <button class="btn" id="dlgNo"${opt.samoOk ? ' hidden' : ''}>${esc(opt.cancel || 'Prekliči')}</button>
       ${opt.choices ? '' : `<button class="btn ${opt.danger ? 'dan' : 'pri'}" id="dlgOk">${esc(opt.ok || 'V redu')}</button>`}</div></div>`;
-    d.style.display = 'flex';
+    d.style.display = 'flex'; dlgDolg();
     /* polje, vidno le pri izbrani vrednosti drugega polja: showIf { key, v } */
     if (opt.fields) { const sync = () => opt.fields.forEach((f, i) => { if (!f.showIf) return; const k = opt.fields.findIndex(x => x.key === f.showIf.key);
         const el = d.querySelector(`[data-sh="${i}"]`), src = d.querySelector(`[data-f="${k}"]`); if (el && src) el.style.display = src.value === f.showIf.v ? '' : 'none'; });
