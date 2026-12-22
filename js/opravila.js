@@ -46,8 +46,8 @@ async function renderOpravilaVse() {
   const cz = {}; P.cone.forEach(c => cz[c.ime] = c);
   let L = [];
   for (const c of [...new Set(all.map(r => r.cona))]) {
-    if (S.tlSel && c !== S.tlSel) continue;
-    if (S.tlPred && (cz[c] || {}).tip !== S.tlPred) continue;
+    if (!vFiltru(S.tlSel, c)) continue;
+    if (!vFiltru(S.tlPred, (cz[c] || {}).tip)) continue;
     for (const x of await opravilaCone(P, c, all)) L.push(Object.assign(x, { cona: c }));
   }
   L = L.filter(x => (!S.tlFaza || fazaId(x.r) === S.tlFaza) && (!S.tlSt || (S.tlSt !== 'Brez seznama' && stanjeTxt(x.r) === S.tlSt)) && tlDatumOk(x.n.datum || x.datum) && (!S.tlAvt || x.n.avtor === S.tlAvt));

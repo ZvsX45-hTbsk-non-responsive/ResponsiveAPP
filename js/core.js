@@ -1,6 +1,6 @@
 'use strict';
 /* ================================================================ osnovno */
-const APP_VERSION = '6.14.0';
+const APP_VERSION = '6.15.0';
 /* računalnik: širok zaslon in miška → razporeditev za PC (razred .pc na <html>) */
 const PCQ = matchMedia('(min-width:1000px) and (pointer:fine)');
 const isPC = () => PCQ.matches;
@@ -68,6 +68,7 @@ function dialog(q, opt) {
     if (opt.choices) body = opt.choices.map((c, i) => `<button class="btn full" style="margin-top:6px" data-i="${i}">${esc(c)}</button>`).join('');
     else if (opt.fields) body = opt.fields.map((f, i) => `<div class="f"${f.showIf ? ` data-sh="${i}"` : ''}><label for="dlgF${i}">${esc(f.label)}${f.req ? ' *' : ''}</label>${
       f.choices ? `<select id="dlgF${i}" data-f="${i}">${f.choices.map((c, k, L) => `${c.g && (!k || L[k - 1].g !== c.g) ? `<optgroup label="${esc(c.g)}">` : ''}<option value="${esc(c.v)}" ${c.v === f.value ? 'selected' : ''}>${esc(c.t)}</option>${c.g && (L[k + 1] || {}).g !== c.g ? '</optgroup>' : ''}`).join('')}</select>`
+      : f.vec ? `<button type="button" class="vecp" id="dlgF${i}" data-f="${i}" value="${esc(f.value && f.value.length ? JSON.stringify(f.value) : '')}"></button>`
       : f.multi ? `<textarea id="dlgF${i}" data-f="${i}">${esc(f.value || '')}</textarea>`
       : `<input type="${f.type || 'text'}" id="dlgF${i}" data-f="${i}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" autocomplete="off">`}<small class="oerr" role="alert"></small></div>`).join('');
     else if (opt.checks) body = `<div class="chks"><label class="all"><input type="checkbox" id="dlgVse"><span>${esc(opt.vse || 'Vse')}</span></label>${opt.checks.map((c, i) => `<label><input type="checkbox" data-c="${i}"><span>${esc(c)}</span></label>`).join('')}</div>`;
@@ -81,6 +82,7 @@ function dialog(q, opt) {
     if (opt.fields) { const sync = () => opt.fields.forEach((f, i) => { if (!f.showIf) return; const k = opt.fields.findIndex(x => x.key === f.showIf.key);
         const el = d.querySelector(`[data-sh="${i}"]`), src = d.querySelector(`[data-f="${k}"]`); if (el && src) el.style.display = src.value === f.showIf.v ? '' : 'none'; });
       d.querySelectorAll('select[data-f]').forEach(x => x.addEventListener('change', sync)); sync(); }
+    if (opt.fields) vecPolja(d, opt.fields);
     if (opt.check) { const b = $('#dlgOk'), c = $('#dlgChk'); b.disabled = true; c.onchange = () => { b.disabled = !c.checked; }; }
     if (opt.checks) { const b = $('#dlgOk'), v = $('#dlgVse'), C = [...d.querySelectorAll('[data-c]')], sync = () => { const n = C.filter(c => c.checked).length; b.disabled = !n; v.checked = n === C.length; v.indeterminate = n > 0 && n < C.length; };
       v.onchange = () => { C.forEach(c => c.checked = v.checked); sync(); }; C.forEach(c => c.onchange = sync); sync(); }
@@ -302,7 +304,7 @@ async function newProject() {
   openProject(p.id, 'tlorisi');
 }
 
-function filterPocisti() { Object.assign(S, { tlFaza: '', tlNear: null, tlSel: null, tlIzb: null, tlPred: '', tlSt: '', tlDat: null, tlAvt: '', tlAdd: false, stEtaza: null, pq: '', oq: '', cq: '', sq: '', sezShown: null, oprShown: null, zoom: 1 }); }
+function filterPocisti() { Object.assign(S, { tlFaza: '', tlNear: null, tlSel: null, tlIzb: null, tlPred: null, tlSt: '', tlDat: null, tlAvt: '', tlAdd: false, stEtaza: null, pq: '', oq: '', cq: '', sq: '', oprShown: null, izv: null, zoom: 1 }); }
 async function openProject(id, tab) {
   if (localStorage.getItem('qi_last') !== id || !S.proj || S.proj.id !== id) filterPocisti();   /* filter in iskanje veljata le za en projekt */
   S.proj = await DB.get('proj', id);

@@ -229,7 +229,7 @@ function zoneOps(P, rows) {
 async function preimenujCone(P, imena) {
   if (!Object.keys(imena).length) return;
   for (const r of await pregledi(P.id)) if (Object.prototype.hasOwnProperty.call(imena, r.cona)) { r.cona = imena[r.cona]; await DB.put('preg', r.id, r); }
-  for (const k of ['tlSel', 'tlIzb']) if (S[k] && imena[S[k]]) S[k] = imena[S[k]];
+  if (S.tlIzb && imena[S.tlIzb]) S.tlIzb = imena[S.tlIzb]; if (S.tlSel) S.tlSel = S.tlSel.map(x => imena[x] || x);
 }
 async function applyZoneOps(P, ops) {
   const imena = {}; ops.forEach(o => { if (o.k === 'upd' && o.z.ime !== o.ime) imena[o.z.ime] = o.ime; });

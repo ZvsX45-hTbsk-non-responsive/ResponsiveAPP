@@ -347,43 +347,79 @@ async function pdfFinish(jpegs) {
 const izvozName = r => pdfName(r).replace(/\.pdf$/, ' ' + stampName() + '.pdf');
 const pdfName = r => `${r.cona}_${fazaTok(r)}_zapisnik.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
 
-/* ---------------- zbirni PDF: več zapisnikov v eni datoteki (s kazalom) */
+/* ---------------- izvoz seznamov: označiš posamezne ali s filtrom vse prikazane; izbor ostane, ko filter zamenjaš
+   S.izv = Set z ID-ji označenih seznamov (null = ne izbiramo) */
 async function pdfZbirni() {
-  const P = S.proj, all = await pregledi(P.id), coneTip = {}, coneEt = {};
-  P.cone.forEach(c => { coneTip[c.ime] = c.tip; coneEt[c.ime] = c.etaza; });
-  /* izberi fazo in predlogo (med prikazanimi) */
-  const opts = [];
-  fazeP().forEach(f => P.tipi.forEach(t => { const n = all.filter(r => fazaId(r) === f.id && (r.tip || coneTip[r.cona]) === t.tip && (!S.sezShown || S.sezShown.includes(r.id))).length;
-    if (n) opts.push({ f, t: t.tip, k: n, n: `${f.kr} – ${t.naziv} (${n})` }); }));
-  if (!opts.length) return toast('Ni pregledov za izvoz.');
-  /* ena predloga = ena datoteka; več izbranih = zip z eno datoteko na predlogo */
-  const izb = opts.length === 1 ? [0] : await dialog('Izvozi – izberi eno ali več predlog', { checks: opts.map(o => o.n), vse: `Vse predloge (${opts.reduce((a, o) => a + o.k, 0)})`, ok: 'Naprej' }); if (!izb || !izb.length) return;
-  const oi = izb[0];
-  if (izb.length > 1) return zbirniVsi(izb.map(i => opts[i]), o => all.filter(r => fazaId(r) === o.f.id && (r.tip || coneTip[r.cona]) === o.t && (!S.sezShown || S.sezShown.includes(r.id))));
-  const F = opts[oi].f; S.tip = opts[oi].t;
-  const fazaTxt = F.kr + ' – ' + F.ime.toLowerCase();
-  let list = all.filter(r => fazaId(r) === F.id && (r.tip || coneTip[r.cona]) === S.tip);
-  if (!list.length) return toast('Na tem seznamu ni pregledov.');
-  /* izvozi tisto, kar je prikazano na seznamu (filtri Stanje, Etaža, Z odprtimi opravili, iskanje) */
-  const shown = new Set(S.sezShown || []), vidni = list.filter(r => shown.has(r.id));
-  if (S.sezShown && vidni.length < list.length) {
-    const i = await meni(`Izvozi – ${tipNaziv(S.tip)}, ${fazaTxt}.`, [`Vsi prikazani (${vidni.length})`, `Vsi na seznamu (${list.length})`]);
-    if (i == null) return;
-    if (i === 0) list = vidni;
+  if (!(await pregledi(S.proj.id)).length) return toast('Ni seznamov za izvoz.');
+  S.izv = new Set(); S.izvPogled = S.pgView; S.pgView = 'list'; S.pgKind = 'sez'; S.seznam = false;
+  await renderIzvoz(); window.scrollTo(0, 0);
+}
+function izvKonec() { S.izv = null; S.izvL = null; S.pgView = S.izvPogled; renderPg(); }
+async function renderIzvoz() {
+  const P = S.proj, all = await pregledi(P.id), cz = {}; if (!S.izv) return;
+  P.cone.forEach(c => cz[c.ime] = c);
+  const tip = r => r.tip || (cz[r.cona] || {}).tip, q = (S.pq || '').trim().toLowerCase(), ids = new Set(all.map(r => r.id));
+  for (const id of [...S.izv]) if (!ids.has(id)) S.izv.delete(id);
+  let L = pgFilterPreg(all);
+  if (q) { const k = new Set(searchPreg(L, q).map(r => r.id)); L = L.filter(r => k.has(r.id) || tipNaziv(tip(r)).toLowerCase().includes(q)); }
+  const tIx = r => { const i = P.tipi.findIndex(x => x.tip === tip(r)); return i < 0 ? 999 : i; }, eIx = r => { const i = P.etaze.findIndex(e => e.id === (cz[r.cona] || {}).etaza); return i < 0 ? 999 : i; };
+  L.sort((a, b) => tIx(a) - tIx(b) || eIx(a) - eIx(b) || a.cona.localeCompare(b.cona, 'sl', { numeric: true }) || fazaIx(a) - fazaIx(b));
+  S.izvL = L.map(r => r.id);
+  const fN = pgFilterOn(), st = {}; L.forEach(r => st[tip(r)] = (st[tip(r)] || 0) + 1);
+  let html = '', last = null;
+  for (const r of L) {
+    const t = tip(r), c = cz[r.cona] || {}, e = P.etaze.find(x => x.id === c.etaza);
+    if (t !== last) { last = t; html += `<div class="tgrp"><b>${esc(tipNaziv(t))}</b><span>${st[t]}</span></div>`; }
+    html += `<label class="crow izv"><input type="checkbox" value="${esc(r.id)}"${S.izv.has(r.id) ? ' checked' : ''} onchange="izvOznaci(this)"><div class="nb"><b>${esc(r.cona)}</b><small>${esc([c.naziv, e ? e.nad || e.ime : 'Brez cone'].filter(Boolean).join(' · '))}</small></div>
+      <div class="cr"><span class="fzs"><span class="fz${r.stanje === 'Zaključeno' ? ' z' : ''}">${esc(fazaKr(r))}</span></span></div></label>`;
   }
-  if (!list.length) return toast('Ni pregledov za izvoz.');
-  list.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
-  const fmt = await meni(`Izvozi ${sklon(list.length, 'seznam', 'seznama', 'sezname', 'seznamov')}`, ['PDF', 'Word']); if (fmt == null) return;
-  const etIme = list.every(r => coneEt[r.cona] === coneEt[list[0].cona]) && list.length < all.length ? etazaIme(coneEt[list[0].cona]) : '';
-  const keep = S.preg;
-  try { const x = await zbirniDat(list, F, S.tip, fmt, etIme); loading(false); await shareFile(x.blob, x.ime); }
-  catch (e) { console.error(e); toast(errMsg(e), 6000); }
-  finally { loading(false); S.preg = keep; }
+  render(head(`<button onclick="izvKonec()">Prekliči</button>`, 'Izvozi sezname', '<span style="min-width:70px"></span>')
+    + `<div class="pgtop"><button class="fchip" id="izvVse" onclick="izvVse()">Označi vse (${L.length})</button><button class="fchip" id="izvNic" onclick="izvPocisti()">Odznači vse</button>
+      <button class="pgf${fN ? ' on' : ''}" style="margin-left:auto" onclick="tlFilterMenu()" aria-label="Filter">${ICO_FUN}${fN ? `<b>${fN}</b>` : ''}</button></div>`
+    + (fN ? `<div class="tlbar"><span>${esc(pgFilterTxt())}</span><button class="fchip" onclick="tlClear()">Počisti</button></div>` : '') + `<main>
+    <div class="srch">${ICO.search}<input type="search" placeholder="Iskanje" value="${esc(S.pq || '')}" oninput="S.pq=this.value;clearTimeout(S.pqT);S.pqT=setTimeout(async()=>{if(!S.izv)return;await renderIzvoz();const i=$('.srch input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)"></div>
+    <div class="hint" id="izvTxt"></div>
+    <div class="sec">${html || '<div class="empty">Ni zadetkov.</div>'}</div></main>
+    <div class="bar"><button class="btn pri" id="izvGo" onclick="izvIzvozi()"></button></div>`);
+  S.view = 'izvoz'; izvStanje();
+}
+/* številke in gumbi se osvežijo brez ponovnega izrisa (seznam ostane na mestu) */
+function izvStanje() {
+  const n = S.izv.size, L = S.izvL, k = L.filter(id => S.izv.has(id)).length;
+  $('#izvTxt').textContent = n ? `Označenih ${n}` + (n > k ? `, od tega ${n - k} zunaj filtra` : '') : 'Označi sezname, ki jih želiš izvoziti.';
+  $('#izvVse').disabled = k === L.length;
+  $('#izvGo').textContent = n ? `Izvozi (${n})` : 'Izvozi'; $('#izvGo').disabled = $('#izvNic').disabled = !n;
+}
+function izvOznaci(el) { S.izv[el.checked ? 'add' : 'delete'](el.value); izvStanje(); }
+function izvVse() { S.izvL.forEach(id => S.izv.add(id)); $$('.izv input').forEach(x => x.checked = true); izvStanje(); }
+function izvPocisti() { S.izv.clear(); $$('.izv input').forEach(x => x.checked = false); izvStanje(); }
+async function izvIzvozi() {
+  const P = S.proj, cz = {}; P.cone.forEach(c => cz[c.ime] = c);
+  const list = (await pregledi(P.id)).filter(r => S.izv.has(r.id)).sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true })); if (!list.length) return;
+  /* ena datoteka na predlogo in fazo */
+  const M = new Map(), ix = (A, f) => { const i = A.findIndex(f); return i < 0 ? 999 : i; };
+  for (const r of list) { const t = r.tip || (cz[r.cona] || {}).tip, f = fazaId(r), k = JSON.stringify([f, t]);
+    if (!M.has(k)) M.set(k, { f: fazeP().find(x => x.id === f) || { id: f, ime: fazaKr(r), kr: fazaKr(r), vrsta: r.vrsta }, t, L: [] }); const o = M.get(k); o.L.push(r); o.k = o.L.length; }
+  const G = [...M.values()].sort((a, b) => ix(fazeP(), x => x.id === a.f.id) - ix(fazeP(), x => x.id === b.f.id) || ix(P.tipi, x => x.tip === a.t) - ix(P.tipi, x => x.tip === b.t));
+  let ok;
+  if (G.length > 1) ok = await zbirniVsi(G, o => o.L);
+  else {
+    const fmt = await meni(`Izvozi ${sklon(list.length, 'seznam', 'seznama', 'sezname', 'seznamov')}`, ['PDF', 'Word']); if (fmt == null) return;
+    const o = G[0], et = r => (cz[r.cona] || {}).etaza, etIme = P.etaze.length > 1 && et(list[0]) && list.every(r => et(r) === et(list[0])) ? etazaIme(et(list[0])) : '', keep = S.preg, tip0 = S.tip;
+    try {
+      let x; S.tip = o.t;
+      if (list.length === 1) { const r = S.preg = list[0]; loading(true, 'Pripravljam …'); x = fmt ? { blob: await buildDocx(r), ime: izvozName(r).replace(/\.pdf$/, '.docx') } : { blob: new Blob([await buildPdf(r)], { type: 'application/pdf' }), ime: izvozName(r) }; }
+      else x = await zbirniDat(list, o.f, o.t, fmt, etIme);
+      loading(false); ok = await shareFile(x.blob, x.ime);
+    } catch (e) { console.error(e); ok = false; toast('Izvoz ni uspel: ' + errMsg(e), 6000); }
+    finally { loading(false); S.preg = keep; S.tip = tip0; }
+  }
+  if (ok !== false && S.view === 'izvoz') izvKonec();   /* ob preklicu ali napaki izbor ostane */
 }
 /* vse predloge naenkrat: zip, v njem ena datoteka na predlogo (in fazo) */
 async function zbirniVsi(opts, seznami) {
   const P = S.proj, keep = S.preg, tip0 = S.tip, vseh = opts.reduce((a, o) => a + o.k, 0);
-  const fmt = await meni(`Izvozi sezname (${vseh})\n\nDobiš en zip, v njem je ena datoteka za vsako predlogo.`, ['PDF', 'Word']); if (fmt == null) return;
+  const fmt = await meni(`Izvozi sezname (${vseh})\n\nDobiš en zip, v njem je ena datoteka za vsako predlogo in fazo.`, ['PDF', 'Word']); if (fmt == null) return false;
   const ime = `${P.ime} zapisniki ${fmt ? 'Word' : 'PDF'} ${stampName()}.zip`.replace(/[\\\/:*?"<>|]/g, '_');
   await zipTmpClean(); let sink = null;
   try {
@@ -397,8 +433,8 @@ async function zbirniVsi(opts, seznami) {
     if (sink.verify) await sink.verify(zw.entries, () => {});
     const f = await sink.file('application/zip'); if (!sink.verify) await zipVerify(f, zw.entries, () => {});
     sink = null; loading(false);
-    await shareFile(f, ime, `Vsi zapisniki so pripravljeni: ${zw.entries.length} datotek (${(f.size / 1048576).toFixed(1)} MB).`);
-  } catch (e) { console.error(e); if (sink) await sink.abort(); toast('Izvoz ni uspel: ' + errMsg(e), 6000); }
+    return await shareFile(f, ime, `Zapisniki so pripravljeni: ${zw.entries.length} datotek (${(f.size / 1048576).toFixed(1)} MB).`);
+  } catch (e) { console.error(e); if (sink) await sink.abort(); toast('Izvoz ni uspel: ' + errMsg(e), 6000); return false; }
   finally { loading(false); S.preg = keep; S.tip = tip0; setTimeout(() => zipTmpClean(), 120000); }
 }
 /* zbirna datoteka ene predloge → { blob, ime } */

@@ -946,13 +946,13 @@ html.dark .gi > div.rd { color:#ff9a90; }
   -webkit-backdrop-filter:blur(14px) saturate(1.9) brightness(1.06); backdrop-filter:blur(14px) saturate(1.9) brightness(1.06);
   box-shadow:0 0 1.5px rgba(30,40,70,.45), 0 14px 40px rgba(30,40,70,.24), inset 0 0 5px rgba(255,255,255,.9), inset 0 0 20px rgba(255,255,255,.6), inset 10px 0 26px -16px rgba(255,90,160,.2), inset -10px 0 28px -16px rgba(0,170,255,.26), inset 0 -12px 28px -16px rgba(255,180,50,.2); }
 #dlg:not(.poln) .box::-webkit-scrollbar { display:none; }
-#dlg:not(.poln) :is(input[type=text],input[type=date],input[type=url],input[type=password],textarea,select) { background:rgba(255,255,255,.5); border-color:rgba(60,70,100,.28); border-radius:14px; }
+#dlg:not(.poln) :is(input[type=text],input[type=date],input[type=url],input[type=password],textarea,select,.vecp) { background-color:rgba(255,255,255,.5); border-color:rgba(60,70,100,.28); border-radius:14px; }
 #dlg:not(.poln) .btn { border-radius:16px; background:rgba(255,255,255,.45); } #dlg:not(.poln) .f label, #dlg:not(.poln) .q { color:inherit; }
 html.dark #dlg:not(.poln) { background:rgba(0,0,0,.34); }
 html.dark #dlg:not(.poln) .box, html.dark.pc #dlg:not(.poln) .box { color:#f3f4f6;
   background:radial-gradient(120% 90px at 22% 0, rgba(255,255,255,.12), rgba(255,255,255,0) 72%), linear-gradient(160deg, rgba(48,52,60,.78), rgba(30,33,39,.72) 55%, rgba(42,46,54,.8)); -webkit-backdrop-filter:blur(14px) saturate(1.7); backdrop-filter:blur(14px) saturate(1.7);
   box-shadow:0 0 0 .5px rgba(255,255,255,.24), 0 16px 44px rgba(0,0,0,.55), inset 0 1px 2px rgba(255,255,255,.28), inset 0 0 18px rgba(255,255,255,.06), inset 10px 0 26px -16px rgba(255,90,160,.28), inset -10px 0 28px -16px rgba(0,170,255,.32), inset 0 -12px 28px -16px rgba(255,180,50,.2); }
-html.dark #dlg:not(.poln) :is(input[type=text],input[type=date],input[type=url],input[type=password],textarea,select) { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.22); }
+html.dark #dlg:not(.poln) :is(input[type=text],input[type=date],input[type=url],input[type=password],textarea,select,.vecp) { background-color:rgba(255,255,255,.07); border-color:rgba(255,255,255,.22); }
 html.dark #dlg:not(.poln) .btn { background:rgba(255,255,255,.08); }
 @media (prefers-reduced-transparency:reduce) { #dlg:not(.poln) .box { background:#fff !important; } html.dark #dlg:not(.poln) .box { background:#25282c !important; } }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { #dlg:not(.poln) .box { background:#fff !important; } html.dark #dlg:not(.poln) .box { background:#25282c !important; } }
@@ -968,3 +968,8 @@ html:not(.dark) #dlg .oerr { color:#a93a10; }
 .manjka { background:var(--redbg); transition:background .3s; }
 /* ležeče: vsebina ne sega pod izrez */
 body { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); } .bar { left:env(safe-area-inset-left); right:env(safe-area-inset-right); }
+/* izvoz: izbira seznamov */
+.crow.izv input { width:22px; height:22px; margin:0; flex:none; accent-color:var(--ink); } .pgtop .fchip { height:34px; padding:0 12px; border-radius:6px; font-size:13.5px; } .bar .btn:disabled, .pgtop .fchip:disabled { opacity:.45; }
+/* polje z več izbranimi vrednostmi: videti je kot spustni seznam */
+.vecp { display:block; width:100%; box-sizing:border-box; font:inherit; font-size:14.5px; min-height:38px; text-align:left; padding:7px 30px 7px 14px; border:1px solid var(--line2); border-radius:8px; color:var(--txt); cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  background:var(--cffffff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center; }

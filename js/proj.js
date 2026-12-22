@@ -20,8 +20,8 @@ async function renderProj(tab) {
     const rows = [];
     for (const c of P.cone) {
       const prs = all.filter(r => r.cona === c.ime).sort((a, b) => fazaIx(a) - fazaIx(b) || ((a.created || '') < (b.created || '') ? -1 : 1));
-      if (S.tlSel && c.ime !== S.tlSel) continue;
-      if (S.tlPred && c.tip !== S.tlPred) continue;
+      if (!vFiltru(S.tlSel, c.ime)) continue;
+      if (!vFiltru(S.tlPred, c.tip)) continue;
       if (S.tlSt === 'Brez seznama' ? prs.length : !prs.length || (pf && !prs.some(r => pf.has(r.id)))) continue;   /* samo cone s seznami; cona je le filter */
       if (q && ![c.ime, c.naziv, tipNaziv(c.tip)].join(' ').toLowerCase().includes(q) && !searchPreg(prs, q).length) continue;
       rows.push({ c, prs });
@@ -29,13 +29,12 @@ async function renderProj(tab) {
     /* seznami izbrisanih con ostanejo dosegljivi v skupini »Brez cone« */
     for (const ime of [...new Set(all.map(r => r.cona))].filter(x => !(x in coneTip))) {
       const prs = all.filter(r => r.cona === ime).sort((a, b) => fazaIx(a) - fazaIx(b) || ((a.created || '') < (b.created || '') ? -1 : 1)), c = { ime, naziv: '', tip: prs[0].tip, brez: 1 };
-      if ((S.tlSel && ime !== S.tlSel) || (S.tlPred && c.tip !== S.tlPred) || S.tlSt === 'Brez seznama' || (pf && !prs.some(r => pf.has(r.id))) || (q && !ime.toLowerCase().includes(q) && !searchPreg(prs, q).length)) continue;
+      if (!vFiltru(S.tlSel, ime) || !vFiltru(S.tlPred, c.tip) || S.tlSt === 'Brez seznama' || (pf && !prs.some(r => pf.has(r.id))) || (q && !ime.toLowerCase().includes(q) && !searchPreg(prs, q).length)) continue;
       rows.push({ c, prs });
     }
     const eIx = id => P.etaze.findIndex(e => e.id === id);
     const tIx = t => P.tipi.findIndex(x => x.tip === t);
     rows.sort((a, b) => (a.c.brez || 0) - (b.c.brez || 0) || tIx(a.c.tip) - tIx(b.c.tip) || eIx(a.c.etaza) - eIx(b.c.etaza) || a.c.ime.localeCompare(b.c.ime, 'sl', { numeric: true }));   /* po nadstropjih, nato po imenu – skupine se ne ponavljajo */
-    S.sezShown = pf || q ? rows.flatMap(x => x.prs.map(r => r.id)) : null;
     const etN = (id, brez) => { if (brez) return 'Brez cone (izbrisana ali je ni v projektu)'; const e = P.etaze.find(x => x.id === id); if (!e) return ''; const n = e.nad || e.ime; return P.etaze.filter(x => (x.nad || x.ime) === n).length > 1 ? n + ' · ' + e.ime : n; };   /* več risb v nadstropju: »Pritličje · Objekt A« */
     /* skupine: tip seznama (Stanovanja, Skupni deli …), znotraj nadstropja */
     let html = '', last = null, lastT = null;
@@ -276,7 +275,6 @@ async function renderSeznam() {
   if (f.op) L = L.filter(r => r.opombe.some(n => n.stanje !== 'Odpravljeno'));
   if (S.sq) { const k = new Set(searchPreg(L, S.sq).map(r => r.id)); L = L.filter(r => k.has(r.id)); }
   L.sort((a, b) => a.cona.localeCompare(b.cona, 'sl', { numeric: true }));
-  S.sezShown = L.map(r => r.id);   // za izvoz »vsi prikazani«
   const chip = (key, label, on) => `<button class="fchip${on ? ' on' : ''}" onclick="sezFilter('${key}')">${esc(label)}${on ? ' ✕' : ''}</button>`;
   render(head(`<button onclick="S.seznam=false;renderProj('pregledi')">Nazaj</button>`, tipNaziv(S.tip) + ' · ' + (v === 'KONČNI' ? 'PRIM' : 'QAC'), `<button class="r plus" onclick="S.novVrsta=${jsq(v)};renderNovi()" aria-label="Nov pregled">+</button>`) + `
   <main>
@@ -471,6 +469,7 @@ function uvoziProjekt(id) {
 /* ================================================================ Pregledi: Seznami | Opravila × vrstice | tloris, skupen filter */
 function renderPg() {
   S.tab = 'pregledi'; S.seznam = false;
+  if (S.izv) return renderIzvoz();
   if (S.pgView === 'map') return renderStanje();
   if (S.pgKind === 'opr') return renderOpravilaVse();
   return renderProj('pregledi');
@@ -478,11 +477,14 @@ function renderPg() {
 function pgSet(k, v) { S[k] = v; S.tlNear = null; S.tlAdd = false; S.zoom = 1; renderPg(); }
 const ICO_ROWS = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
 const ICO_MAP = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg>';
+/* filter po conah in predlogah: null ali seznam izbranih */
+const vFiltru = (F, v) => !F || F.includes(v);
 const pgFilterOn = () => [S.tlSel, S.tlPred, S.tlFaza, S.tlSt, S.tlDat, S.tlAvt].filter(Boolean).length;
+const pgFilterTxt = () => [S.tlSel && S.tlSel.join(', '), S.tlPred && S.tlPred.map(tipNaziv).join(', '), S.tlFaza && (fazeP().find(f => f.id === S.tlFaza) || {}).kr, S.tlSt, S.tlDat && S.tlDat.t, S.tlAvt].filter(Boolean).join(' · ');
 /* zgornja vrstica: Seznami | Opravila · vrstice / tloris · lijak */
 function pgTop() {
   const k = S.pgKind || 'sez', v = S.pgView || 'list', fN = pgFilterOn();
-  const t = [S.tlSel, S.tlPred && tipNaziv(S.tlPred), S.tlFaza && (fazeP().find(f => f.id === S.tlFaza) || {}).kr, S.tlSt, S.tlDat && S.tlDat.t, S.tlAvt].filter(Boolean).join(' · ');
+  const t = pgFilterTxt();
   return `<div class="pgtop"><div class="seg"><button class="${k === 'sez' ? 'on' : ''}" onclick="pgSet('pgKind','sez')">Seznami</button><button class="${k === 'opr' ? 'on' : ''}" onclick="pgSet('pgKind','opr')">Opravila</button></div>
     <div class="seg ic2"><button class="${v === 'list' ? 'on' : ''}" onclick="pgSet('pgView','list')" aria-label="Vrstice">${ICO_ROWS}</button><button class="${v === 'map' ? 'on' : ''}" onclick="pgSet('pgView','map')" aria-label="Tloris">${ICO_MAP}</button></div>
     <button class="pgf${fN ? ' on' : ''}" onclick="tlFilterMenu()" aria-label="Filter">${ICO_FUN}${fN ? `<b>${fN}</b>` : ''}</button></div>
@@ -520,7 +522,7 @@ async function renderProjSet() {
 /* skupni filter na pregledih (seznamih) */
 function pgFilterPreg(all) {
   const P = S.proj, tipOf = {}; P.cone.forEach(c => tipOf[c.ime] = c.tip);
-  return all.filter(r => (!S.tlFaza || fazaId(r) === S.tlFaza) && (!S.tlSel || r.cona === S.tlSel) && (!S.tlPred || (r.tip || tipOf[r.cona]) === S.tlPred)
+  return all.filter(r => (!S.tlFaza || fazaId(r) === S.tlFaza) && vFiltru(S.tlSel, r.cona) && vFiltru(S.tlPred, r.tip || tipOf[r.cona])
     && (!S.tlSt || (S.tlSt !== 'Brez seznama' && stanjeTxt(r) === S.tlSt))
     && (!S.tlDat || tlDatumOk((r.updated || r.datum || '').slice(0, 10)))
     && (!S.tlAvt || r.opombe.some(n => n.avtor === S.tlAvt)));

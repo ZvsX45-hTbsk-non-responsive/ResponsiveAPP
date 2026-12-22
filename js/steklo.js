@@ -6,13 +6,14 @@ addEventListener('pointerdown', e => { STK.x = e.clientX; STK.y = e.clientY; STK
 /* na dotik se select nikoli ne fokusira: iPhone bi ob fokusu odprl še svoj sistemski seznam */
 const naDotik = () => matchMedia('(pointer:coarse)').matches;
 
-/* L: [{ t, rdec }]; izb: indeks izbrane (kljukica) ali -1; r: okvir, ob katerem se odpre. Vrne indeks ali null. */
-function stekloMeni(L, izb, r, naslov) {
+/* vec: Set izbranih indeksov – dotik označi ali odznači, meni ostane odprt do dotika zunaj njega (indeks 0 = »Vse«).
+   L: [{ t, rdec }]; izb: indeks izbrane (kljukica) ali -1; r: okvir, ob katerem se odpre. Vrne indeks ali null. */
+function stekloMeni(L, izb, r, naslov, vec) {
   if (STK.zapri) STK.zapri(null);
   return new Promise(res => {
     const gl = document.createElement('div'), prej = document.activeElement; gl.className = 'gl';
-    gl.innerHTML = `<div class="gm${izb == null ? ' dej' : ''}"><b class="g1"></b><b class="g3"></b><div class="gi" role="${izb == null ? 'menu' : 'listbox'}" tabindex="-1"${naslov ? ` aria-label="${esc(naslov)}"` : ''}>${naslov ? `<p>${esc(naslov)}</p>` : ''}<i class="gp"></i>${
-      L.map((o, i) => `${o.g && (!i || L[i - 1].g !== o.g) ? `<p class="sk">${esc(o.g)}</p>` : ''}<div data-g="${i}" role="${izb == null ? 'menuitem' : 'option'}"${izb == null ? '' : ` aria-selected="${i === izb}"`}${o.rdec ? ' class="rd"' : ''}><span>${esc(o.t)}</span></div>`).join('')}</div></div>`;
+    gl.innerHTML = `<div class="gm${izb == null ? ' dej' : ''}"><b class="g1"></b><b class="g3"></b><div class="gi" role="${izb == null ? 'menu' : 'listbox'}"${vec ? ' aria-multiselectable="true"' : ''} tabindex="-1"${naslov ? ` aria-label="${esc(naslov)}"` : ''}>${naslov ? `<p>${esc(naslov)}</p>` : ''}<i class="gp"></i>${
+      L.map((o, i) => `${o.g && (!i || L[i - 1].g !== o.g) ? `<p class="sk">${esc(o.g)}</p>` : ''}<div data-g="${i}" role="${izb == null ? 'menuitem' : 'option'}"${izb == null ? '' : ` aria-selected="${vec ? vec.has(i) : i === izb}"`}${o.rdec ? ' class="rd"' : ''}><span>${esc(o.t)}</span></div>`).join('')}</div></div>`;
     document.body.appendChild(gl);
     const gm = gl.firstChild, gi = gm.querySelector('.gi'), gp = gm.querySelector('.gp'), V = [...gi.querySelectorAll('[data-g]')];
     /* lega: pod okvirjem, če ni prostora nad njim; vedno cela na zaslonu (tudi ob odprti tipkovnici) */
@@ -28,11 +29,14 @@ function stekloMeni(L, izb, r, naslov) {
     const konec = v => { if (STK.zapri !== konec) return; STK.zapri = null; document.removeEventListener('keydown', kd, true); gl.classList.add('bye'); 
       if (prej && prej.isConnected && prej !== document.body && !(prej.tagName === 'SELECT' && naDotik())) prej.focus({ preventScroll: true });
       setTimeout(() => { gl.remove(); res(v); }, 120); };   /* dejanje šele po zaprtju, da izris strani ne ustavi prehoda */
+    const izberi = i => { if (!vec) return konec(i);
+      if (!i) vec.clear(); else { vec.delete(0) ; vec.has(i) ? vec.delete(i) : vec.add(i); } if (!vec.size) vec.add(0);
+      V.forEach((x, k) => x.setAttribute('aria-selected', vec.has(k))); na(i); };
     const kd = e => { const k = e.key; e.stopPropagation();
       if (k === 'Escape' || k === 'Tab') { e.preventDefault(); konec(null); }
       else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); na((n + (k === 'ArrowDown' ? 1 : n < 0 ? 0 : -1) + V.length) % V.length, true); }
       else if (k === 'Home' || k === 'End') { e.preventDefault(); na(k === 'Home' ? 0 : V.length - 1, true); }
-      else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (n >= 0) konec(n); }
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (n >= 0) izberi(n); }
       else if (k.length === 1) { const i = V.findIndex((x, j) => j > n && x.textContent.trim().toLowerCase().startsWith(k.toLowerCase())), j = i >= 0 ? i : V.findIndex(x => x.textContent.trim().toLowerCase().startsWith(k.toLowerCase())); if (j >= 0) na(j, true); } };
     STK.zapri = konec; document.addEventListener('keydown', kd, true);
     /* spust prsta po dolgem pritisku ne sme ničesar izbrati: velja le dotik, ki se je začel na meniju */
@@ -43,7 +47,7 @@ function stekloMeni(L, izb, r, naslov) {
       if (e.cancelable && (e.touches.length > 1 || !gi.contains(e.target) || max < 2 || (dy > 0 && gi.scrollTop <= 0) || (dy < 0 && gi.scrollTop >= max - 1))) e.preventDefault(); }, { passive: false });
     gl.addEventListener('wheel', e => { if (!gi.contains(e.target) || e.ctrlKey) e.preventDefault(); }, { passive: false });
     gl.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const el = e.target.closest('[data-g]'); if (el && +el.dataset.g !== n) na(+el.dataset.g); });
-    gl.addEventListener('click', e => { e.stopPropagation(); if (!zac && e.detail) return; const el = e.target.closest('[data-g]'); if (el) konec(+el.dataset.g); else if (!e.target.closest('.gm')) konec(null); });
+    gl.addEventListener('click', e => { e.stopPropagation(); if (!zac && e.detail) return; const el = e.target.closest('[data-g]'); if (el) izberi(+el.dataset.g); else if (!e.target.closest('.gm')) konec(null); });
     gl.addEventListener('contextmenu', e => e.preventDefault());
     na(izb == null ? -1 : izb); if (V[izb]) gi.scrollTop = V[izb].offsetTop - gi.clientHeight / 2 + 20;
     gi.focus({ preventScroll: true });
@@ -75,3 +79,17 @@ document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT' &&
 const stekloInert = () => { if (naDotik()) document.querySelectorAll('select:not([inert])').forEach(s => { s.inert = true; s.setAttribute('inert', ''); }); };
 new MutationObserver(stekloInert).observe(document.body, { childList: true, subtree: true }); stekloInert();
 document.addEventListener('focusin', e => { if (e.target.tagName === 'SELECT' && naDotik()) e.target.blur(); }, true);   /* starejši iOS brez inert */
+
+/* polje v oknu, kjer se izbere več vrednosti hkrati: gumb z naštetimi izbranimi, izbira v steklenem meniju; vrednost = JSON seznam ali '' (vse) */
+function vecPolja(d, fields) {
+  const B = fields.map((f, i) => f.vec && [f, d.querySelector(`[data-f="${i}"]`)]).filter(Boolean), izb = b => b.value ? JSON.parse(b.value) : null;
+  const vse = () => Object.fromEntries(B.map(([f, b]) => [f.key, izb(b)]));
+  const osvezi = () => B.forEach(([f, b]) => { const M = f.moz(vse()), v = (izb(b) || []).filter(x => M.some(m => m.v === x)); b.value = v.length ? JSON.stringify(v) : '';
+    b.textContent = v.length > 3 ? `Izbranih ${v.length}` : v.length ? v.map(x => v.length > 1 && f.key === 'cona' ? x : M.find(m => m.v === x).t).join(', ') : 'Vse'; });
+  B.forEach(([f, b]) => b.onclick = async () => {
+    const M = f.moz(vse()), v = izb(b) || [], s = new Set(M.map((m, i) => v.includes(m.v) ? i + 1 : 0).filter(Boolean)); if (!s.size) s.add(0);
+    await stekloMeni([{ t: 'Vse' }].concat(M), Math.min(...s), b.getBoundingClientRect(), 'Izbereš jih lahko več.', s); if (!b.isConnected) return;
+    b.value = JSON.stringify(M.filter((m, i) => s.has(i + 1)).map(m => m.v)); osvezi();
+  });
+  osvezi();
+}
