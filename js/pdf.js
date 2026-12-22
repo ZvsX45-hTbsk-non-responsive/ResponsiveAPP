@@ -331,6 +331,8 @@ async function pdfFinish(jpegs) {
   }
   return vecPagesToPdf(jpegs);
 }
+/* ime ob izvozu: tudi datum in ura izvoza */
+const izvozName = r => pdfName(r).replace(/\.pdf$/, ' ' + stampName() + '.pdf');
 const pdfName = r => `${r.cona}_${fazaTok(r)}_zapisnik.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
 
 /* ---------------- zbirni PDF: več zapisnikov v eni datoteki (s kazalom) */
@@ -365,7 +367,7 @@ async function pdfZbirni() {
       const info = [['Projekt', P.nast.PROJEKT || P.ime], ['Kontrolni seznam', tipNaziv(S.tip)]].concat(etIme ? [['Etaža', etIme]] : []).concat([['Število zapisnikov', String(list.length)], ['Izdelano', fmtDate(today())]]);
       const blob = await buildDocxZbirni(list, naslov, info);
       loading(false);
-      await shareFile(blob, `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${F.kr}_zbirni.docx`.replace(/[\\\/:*?"<>|]/g, '_'));
+      await shareFile(blob, `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${F.kr}_zbirni ${stampName()}.docx`.replace(/[\\\/:*?"<>|]/g, '_'));
     } catch (e) { console.error(e); toast(errMsg(e), 6000); }
     finally { loading(false); S.preg = keep; }
     return;
@@ -405,7 +407,7 @@ async function pdfZbirni() {
     });
     loading(true, 'Sestavljam PDF …');
     const bytes = await pdfFinish(jc.concat(...parts));
-    const ime = `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${F.kr}_zbirni.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
+    const ime = `${P.ime}_${tipNaziv(S.tip)}${etIme ? '_' + etIme : ''}_${F.kr}_zbirni ${stampName()}.pdf`.replace(/[\\\/:*?"<>|]/g, '_');
     loading(false);
     await shareFile(new Blob([bytes], { type: 'application/pdf' }), ime);
   } catch (e) { console.error(e); toast(errMsg(e), 6000); }
@@ -414,7 +416,7 @@ async function pdfZbirni() {
 
 async function pdfOnPhone() {
   const bytes = await run(() => buildPdf(R()), 'Ustvarjam PDF …');
-  await shareFile(new Blob([bytes], { type: 'application/pdf' }), pdfName(R()));
+  await shareFile(new Blob([bytes], { type: 'application/pdf' }), izvozName(R()));
 }
 
 /* ---------------- slike za PDF */

@@ -13,7 +13,7 @@ function openTpl(id) {
 function newTpl() {
   T = { id: 't_' + uid(), tip: '', kratko: '', naziv: '', verzija: 0, isNew: true,   /* tip (skupina con) se ustvari ob shranjevanju */
     uvod: '{PROJEKT}\n\nINVESTITOR\n{INVESTITOR}\n\nPredmet pregleda: {NAZIV}\n{VRSTA}\n\n{KRAJ}, {DATUM}',
-    postavke: [{ sklop: '1. Sklop', st: 'T1.1', besedilo: '', obvezno: 'DA' }] };
+    postavke: [{ sklop: 'Sklop', si: 'Sklop', st: novKljuc('T'), besedilo: '', obvezno: 'DA' }] };
   renderTpl();
 }
 
@@ -93,12 +93,10 @@ async function tplDelItem(i) {
 }
 async function editItem(i) {
   const p = T.postavke[i];
-  const f = await form('Točka', [
-    { key: 'st', label: 'Oznaka', value: ozP(p) },
+  const f = await form('Točka ' + ozP(p), [
     { key: 'besedilo', label: 'Besedilo točke', value: p.besedilo, multi: true },
     { key: 'obvezno', label: 'Obvezna', value: p.obvezno !== 'NE' ? 'DA' : 'NE', choices: [{ v: 'DA', t: 'Da' }, { v: 'NE', t: 'Ne' }] }], 'Shrani');
   if (!f) return;
-  if (f.st.trim() && f.st.trim() !== ozP(p)) p.oz = f.st.trim();   /* ključ p.st ostane, da se ocene in opravila ne izgubijo */
   Object.assign(p, { besedilo: f.besedilo, obvezno: f.obvezno });
   renderTplKeep();
 }
@@ -118,7 +116,7 @@ async function smemIzbrisatiTpl(t) {
   await opozorilo(`Predloge »${t.naziv}« ni mogoče izbrisati, ker so iz nje že ustvarjeni seznami.\n\n• odprti: ${L.length - z}\n• zaključeni: ${z}\n• cone: ${cone.slice(0, 8).join(', ')}${cone.length > 8 ? ' …' : ''}`);
   return false;
 }
-async function sklopRename(i) { const sk = T.postavke[i].sklop, v = await ask('Ime sklopa', sk); if (v != null && v.trim()) renameSklop(i, v); }
+async function sklopRename(i) { const sk = T.postavke[i].si, v = await ask('Ime sklopa (številka se doda sama)', sk); if (v != null && v.trim()) renameSklop(i, v); }
 async function sklopDel(i) {
   const sk = T.postavke[i].sklop, n = T.postavke.filter(p => p.sklop === sk && !p.sp).length;
   if (!await smemIzbrisatiSklop(sk)) return;
@@ -127,28 +125,20 @@ async function sklopDel(i) {
 async function sklopMenu(i) {
   const sk = T.postavke[i].sklop;
   const a = await choose(sk, ['Preimenuj sklop', 'Izbriši sklop z vsemi točkami']);
-  if (a === 0) { const v = await ask('Ime sklopa', sk); if (v != null && v.trim()) renameSklop(i, v); }
+  if (a === 0) return sklopRename(i);
   if (a === 1) return sklopDel(i);
 }
 function renderTplKeep() { const y = window.scrollY; renderTpl(); window.scrollTo(0, y); }
 async function tplBack() { await closeEdit(tplDirty(), () => saveTpl(true), () => renderProj('predloge')); }
-function renameSklop(i, v) { const old = T.postavke[i].sklop; if (v.trim() !== old && T.postavke.some(p => pNorm(p.sklop) === pNorm(v) && p.sklop !== old)) return toast('Sklop s tem imenom že obstaja.'); for (let j = i; j < T.postavke.length && T.postavke[j].sklop === old; j++) T.postavke[j].sklop = v.trim(); renderTplKeep(); }
-function nextSt(i) {
-  const oz = ozP(T.postavke[i]), m = oz.match(/^(.*?)(\d+)$/), ima = new Set(T.postavke.map(ozP));
-  const n = m ? m[1] + (+m[2] + 1) : oz + '.1'; if (!ima.has(n)) return n;
-  for (const c of 'abcdefghijklmnoprstuvz') if (!ima.has(oz + c)) return oz + c;   /* T13 je že v naslednjem sklopu → T12a */
-  return n;
-}
+function renameSklop(i, v) { const old = T.postavke[i].sklop; if (T.postavke.some(p => skNorm(p) === pNorm(v) && p.sklop !== old)) return toast('Sklop s tem imenom že obstaja.'); for (let j = i; j < T.postavke.length && T.postavke[j].sklop === old; j++) { T.postavke[j].sklop = v.trim(); T.postavke[j].si = v.trim(); } renderTplKeep(); }
 function addItem(i) {
-  const sk = T.postavke[i].sklop; let vz = i;
-  if (T.postavke[i].sp) { i--; if (i >= 0 && T.postavke[i].sklop === sk) vz = i; }   /* »Drugo« ostane zadnja */
-  const oz = nextSt(vz), p = { sklop: sk, st: novKljuc(oz), oz, besedilo: '', obvezno: 'DA' };
+  const sk = T.postavke[i].sklop; if (T.postavke[i].sp) i--;   /* »Drugo« ostane zadnja */
+  const p = { sklop: sk, st: novKljuc('T'), besedilo: '', obvezno: 'DA' };
   T.postavke.splice(i + 1, 0, p); renderTplKeep(); return T.postavke.indexOf(p);
 }
 function addSklop() {
-  const ime = new Set(T.postavke.map(p => p.sklop)), ozn = new Set(T.postavke.map(ozP));
-  let n = ime.size + 1; while (ime.has(n + '. Sklop') || ozn.has('T' + n + '.1')) n++;
-  T.postavke.push({ sklop: n + '. Sklop', st: novKljuc('T' + n + '.1'), oz: 'T' + n + '.1', besedilo: '', obvezno: 'DA' });
+  const ime = new Set(T.postavke.map(skNorm)); let v = 'Nov sklop', n = 2; while (ime.has(pNorm(v))) v = 'Nov sklop ' + n++;
+  T.postavke.push({ sklop: v, si: v, st: novKljuc('T'), besedilo: '', obvezno: 'DA' });
   renderTplKeep(); window.scrollTo(0, document.body.scrollHeight);
 }
 function moveItem(i, d) {
@@ -165,13 +155,11 @@ function tplValid(t) {
   if (!t.naziv.trim()) return 'Vpiši naziv predloge.';
   t.postavke = t.postavke.filter(p => String(p.besedilo).trim());
   if (!t.postavke.some(p => !p.sp)) return 'Predloga nima nobene točke z besedilom.';
-  const seen = {};
-  for (const p of t.postavke) { const oz = ozP(p); if (!oz) return 'Vsaka točka potrebuje oznako (npr. T1.1).'; if (seen[oz]) return 'Oznaka ' + oz + ' se ponovi.'; seen[oz] = 1; }
   return '';
 }
 async function saveTpl(zapri) {
-  urediDrugo(T.postavke);
   const err = tplValid(T); if (err) return toast(err, 4000);
+  urediDrugo(T.postavke);
   const stara = S.proj.predloge.find(x => x.id === T.id), izg = stara ? await izgubljeniSklopi(S.proj, stara, T.postavke) : [];
   if (izg.length) return sklopOpozorilo(izg);
   const t = clone(T); delete t.isNew; delete t.kratko; delete t.kopija; t.verzija = (t.verzija || 0) + 1;
@@ -293,7 +281,7 @@ function rowsToTpl(rows) {
     });
   }
   if (hdr < 0) throw new Error('V Excelu ni vrstice z naslovi stolpcev »Točka« in »Besedilo«.');
-  let n = 0; t.postavke.forEach(p => { if (!p.st) p.st = 'T' + (++n); });
+  t.postavke.forEach(p => { if (!p.st) p.st = novKljuc('T'); });   /* številke se določijo same */
   const tl = norm(t.tip);
   const tip = S.proj.tipi.find(x => norm(x.tip) === tl || norm(x.naziv) === tl);
   t.tip = tip ? tip.tip : (S.tip || S.proj.tipi[0].tip);

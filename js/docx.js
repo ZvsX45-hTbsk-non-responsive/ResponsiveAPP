@@ -152,5 +152,5 @@ async function izvoziSeznam() {
   const r = R();
   if (a === 0) return pdfOnPhone();
   const blob = await run(() => buildDocx(r), 'Pripravljam Word …');
-  await shareFile(blob, pdfName(r).replace(/\.pdf$/, '.docx'));
+  await shareFile(blob, izvozName(r).replace(/\.pdf$/, '.docx'));
 }

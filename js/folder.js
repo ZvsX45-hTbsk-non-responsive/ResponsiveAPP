@@ -103,7 +103,7 @@ async function applyImport(P, plan) {
     }
     for (const t of plan.tpls) {
       const x = P.predloge.find(y => nrm(y.naziv) === nrm(t.naziv));
-      if (!x) { P.predloge.push({ id: 't_' + uid(), tip: t.tip, naziv: t.naziv, verzija: 1, uvod: t.uvod || window.QI_DEFAULTS.predloge[0].uvod, postavke: t.postavke }); res.tplNew++; }
+      if (!x) { urediDrugo(t.postavke); P.predloge.push({ id: 't_' + uid(), tip: t.tip, naziv: t.naziv, verzija: 1, uvod: t.uvod || window.QI_DEFAULTS.predloge[0].uvod, postavke: t.postavke }); res.tplNew++; }
       else {
         const nove = poveziUvoz(x.postavke, t.postavke); if (postSig(x.postavke) === postSig(nove) && x.tip === t.tip) continue;
         const izg = await izgubljeniSklopi(P, x, nove);

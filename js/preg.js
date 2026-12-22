@@ -128,9 +128,9 @@ function renderPreg() {
     ${r.vrsta === 'KONČNI' ? `<div class="sec" id="kopr">${koncniHtml()}</div>` : `${r.opombe.some(n => n.izvor) ? `<div class="sec" id="kopr">${koncniHtml()}</div>` : ''}<div id="psum" hidden></div>
     <div class="sec">${items}</div>`}
     <div class="sec">
-      ${shead('note', 'Splošne ugotovitve')}
+      ${shead('note', 'Ugotovitve – samo ta seznam')}
       <div class="pad"><textarea ${ro} style="min-height:90px" placeholder="Npr. vse ustrezno, razen …" onchange="R().splosno=this.value.trim();savePreg()">${esc(r.splosno || '')}</textarea></div>
-      ${r.vrsta === 'KONČNI' ? '' : `${shead('task', 'Splošne pomanjkljivosti', r.opombe.filter(n => n.st === SPL).length || '')}
+      ${r.vrsta === 'KONČNI' ? '' : `${shead('task', 'Pomanjkljivosti brez točke – samo ta seznam', r.opombe.filter(n => n.st === SPL).length || '')}
       <div class="pad acts">
         ${r.opombe.filter(n => n.st === SPL).map(taskChip).join('')}
         ${closed() ? '' : `<span class="chip" onclick="newNap(SPL)">+ splošna pomanjkljivost</span>`}
@@ -149,13 +149,16 @@ function renderPreg() {
 /* ================================================================ splošni komentarji
    Shranjeni v projektu, veljajo za vse preglede istega tipa (npr. vsa stanovanja), tudi zaključene. Brez lokacije. */
 function skomList(r) { return skomSorted(r, (S.proj.skom || []).filter(k => k.tip === r.tip)); }
+/* isti komentarji kot v predlogi: tukaj jih lahko dodaš, urediš ali izbrišeš, sprememba velja povsod */
 function skomHtml() {
-  const r = R(), L = skomNum(r);
-  if (!L.length) return '';
-  /* zložena vrstica; komentarji se urejajo v predlogi (Nastavitve → Predloge) */
-  return `<div class="tnode f" onclick="S.skOpen=!S.skOpen;$('#skom').innerHTML=skomHtml()"><span class="tw">${S.skOpen ? '⌄' : '›'}</span>${ICO.note}<b>Splošni komentarji</b><span class="tc">${L.length}</span></div>
-    ${S.skOpen ? L.map(k => `<div class="skom ro"><div class="ksk"><b>${k.oz}</b> · ${esc(stSklop(r, k.st))}</div><div>${esc(stLabel(k.st, r))} ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo"><b>${esc(k.opis)}</b></div></div>`).join('')
-      + `<div class="hint" style="padding:8px 16px 10px">Veljajo za vse »${esc(tipNaziv(r.tip))}« · urejaš jih v Nastavitve → Predloge.</div>` : ''}`;
+  const r = R(), L = skomNum(r), ro = closed(), tip = esc(r.tip);
+  if (ro && !L.length) return '';
+  const vrsta = k => { const h = `<div class="skom${ro ? ' ro' : ''}"${ro ? '' : ` onclick="addSkom('${esc(k.id)}','${tip}',true)"`}><div class="ksk"><b>${k.oz}</b> · ${esc(stSklop(r, k.st))}</div><div>${esc(stLabel(k.st, r))} ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo"><b>${esc(k.opis)}</b></div></div>`;
+    return ro ? h : swipe(h, [['Izbriši', `delSkom('${esc(k.id)}','${tip}',true)`, 'del']]); };
+  return `<div class="tnode f" onclick="S.skOpen=!S.skOpen;$('#skom').innerHTML=skomHtml()"><span class="tw">${S.skOpen ? '⌄' : '›'}</span>${ICO.note}<b>Splošni komentarji predloge</b><span class="tc">${L.length || ''}</span></div>
+    ${S.skOpen ? L.map(vrsta).join('')
+      + `<div class="hint" style="padding:8px 16px 10px">Skupni za vse sezname »${esc(tipNaziv(r.tip))}«. ${ro ? 'Urejaš jih v predlogi ali v odprtem seznamu.' : 'Kar tukaj dodaš, spremeniš ali izbrišeš, velja v predlogi in v vseh seznamih.'}</div>`
+      + (ro ? '' : `<div class="pad"><button class="btn" onclick="addSkom(null,'${tip}',true)">+ Splošni komentar</button></div>`) : ''}`;
 }
 /* urejanje splošnih komentarjev predloge (Nastavitve → Predloge) */
 const skomR = tip => ({ tip, predloga: S.proj.predloge.find(t => t.tip === tip) || { postavke: [] } });
@@ -166,7 +169,13 @@ async function renderSkomTpl(tip) {
     <div class="sec">${L.map(k => swipe(`<div class="skom" onclick="addSkom('${esc(k.id)}','${esc(tip)}')"><div class="ksk"><b>${k.oz}</b> · ${esc(stSklop(r, k.st))}</div><div>${esc(stLabel(k.st, r))} ${esc(k.st === SPL ? '' : stText(r, k.st))}</div><div class="oo"><b>${esc(k.opis)}</b></div></div>`, [['Izbriši', `delSkom('${esc(k.id)}','${esc(tip)}')`, 'del']])).join('') || '<div class="empty">Ni splošnih komentarjev.</div>'}</div>
   </main><div class="bar"><button class="btn pri" onclick="addSkom(null,'${esc(tip)}')">+ Splošni komentar</button></div>`);
 }
-async function addSkom(id, tip) {
+/* po spremembi splošnih komentarjev: nazaj v seznam ali v predlogo */
+async function skomNazaj(tip, vSeznamu) {
+  if (!vSeznamu || !S.preg) { await skomApplyProject(S.proj); return renderSkomTpl(tip); }
+  const id = S.preg.id, y = window.scrollY;
+  await savePreg(true); await skomApplyProject(S.proj); await openPreg(id); window.scrollTo(0, y);
+}
+async function addSkom(id, tip, vSeznamu) {
   const r = skomR(tip), P = S.proj, k = id ? (P.skom || []).find(x => x.id === id) : null;
   const f = await dialog(k ? 'Uredi splošni komentar' : 'Nov splošni komentar – velja za vse »' + tipNaziv(tip) + '«', { fields: [
     { key: 'st', label: 'Sklop in točka', choices: stChoices(r, 'Splošno (celoten seznam)'), value: k ? k.st : SPL },
@@ -175,11 +184,11 @@ async function addSkom(id, tip) {
   P.skom = P.skom || [];
   if (k) Object.assign(k, { st: f.st, opis: f.opis.trim() });
   else P.skom.push({ id: 'k_' + uid(), tip, st: f.st, opis: f.opis.trim(), datum: today(), avtor: CFG.user });
-  await saveProj(P); await skomApplyProject(P); renderSkomTpl(tip);
+  await saveProj(P); await skomNazaj(tip, vSeznamu);
 }
-async function delSkom(id, tip) {
-  if (!await sure('Izbrišem splošni komentar?\n\nIzgine iz vseh seznamov te predloge.', 'Izbriši', true)) return;
-  S.proj.skom = S.proj.skom.filter(x => x.id !== id); await saveProj(S.proj); await skomApplyProject(S.proj); renderSkomTpl(tip);
+async function delSkom(id, tip, vSeznamu) {
+  if (!await sure('Izbrišem splošni komentar?\n\nIzgine iz predloge in iz vseh njenih seznamov.', 'Izbriši', true)) return;
+  S.proj.skom = S.proj.skom.filter(x => x.id !== id); await saveProj(S.proj); await skomNazaj(tip, vSeznamu);
 }
 
 /* ================================================================ končni pregled (primopredaja): samo opravila */
