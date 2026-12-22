@@ -299,6 +299,7 @@ async function mergeProjDef(L, def, getPlan) {
     L.etaze.push(Object.assign({ id: e.id, ime: e.ime, nad: e.nad || '', w: e.w, h: e.h, img }, e.ver ? { ver: e.ver, posodobljen: e.posodobljen } : {})); emap[e.id] = e.id; n++;
   }
   for (const m of (def.zdruzeni || [])) if (!(L.zdruzeni || []).some(x => x.iz === m.iz)) { (L.zdruzeni = L.zdruzeni || []).push(clone(m)); n++; }
+  for (const k in (def.imena || {})) if ((L.imena || {})[k] !== def.imena[k]) { L.imena = Object.assign({}, L.imena, { [k]: def.imena[k] }); n++; }
   // podatki projekta
   if (def.faze && def.faze.length && tr('f') > tl('f') && JSON.stringify(def.faze) !== JSON.stringify(L.faze || [])) { L.faze = clone(def.faze); n++; }
   if (tr('h') > tl('h')) { const h = JSON.stringify({ nast: def.nast, podpisniki: def.podpisniki, tipi: def.tipi }); if (h !== JSON.stringify({ nast: L.nast, podpisniki: L.podpisniki, tipi: L.tipi })) { Object.assign(L, { nast: def.nast, podpisniki: def.podpisniki, tipi: def.tipi }); n++; } }

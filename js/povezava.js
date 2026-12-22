@@ -28,7 +28,7 @@ function tplOf(P, r) {
 /* ================================================================ točka »Drugo«: p.sp = 1
    Vsak sklop predloge ima natanko eno, samodejno in vedno zadnjo. Ni je mogoče izbrisati; opravila izbrisanih točk sklopa gredo nanjo.
    Njen ključ je hkrati stalna oznaka sklopa (tudi če sklop preimenuješ). */
-const DRUGO_TXT = 'Drugo (opiši v opombi)';
+const DRUGO_TXT = 'Drugo', DRUGO_STARO = /^drugo \(opiši v opombi\)$/i;
 const jeDrugo = p => /^drugo\s*(\(.*\))?\s*[.:]?$/i.test(String(p.besedilo || '').trim());
 /* zadnji sklop predloge je vedno »Drugo« z eno točko »Druge opombe« (p.sz = 1) – za vse, kar ne spada v noben sklop */
 const DRUGO_SKLOP = 'Drugo', DRUGE_OPOMBE = 'Druge opombe', DRUGO_KLJUC = 'druge-opombe';
@@ -91,7 +91,7 @@ function urediDrugo(L, det) {
       const im = (G.find(p => p.si) || {}).si; if (im) d.si = im;
     }
     G.forEach(p => { if (p !== d) delete p.sp; });
-    d.sp = 1; d.obvezno = 'NE';
+    d.sp = 1; d.obvezno = 'NE'; if (DRUGO_STARO.test(d.besedilo)) d.besedilo = DRUGO_TXT;
     const i = L.indexOf(d); if (i >= 0) L.splice(i, 1);
     let k = L.length; const zadnji = L.map(p => p.sklop).lastIndexOf(sk);
     if (zadnji >= 0) k = zadnji + 1; else if (i >= 0) k = i;
@@ -240,7 +240,43 @@ function primerjaj(r, t) {
 }
 
 /* enkratna povezava vseh starih seznamov projekta (vidna vsebina se ne spremeni) */
+/* P.imena = { staro: novo }: poenotena imena avtorjev v odprtih seznamih in splošnih komentarjih (brez časovnih žigov, enako na vseh napravah) */
+/* točka z odprtim opravilom je vedno ocenjena: prazna ocena → Neustrezno. Vpisane ocene ne prepiše. */
+function oceniOpravila(r) {
+  if (!imaTocke(r)) return false;
+  let ch = false; r.odg = r.odg || {}; r.ts = r.ts || {};
+  for (const n of (r.opombe || [])) {
+    if (!n.st || n.st === SPL || n.stanje === 'Odpravljeno' || (r.odg[n.st] || {}).o || !r.predloga.postavke.some(p => p.st === n.st)) continue;
+    r.odg[n.st] = Object.assign(r.odg[n.st] || {}, { o: 'Neustrezno' }); r.ts['o.' + n.st] = Math.max(r.ts['o.' + n.st] || 0, r.ts['n.' + n.id] || 0); ch = true;
+  }
+  return ch;
+}
+/* odprti seznami: ocene točk z opravili in krajše besedilo »Drugo« */
+async function urediSezname(P) {
+  let c = 0;
+  for (const r of await pregledi(P.id)) {
+    if (jeZakljucen(r) || !r.predloga) continue;
+    let ch = oceniOpravila(r);
+    for (const p of r.predloga.postavke) if (DRUGO_STARO.test(p.besedilo)) { p.besedilo = DRUGO_TXT; ch = true; }
+    if (ch) { r.dirty = true; await DB.put('preg', r.id, r); c++; }
+  }
+  return c;
+}
+async function popraviImena(P) {
+  const M = P.imena || {}, ima = o => !!o && typeof o.avtor === 'string' && Object.prototype.hasOwnProperty.call(M, o.avtor.trim()); if (!Object.keys(M).length) return 0;
+  const fix = o => { if (!ima(o)) return false; o.avtor = M[o.avtor.trim()]; return true; };
+  if (ima({ avtor: CFG.user })) { CFG.user = M[CFG.user.trim()]; saveCfg(); }
+  if ((P.skom || []).map(fix).some(Boolean)) { await DB.put('proj', P.id, P); if (S.projSnapId === P.id) snapProj(P); }
+  let n = 0;
+  for (const r of await pregledi(P.id)) {
+    if (jeZakljucen(r)) continue;
+    const ch = [r, ...(r.opombe || []), ...(r.opombe || []).flatMap(o => o.komentarji || [])].map(fix).some(Boolean);
+    if (ch) { r.dirty = true; await DB.put('preg', r.id, r); n++; }
+  }
+  return n;
+}
 async function poveziProjekt(P) {
+  await popraviImena(P); await urediSezname(P);
   if (P.predloge.map(t => urediDrugo(t.postavke, true)).some(Boolean)) { await DB.put('proj', P.id, P); if (S.projSnapId === P.id) snapProj(P); }
   const all = await pregledi(P.id), ch = new Set();
   for (const r of all) if (jeZakljucen(r) && !r.skomZ) { zamrzniSkom(r, P); ch.add(r); }

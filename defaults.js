@@ -52,7 +52,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "1. OČIŠČENOST STANOVANJA",
 "st": "T1.5",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -76,7 +76,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "2. VHODNA VRATA V STANOVANJE",
 "st": "T2.4",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -94,7 +94,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "3. NOTRANJA VRATA",
 "st": "T3.3",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -136,7 +136,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "4. SLIKOPLESKARSKA DELA",
 "st": "T4.7",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -148,7 +148,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "5. STAVBNO POHIŠTVO",
 "st": "T5.2",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -160,7 +160,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "6. SENČILA",
 "st": "T6.2",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -172,7 +172,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "7. FINALNI TLAKI – KERAMIKA",
 "st": "T7.2",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -190,7 +190,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "8. FINALNI TLAKI – PARKET",
 "st": "T8.3",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -214,7 +214,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "9. KOPALNICE",
 "st": "T9.4",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -232,7 +232,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "10. STRANIŠČE",
 "st": "T10.3",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -256,7 +256,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "11. ELEKTRO INŠTALACIJE",
 "st": "T11.4",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -298,7 +298,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "12. STROJNE INŠTALACIJE",
 "st": "T12.7",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -322,7 +322,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "13. LOŽA",
 "st": "T13.4",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 }
 ]
@@ -367,7 +367,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "OČIŠČENOST PROSTORA",
 "st": "T6",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -403,7 +403,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "POŽARNA VRATA - HODNIK",
 "st": "T12",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -433,7 +433,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "VRATA TEHNIČNIH PROSTOROV",
 "st": "T17",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -499,7 +499,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "SLIKOPLESKARSKA DELA",
 "st": "T28",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -523,7 +523,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "STAVBNO POHIŠTVO",
 "st": "T32",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -541,7 +541,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "SENČILA",
 "st": "T35",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -571,7 +571,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "FINALNI TLAKI - KERAMIKA",
 "st": "T40",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -637,7 +637,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "ELEKTRO INŠTALACIJE",
 "st": "T51",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -739,7 +739,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "STROJNE INŠTALACIJE",
 "st": "T68",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -757,7 +757,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "KLJUČAVNIČARSKA DELA - OGRAJA STOPNIŠČA",
 "st": "T71",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -769,7 +769,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "VHOD OBJEKTA - FASADERSKA DELA",
 "st": "T73",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -805,7 +805,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "VHODNA VRATA V OBJEKT",
 "st": "T79",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -817,7 +817,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "PREDPRAŽNIK",
 "st": "T81",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -835,7 +835,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "NABIRALNIKI",
 "st": "T84",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -847,7 +847,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "OGLASNA DESKA",
 "st": "T86",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -865,7 +865,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "DVIGALO",
 "st": "T89",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 }
 ]
@@ -892,7 +892,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "SPLOŠNO",
 "st": "T3",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -910,7 +910,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "ATIKA",
 "st": "T6",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -928,7 +928,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "JAŠKI",
 "st": "T9",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -946,7 +946,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "DVIGALNI JAŠEK",
 "st": "T12",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -964,7 +964,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "DOSTOP NA STREHO",
 "st": "T15",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -982,7 +982,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "STREŠNI VAROVALNI SISTEM",
 "st": "T18",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -1018,7 +1018,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "ELEKTRO INŠTALACIJE",
 "st": "T24",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -1030,7 +1030,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "STROJNE INŠTALACIJE",
 "st": "T26",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 }
 ]
@@ -1087,7 +1087,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "ZAKLJUČNI OMET",
 "st": "T8",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 },
 {
@@ -1105,7 +1105,7 @@ window.QI_DEFAULTS = {
 {
 "sklop": "POLICE",
 "st": "T11",
-"besedilo": "Drugo (opiši v opombi)",
+"besedilo": "Drugo",
 "obvezno": "NE"
 }
 ]

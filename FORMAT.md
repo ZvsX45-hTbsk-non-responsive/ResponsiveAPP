@@ -102,4 +102,5 @@ Pri združevanju se opravilo združi po delih (opis, lokacija, stanje, točka, d
 
 `projekt.json` s `"format": "qi-dopolnitev"` vsebuje le spremembe obstoječega projekta. Aplikacija ga uvozi samo, če je projekt že na napravi.
 `povzetek` je besedilo, ki se pokaže pred uvozom. `zdruzeni: [{ iz, v, cas }]` pomeni, da je seznam `iz` združen v seznam `v`;
-stari seznam se odstrani, če po času `cas` v njem ni bilo sprememb, sicer ostane in aplikacija opozori.
+`imena: { staro: novo }` poenoti imena avtorjev v odprtih seznamih.
+Pri `zdruzeni` se stari seznam odstrani, če po času `cas` v njem ni bilo sprememb, sicer ostane in aplikacija opozori.

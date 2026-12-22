@@ -175,6 +175,7 @@ async function applyRemotePregs(P, list) {
     for (const id of new Set([...Object.keys(R0.fotoData || {}), ...Object.keys(R0.fotoFiles || {})])) if (!(await imgHas(id))) miss.push(R0.cona);
     R0 = null; imgTrim();
   }
+  await popraviImena(P); await urediSezname(P);
   await komPrenesi(P);
   return { nNew, nUpd, miss };
 }

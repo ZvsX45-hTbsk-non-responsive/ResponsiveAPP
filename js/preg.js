@@ -310,6 +310,7 @@ function setAns(i, o) {
   if (skomLocked(R(), it.st)) { if (!isNok(a.o)) { a.o = 'Neustrezno'; a.skom = true; savePreg(); $('#it-' + i).outerHTML = itemHtml(it, i); }
     return toast('Točka ima splošni komentar in ostane »Neustrezno«. Za spremembo izbriši splošni komentar.', 4000); }
   if (tockaOdprta(R(), it.st) && !isNok(o)) return toast('Točka ima odprto prevzeto opravilo. Ko ga označiš kot Odpravljeno, postane Ustrezno.', 4500);
+  if (R().opombe.some(n => n.st === it.st && !n.izvor && n.stanje !== 'Odpravljeno') && (!isNok(o) || isNok(a.o))) return toast('Točka ima opravilo, zato je »Neustrezno«. Za spremembo najprej izbriši opravilo.', 4000);
   a.o = a.o === o ? '' : o;
   savePreg();
   $('#it-' + i).outerHTML = itemHtml(it, i);
@@ -661,9 +662,10 @@ async function saveNap() {
     if (m.length) return toast('Dodaj še ' + m.join(' in ') + '.', 4000);
   }
   if (N.id && JSON.stringify(N) !== S.nap0) zabSp(N);
-  if (!N.id) { N.id = 'n_' + uid(); r.opombe.push(N); }
+  if (!N.id) { N.id = 'n_' + uid(); r.opombe.push(N); if (imaTocke(r) && N.st && N.st !== SPL && !isNok((r.odg[N.st] || {}).o)) r.odg[N.st] = Object.assign(r.odg[N.st] || {}, { o: 'Neustrezno' }); }
   else { const i = r.opombe.findIndex(n => n.id === N.id); r.opombe[i] = N; }
   if (N.izvor) tockaSledi(r, N.st);
+  oceniOpravila(r);
   await savePreg(true);
   if (S.moveFrom) await finishMove(N);
   else toast('Opomba ' + N.oznaka + ' shranjena na telefonu.');
