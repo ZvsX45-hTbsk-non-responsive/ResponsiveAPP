@@ -957,4 +957,4 @@ html.dark #dlg:not(.poln) .btn { background:rgba(255,255,255,.08); }
 @media (prefers-reduced-transparency:reduce) { #dlg:not(.poln) .box { background:#fff !important; } html.dark #dlg:not(.poln) .box { background:#25282c !important; } }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { #dlg:not(.poln) .box { background:#fff !important; } html.dark #dlg:not(.poln) .box { background:#25282c !important; } }
 /* vrstica nad seznamom: Seznami/Opravila, prikaz in filter so enako visoki */
-.pgtop .seg button, .pgtop .seg.ic2 button, .pgtop .pgf { box-sizing:border-box; height:36px; padding-top:0; padding-bottom:0; } .pgtop .pgf { min-height:0; }
+.pgtop .seg button, .pgtop .seg.ic2 button, .pgtop .pgf { box-sizing:border-box; height:34px; padding-top:0; padding-bottom:0; } .pgtop .pgf { min-height:0; }
