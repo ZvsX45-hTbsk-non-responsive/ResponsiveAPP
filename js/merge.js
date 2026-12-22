@@ -161,10 +161,10 @@ const pregFolder = r => `${r.cona} ${fazaTok(r)}`;
 /* pregledi iz uvoženega projekta */
 async function applyRemotePregs(P, list) {
   await poveziProjekt(P);
-  const all = await pregledi(P.id);
+  const all = await pregledi(P.id), vZipu = new Set(list.map(r => r.id));
   let nNew = 0, nUpd = 0, miss = [], brezCone = [];   /* brezCone: seznami con, ki jih na tej napravi ni – ostanejo vidni v skupini »Brez cone« */
   for (let R0 of list) {
-    const loc = all.find(x => x.id === R0.id) || all.filter(x => x.cona === R0.cona && fazaId(x) === fazaId(R0)).sort((a, b) => a.created < b.created ? 1 : -1)[0];
+    const loc = all.find(x => x.id === R0.id) || all.filter(x => !vZipu.has(x.id) && x.cona === R0.cona && fazaId(x) === fazaId(R0)).sort((a, b) => a.created < b.created ? 1 : -1)[0];
     if (!P.cone.some(c => c.ime === (loc || R0).cona)) brezCone.push(R0.cona);
     loading(true, 'Pregled ' + R0.cona + ' …');
     if (R0._photos) await R0._photos();                                         // fotografije iz zipa naravnost v shrambo, ena naenkrat
@@ -188,9 +188,17 @@ async function applyRemotePregs(P, list) {
     for (const id of new Set([...Object.keys(R0.fotoData || {}), ...Object.keys(R0.fotoFiles || {})])) if (!(await imgHas(id))) miss.push(R0.cona);
     R0 = null; imgTrim();
   }
-  await popraviImena(P); await urediSezname(P);
+  await popraviImena(P); await popraviPodpisnike(P); await urediSezname(P);
   await komPrenesi(P);
   return { nNew, nUpd, miss, brezCone: [...new Set(brezCone)] };
+}
+/* podpisnik je bil preimenovan na eni napravi, na drugi pa je bilo medtem vpisano ime ali podpis: gre k novemu nazivu */
+async function popraviPodpisnike(P) {
+  const M = Object.entries(P.podpIme || {}).filter(([s, n]) => !P.podpisniki.includes(s) && P.podpisniki.includes(n)); if (!M.length) return;
+  for (const r of await pregledi(P.id)) { let ch = false; const T = r.ts = r.ts || {};
+    for (const [s, n] of M) for (const [k, t] of [['prisotni', 'p.'], ['podpisi', 's.']]) { const v = (r[k] || {})[s]; if (!v) continue;
+      if (!r[k][n] || (T[t + s] || 0) > (T[t + n] || 0)) { r[k][n] = v; T[t + n] = Math.max(T[t + s] || 0, T[t + n] || 0); } delete r[k][s]; ch = true; }
+    if (ch) await DB.put('preg', r.id, r); }
 }
 async function countRemotePregs(P, list) {
   const all = await pregledi(P.id); let n = 0;

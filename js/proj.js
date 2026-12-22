@@ -115,6 +115,7 @@ async function editProjField(k) {
 async function preimenujPodpisnike(P, stari, novi) {
   if (stari.length !== novi.length) return;
   const M = stari.map((s, i) => [s, novi[i]]).filter(([s, n]) => s !== n && !novi.includes(s) && !stari.includes(n)); if (!M.length) return;
+  P.podpIme = Object.assign({}, P.podpIme); M.forEach(([s, n]) => { P.podpIme[s] = n; delete P.podpIme[n]; });   /* za sezname z drugih naprav */
   for (const r of await pregledi(P.id)) { let ch = false; const now = Date.now(); r.ts = r.ts || {};
     for (const [s, n] of M) for (const [k, t] of [['prisotni', 'p.'], ['podpisi', 's.']]) if ((r[k] || {})[s]) { r[k][n] = r[k][s]; delete r[k][s]; r.ts[t + n] = r.ts[t + s] = now; ch = true; }
     if (ch) { r.dirty = true; await DB.put('preg', r.id, r); } }
@@ -400,7 +401,8 @@ async function delTplId(id) {
 async function delPreg(id) {
   const all = await pregledi(S.proj.id), r = all.find(x => x.id === id); if (!r) return;
   if (!await sure(`Izbrišem kontrolni seznam ${r.cona} (${fazaKr(r)})${r.opombe.length ? ` z vsemi opravili (${r.opombe.length}) in fotografijami` : ''}?\n\nTega ni mogoče razveljaviti.`, 'Izbriši', true)) return;
-  await DB.del('preg', id); await imgPocisti(r.opombe.flatMap(n => napFoto(n).flatMap(f => [f.a, f.o])).concat(Object.values(r.podpisi || {}))); toast('Seznam izbrisan.');
+  await DB.del('preg', id); (S.proj.ts = S.proj.ts || {})['r.' + id] = Date.now(); await saveProj();
+  await imgPocisti(r.opombe.flatMap(n => napFoto(n).flatMap(f => [f.a, f.o])).concat(Object.values(r.podpisi || {}))); toast('Seznam izbrisan.');
   if (S.preg && S.preg.id === id) S.preg = null;
   pregBack();
 }

@@ -81,7 +81,7 @@ Naslovna vrstica v 5. vrstici: **ID | Etaža | Cona | Tip | Opis | Oblika**
 - **Cona** – oznaka cone (npr. B2-0001).
 - **Tip** – naziv ali koda tipa con.
 - **Opis** – naziv cone (npr. Stanovanje B2-0001).
-- **Oblika** – oglišča na tlorisu v deležih širine/višine (0–1), npr. `0.12,0.30 0.25,0.30 0.25,0.48 0.12,0.48`. Ne spreminjaj ročno; obliko nariši v aplikaciji.
+- **Oblika** – oglišča na tlorisu v deležih širine/višine (0–1), npr. `0.12,0.30; 0.25,0.30; 0.25,0.48; 0.12,0.48`. Ne spreminjaj ročno; obliko nariši v aplikaciji.
 
 Če vrstico podvojiš, vpišeš drugo etažo in pustiš ID prazen, se cona z enako obliko skopira na to etažo.
 

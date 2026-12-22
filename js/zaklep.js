@@ -54,7 +54,7 @@ async function zakIzvoz(P) {
     if (f.a.length < 4) { nap = 'Geslo mora imeti vsaj 4 znake.'; continue; }
     if (f.a !== f.b) { nap = 'Gesli se ne ujemata.'; continue; }
     const s = uid() + uid(), cas = nowStr();
-    P.gesla = (P.gesla || []).concat({ cas, geslo: f.a }).slice(-20); await DB.put('proj', P.id, P);
+    await projPolja(P, { gesla: (P.gesla || []).concat({ cas, geslo: f.a }).slice(-20) });
     return { s, h: await zakHash(f.a, s), kdo: osebaTxt(CFG.user), cas };
   }
 }
@@ -78,7 +78,7 @@ async function odkleni() {
     const f = await form(`Projekt je zaklenjen${P.zaklep.kdo ? ` (${P.zaklep.kdo})` : ''}.\n\nBrez gesla lahko dodajaš komentarje in slike k opravilom.${nap ? '\n\n' + nap : ''}`, [{ key: 'g', label: 'Geslo', type: 'password' }], 'Odkleni');
     if (!f) return false;
     if (await zakHash(f.g, P.zaklep.s) !== P.zaklep.h) { nap = 'Geslo ni pravilno.'; continue; }
-    P.zakOdkl = P.zaklep.h; await DB.put('proj', P.id, P); await loadProjects(); toast('Projekt je odklenjen.', 2500);
+    await projPolja(P, { zakOdkl: P.zaklep.h }); await loadProjects(); toast('Projekt je odklenjen.', 2500);
     if (S.preg) await openPreg(S.preg.id); else renderProj(S.tab);
     return true;
   }

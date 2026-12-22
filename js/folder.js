@@ -36,7 +36,7 @@ const isZoneRows = rows => rows.some(r => { const x = (r || []).map(nrm); return
 /* ---------------- oblika cone v Excelu: "x,y; x,y; …" (deleži širine/višine tlorisa) */
 const shapeToStr = pts => pts.map(p => p[0].toFixed(4) + ',' + p[1].toFixed(4)).join('; ');
 function strToShape(s) {
-  const pts = String(s || '').split(';').map(x => x.split(',').map(Number)).filter(p => p.length === 2 && p.every(v => isFinite(v) && v >= 0 && v <= 1));
+  const pts = [...String(s || '').matchAll(/(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)/g)].map(m => [+m[1], +m[2]]).filter(p => p.length === 2 && p.every(v => isFinite(v) && v >= 0 && v <= 1));
   return pts.length >= 3 ? pts : null;
 }
 
@@ -210,6 +210,7 @@ function zoneOps(P, rows) {
     if (!et) { err.push(`${ime}: etaža »${get('et')}« ne obstaja`); continue; }
     const tipT = nrm(get('tip'));
     const tip = (P.tipi.find(t => nrm(t.tip) === tipT || nrm(t.naziv) === tipT) || {}).tip;
+    if (get('tip') && !tip) err.push(`${ime}: neznan tip »${get('tip')}« – ${(id => id && P.cone.some(c => c.id === id))(get('id')) ? 'tip cone ostane, kot je bil' : 'uporabljen je »' + ((P.tipi[0] || {}).naziv || '') + '«'}`);
     const id = get('id'), pts = strToShape(get('sh'));
     let z = id ? P.cone.find(c => c.id === id) : P.cone.find(c => c.etaza === et.id && c.ime === ime);
     const naziv = col.op >= 0 ? get('op') : (z ? z.naziv : '');
