@@ -106,7 +106,7 @@ function okolje(p, signal) {
     (s.mesto || $('vodi')).innerHTML = vodiHtml({ cilj, evidenca: s.evidenca, risba, pasovi: s.pasovi, obcina, okolica: KGI.okolica });
     vodi.clearLayers();
     const l = [...(s.evidenca?.vodi || []), ...(risba?.vodi || []).map(zRisbe).filter(v => v.stanje === 'obstoječe')];
-    for (const x of pasoviVodov(l, s.pasovi.pravila, obcina)) L.polygon(obrisi(x).map(o => o.map(r => r.map(vStopinje))), { stroke: false, fillColor: BARVE[x.vod.vrsta], fillOpacity: .12, interactive: false }).addTo(vodi);
+    for (const x of pasoviVodov(l, s.pasovi.pravila, obcina)) L.polygon(obrisi(x).map(o => o.map(r => r.map(vStopinje))), { stroke: false, fillRule: 'nonzero', fillColor: BARVE[x.vod.vrsta], fillOpacity: .12, interactive: false }).addTo(vodi);
     for (const v of l) if (BARVE[v.vrsta]) L.polyline(v.crte.map(c => c.map(vStopinje)), { color: BARVE[v.vrsta], weight: 2, dashArray: v.vir === 'risba' ? '2 5' : null, interactive: false }).addTo(vodi);
   };
   return {
