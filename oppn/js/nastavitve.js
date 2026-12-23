@@ -27,3 +27,6 @@ export const MEJE = { wms: 'https://ipi.eprostor.gov.si/wms-si-gurs-kn/ows', slo
 
 /* GURS zahteva navedbo vira, vrste podatka in datuma (CC BY 4.0) */
 export const VIR_GURS = `Geodetska uprava Republike Slovenije, Kataster nepremičnin in ortofoto; Ministrstvo za naravne vire in prostor, Zbirka prostorskih aktov; ${new Date().toLocaleDateString('sl-SI')}`;
+
+/* OPPN z obdelanimi zahtevami: številka postopka v PIS → datoteka */
+export const ZAHTEVE = { 264419: 'podatki/selo.json' };

@@ -39,3 +39,28 @@ dt { color:var(--mut); } dd { margin:0; text-align:right; font-variant-numeric:t
 .akti small { display:block; margin-top:2px; color:var(--mut); font-size:13px; }
 #podatki a { color:var(--povezava); }
 summary { padding:10px 0; cursor:pointer; }
+#podatki h3 { margin:20px 0 6px; font-size:15px; font-weight:600; }
+.opozorilo { padding:10px 12px; border:1px solid var(--line2); border-radius:8px; background:var(--bg); }
+.gp { display:flex; flex-wrap:wrap; gap:8px; }
+.gp small { display:block; font-weight:400; font-size:12px; color:inherit; opacity:.8; }
+.gp [aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--belo); }
+.pazi { margin:0; padding-left:18px; }
+.pazi li { margin-bottom:6px; }
+.skupina { border-bottom:1px solid var(--line); }
+.skupina > summary { font-weight:600; padding:12px 0; }
+.skupina > summary small { color:var(--mut); font-weight:400; }
+.zahteva { border-top:1px solid var(--line); padding-left:16px; }
+.zahteva summary { list-style:none; }
+.zahteva summary::-webkit-details-marker { display:none; }
+.zahteva summary b { display:block; font-weight:500; color:var(--mut); font-size:13px; }
+.zahteva summary span { display:block; }
+.zahteva summary small { color:var(--povezava); font-size:13px; }
+blockquote { margin:0 0 12px; padding:10px 12px; background:var(--bg); border-radius:8px; font-size:14px; overflow-wrap:anywhere; }
+#zahteve svg .parcela { fill:none; stroke:#7c3aed; }
+#podatki svg .odmik { fill:#15803d26; stroke:#15803d; stroke-width:1.5; stroke-dasharray:5 4; }
+#podatki svg .stavba { fill:#64748b40; stroke:#64748b; }
+#podatki svg .mera path { stroke:var(--ink); stroke-width:1.5; }
+.legenda { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:8px !important; font-size:13px; }
+.legenda span::before { content:""; display:inline-block; width:12px; height:12px; margin-right:5px; vertical-align:-1px; border:2px solid; }
+.k-gp::before { border-color:#7c3aed !important; } .k-od::before { border-color:#15803d !important; border-style:dashed !important; } .k-st::before { border-color:#64748b !important; background:#64748b40; }
+.oznaka { background:none; border:0; box-shadow:none; color:#5b21b6; font-weight:700; font-size:14px; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff; }

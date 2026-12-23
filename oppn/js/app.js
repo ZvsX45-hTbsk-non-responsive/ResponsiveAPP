@@ -1,6 +1,7 @@
 import { razcleni, jeStevilkaParcele } from './razcleni.js';
-import { poStevilki, naTocki, koPoImenu, imeKo, aktiNaParceli, Napaka } from './gurs.js';
-import { ploscina, skica, poligoni } from './geo.js';
+import { poStevilki, poOsnovi, naTocki, koPoImenu, imeKo, aktiNaParceli, Napaka } from './gurs.js';
+import { ploscina, skica, poligoni, vzorec, delez } from './geo.js';
+import { zahteveZa, zahteveHtml } from './zahteve.js';
 import { EPSG3794, PODLAGE, MEJE, VIR_GURS } from './nastavitve.js';
 
 const $ = id => document.getElementById(id);
@@ -53,7 +54,7 @@ async function prikazi(p, signal, priblizaj) {
 <dl>${p.povrsina !== null ? `<div><dt>Površina v katastru</dt><dd>${m2(p.povrsina)}</dd></div>` : ''}
 <div><dt>Površina iz izrisa</dt><dd>${m2(izris)}</dd></div>
 ${p.eid ? `<div><dt>EID parcele</dt><dd>${esc(p.eid)}</dd></div>` : ''}</dl>
-${skica(p.geom)}<p class="opomba">Dolžine stranic so v metrih in izračunane iz koordinat katastra. Niso uradna meritev meje.</p><h2>Podrobni prostorski načrti</h2><div id="akti"><p>Iščem …</p></div>`);
+${skica(p.geom)}<p class="opomba">Dolžine stranic so v metrih in izračunane iz koordinat katastra. Niso uradna meritev meje.</p><div id="zahteve"></div><h2>Podrobni prostorski načrti</h2><div id="akti"><p>Iščem …</p></div>`);
   await prikaziAkte(p, signal);
 }
 
@@ -78,6 +79,33 @@ async function prikaziAkte(p, signal) {
   $('akti').innerHTML = (podrobni.length ? `<ul class="akti">${podrobni.map(vrstica).join('')}</ul>` : '<p>V državni zbirki za to parcelo ni podrobnega načrta.</p>')
     + '<p class="opomba">Državna zbirka ni popolna. Pred odločitvijo preveri pri občini.</p>'
     + (drugi.length ? `<details><summary>Drugi prostorski akti (${drugi.length})</summary><ul class="akti">${drugi.map(vrstica).join('')}</ul></details>` : '');
+  try { await prikaziZahteve(p, podrobni, signal); } catch (e) {
+    if (signal.aborted) throw e;
+    console.error(e);
+    $('zahteve').innerHTML = '<p class="napaka">Zahtev OPPN ni bilo mogoče naložiti. Poskusi znova.</p>';
+  }
+}
+
+/* zahteve so vezane na gradbeno parcelo iz OPPN, ta pa se redko ujema s katastrsko */
+async function prikaziZahteve(p, akti, signal) {
+  for (const a of akti) {
+    const d = await zahteveZa(a.postopek, signal);
+    if (signal.aborted) return;
+    if (!d) continue;
+    const t = vzorec(p.geom), gp = d.parcele.map(g => ({ ...g, delez: delez(t, g.geom) })).filter(g => g.delez > 0).sort((x, y) => y.delez - x.delez);
+    const el = document.createElement('div'), risba = L.layerGroup().addTo(sloj);
+    $('zahteve').append(el);
+    for (const g of gp) L.polygon(vLeaflet(g.geom), { color: '#7c3aed', weight: 1.5, fill: false, interactive: false }).bindTooltip(g.ime, { permanent: true, direction: 'center', className: 'oznaka' }).addTo(sloj);
+    const izberi = g => {
+      el.innerHTML = zahteveHtml(d, gp, g, a.delez);
+      risba.clearLayers();
+      if (!g) return;
+      L.polygon(vLeaflet(g.geom), { color: '#7c3aed', weight: 3, fillOpacity: .06, interactive: false }).addTo(risba);
+      if (g.odmik) L.polygon(vLeaflet(g.odmik.geom), { color: '#15803d', weight: 2, dashArray: '5 4', fillOpacity: .15, interactive: false }).addTo(risba);
+    };
+    el.onclick = e => { const b = e.target.closest('[data-gp]'); if (b) { izberi(gp[b.dataset.gp]); el.querySelector(`[data-gp="${b.dataset.gp}"]`).focus(); } };
+    izberi(gp[0]);
+  }
 }
 
 /* več zadetkov: uporabnik izbere, ničesar ne izberemo namesto njega */
@@ -90,11 +118,18 @@ async function pokaziNajdene(l, signal, prazno, priblizaj) {
   if (signal.aborted) return;
   if (!l.length) throw new Napaka(prazno);
   if (l.length === 1) return prikazi(l[0], signal, priblizaj);
-  izbira('Najdenih je več parcel. Izberi pravo.', l.map(p => ({ napis: `${p.ko} ${p.st}${p.povrsina !== null ? ', ' + m2(p.povrsina) : ''}`, izberi: () => izvedi(s => prikazi(p, s, true)) })));
+  izbira('Najdenih je več parcel. Izberi pravo.', l.map(p => ({ napis: napis(p), izberi: () => izvedi(s => prikazi(p, s, true)) })));
 }
 
-const isciStevilko = (ko, st) => izvedi(async s =>
-  pokaziNajdene(await poStevilki(ko, st, s), s, `Parcele ${st} v katastrski občini ${ko} ni v katastru. Preveri številko.`, true));
+const napis = p => `${p.ko} ${p.st}${p.povrsina !== null ? ', ' + m2(p.povrsina) : ''}`;
+const isciStevilko = (ko, st) => izvedi(async s => {
+  const l = await poStevilki(ko, st, s);
+  if (l.length) return pokaziNajdene(l, s, '', true);
+  const p = await poOsnovi(ko, st, s);
+  if (s.aborted) return;
+  if (!p.length) throw new Napaka(`Parcele ${st} v katastrski občini ${ko} ni v katastru. Preveri številko.`);
+  izbira(`Parcele ${st} v katastru ni. Morda je bila razdeljena ali preštevilčena. Parcele z isto osnovo:`, p.map(x => ({ napis: napis(x), izberi: () => izvedi(z => prikazi(x, z, true)) })));
+});
 
 const isciTocko = (ll, priblizaj) => izvedi(async s =>
   pokaziNajdene(await naTocki(vMetre(ll), s), s, 'Na tem mestu ni parcele. Izberi točko v Sloveniji.', priblizaj));

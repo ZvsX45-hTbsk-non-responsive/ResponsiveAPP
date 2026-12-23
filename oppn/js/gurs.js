@@ -37,6 +37,13 @@ const uporabne = l => l.map(vParcelo).filter(p => p.geom);
 export const poStevilki = async (ko, st, signal) =>
   uporabne(await zahtevaj(KN.parcele, { cql_filter: `${P.ko}=${Number(ko)} AND ${P.st}=${niz(st)}` }, signal));
 
+/* po delitvi parcele stara številka izgine, osnova pred poševnico pa ostane */
+export async function poOsnovi(ko, st, signal) {
+  const o = st.split('/')[0];
+  const l = uporabne(await zahtevaj(KN.parcele, { cql_filter: `${P.ko}=${Number(ko)} AND (${P.st}=${niz(o)} OR ${P.st} LIKE ${niz(o + '/%')})`, count: '200' }, signal));
+  return l.sort((a, b) => a.st.localeCompare(b.st, 'sl', { numeric: true }));
+}
+
 /* majhen okvir okrog točke; natančno parcelo izbere preizkus v brskalniku */
 export async function naTocki([e, n], signal) {
   const d = 0.5, l = await zahtevaj(KN.parcele, { bbox: [e - d, n - d, e + d, n + d].map(v => v.toFixed(2)).join(',') + ',EPSG:3794' }, signal);
@@ -68,7 +75,7 @@ export async function aktiNaParceli(geom, signal) {
   return l.filter(f => f.geometry && f.properties.STATUS in PA.stanja).map(f => {
     const a = f.properties;
     return {
-      naziv: String(a.NAZIV_AKTA ?? ''), vrsta: String(a.VRSTAPA_OP ?? '').trim(), podroben: PA.podrobni.includes(+a.VRSTAPA_ID), stanje: PA.stanja[a.STATUS],
+      postopek: +a.PO_EPL_ID, naziv: String(a.NAZIV_AKTA ?? ''), vrsta: String(a.VRSTAPA_OP ?? '').trim(), podroben: PA.podrobni.includes(+a.VRSTAPA_ID), stanje: PA.stanja[a.STATUS],
       velja: a.DATUM_VEL ? new Date(a.DATUM_VEL) : null, url: String(a.URL ?? '').startsWith(PA.povezava) ? a.URL : null, geom: f.geometry, delez: delez(t, f.geometry),
     };
   }).filter(a => a.delez > 0).sort((a, b) => (b.velja || 0) - (a.velja || 0));

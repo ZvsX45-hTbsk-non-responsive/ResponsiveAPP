@@ -1,0 +1,746 @@
+             URADNI LIST                                                                 ŠT. 1115/2026
+             REPUBLIKE SLOVENIJE                                                       Z DNE 3. 7. 2026
+
+
+
+
+                                             2026-01-1775
+
+
+
+
+        Na podlagi 123. člena v povezavi s 129. členom Zakona o urejanju prostora (Uradni list RS, št.
+199/21, 18/23 – ZDU-1O, 78/23 – ZUNPEOVE, 95/23 – ZIUOPZP, 23/24, 109/24, 25/25 – odl. US, 75/25
+in 14/26; v nadaljevanju: ZUreP-3) in na podlagi 18. člena Statuta Občine Ajdovščina (Uradni list RS, št.
+79/22 in 22/25) je Občinski svet Občine Ajdovščina na svoji 31. redni seji dne 2. 7. 2026 sprejel
+
+    Odlok o občinskem podrobnem prostorskem načrtu za stanovanjsko pozidavo v Selu v
+                                      Ajdovščini
+
+
+                                            I. POGLAVJE
+                                          UVODNE DOLOČBE
+
+
+                                                1. člen
+                                           (Predmet odloka)
+
+        (1) S tem odlokom se sprejme Odlok o občinskem podrobnem prostorskem načrtu za
+stanovanjsko pozidavo v Selu v Ajdovščini (v nadaljevanju: OPPN), ki ga je izdelalo podjetje OS
+ARHITEKTURA Katarina Šauperl s. p., Linhartova ulica 11a, 2000 Maribor (datum: maj 2026, št. proj.
+20/2025), s katerim se načrtuje gradnja objektov s pripadajočimi prometnimi, komunalnimi in ostalimi
+ureditvami.
+
+        (2) Identifikacijska številka (ID) prostorskega akta v zbirki prostorskih aktov je 7359.
+
+
+                                                2. člen
+                                          (Sestavni del OPPN)
+
+        (1) OPPN vsebuje:
+        1. ODLOK
+        a) TEKSTUALNI DEL
+        b) GRAFIČNI DEL
+
+ risba 1      Izsek iz OPN
+ risba 2      Območje OPPN z obstoječim parcelnim stanjem                                    m 1:500
+ risba 3      Prikaz vplivov in povezav s sosednjimi območji                                 m 1:2000
+ risba 4      Ureditvena situacija s prečnim prerezom                                        m 1:500
+              Prikaz omrežij in priključevanja na gospodarsko javno infrastrukturo ter
+ risba 5                                                                                     m 1:500
+              grajeno javno dobro
+ risba 6      Prikaz ureditev za varovanje okolja, naravnih virov in ohranjanja narave       m 1:500
+              Prikaz ureditev potrebnih za obrambo ter varstvo pred naravnimi in
+ risba 7                                                                                     m 1:500
+              drugimi nesrečami
+ risba 8      Načrt parcelacije                                                              m 1:500
+
+                                                                                             Stran 1 od 13
+       2. SPREMLJAJOČE GRADIVO
+       a) Sklep
+       b) Izvleček iz hierarhično nadrejenega prostorskega akta
+       c) Poročilo o sodelovanju javnosti
+       č) Prikaz stanja prostora
+       d) Strokovne podlage na katerih temeljijo rešitve
+       e) Nosilci urejanja prostora
+       f) Elaborat ekonomike
+       g) Okoljsko poročilo
+       h) Povzetek za javnost
+       i) Obrazložitev in utemeljitev akta
+
+       (2) Strokovne podlage za pripravo OPPN prejšnje točke so:
+       – Geodetski načrt, št. GROMAP-2025-102-5-25, 27.10.2025, Gromap, d.o.o. (v nadaljevanju:
+geodetski načrt),
+       – Informativno geološko geotehnično poročilo o pogojih gradnje na območju Sela, št. MK-
+0783/2025, decemeber 2025, Geotrias, družba za geološki inženiring, d.o.o. (v nadaljevanju: geološko
+geotehnično poročilo),
+       – Idejna zasnova dostopne ceste, št. PR799, marec 2026, Provia, d.o.o. (v nadaljevanju: idejna
+zasnova dostopne ceste).
+
+
+                                 II. POGLAVJE
+         OPIS PROSTORSKE UREDITVE, KI SE NAČRTUJE S PODROBNIM NAČRTOM
+
+
+                                             3. člen
+                                         (Območje OPPN)
+
+        (1) Območje OPPN je območje veliko približno 0,5 ha in obsega zemljiške parcele 418, 419/1,
+419/2, del 421/2, del 421/3, del 1327/5 in del 373/6 vse v katastrski občini 2387 Selo.
+
+      (2) Ureditve obsegajo tudi okoliška zemljišča in dele zemljišč, na katerih se izvede potrebna
+komunalna in energetska infrastruktura.
+
+
+                                             4. člen
+                                         (Namenska raba)
+
+        (1) Osnovna namenska raba po občinskem prostorskem načrtu Občine Ajdovščina (Uradni list
+RS, št. 5/22, 10/22-popr. in 110/25; v nadaljevanju: OPN) : območje stanovanjskih zemljišč
+
+       (2) Podrobnejša namenska raba po OPN: SK – Površine podeželskega naselja.
+
+       (3) Prostorska enota: SE-36
+
+
+                                              5. člen
+                                     (Opis prostorske ureditve)
+
+      Na območju OPPN je predvidena gradnja štirih novih enostanovanjskih hiš s pripadajočo
+komunalno in ostalo infrastrukturo ter pripadajočimi objekti.
+
+
+                                  III. POGLAVJE
+               UMESTITEV NAČRTOVANE PROSTORSKE UREDITVE V PROSTOR
+
+                                                                                       Stran 2 od 13
+                                              6. člen
+                                      (Pomen ključnih izrazov)
+
+        (1) Osnovni (glavni) objekt je objekt, ki je po značaju in dejavnosti osnoven, glaven,
+prevladujoč. Osnovni objekt je na zemljišču namenjenem gradnji lahko samostojen ali skupaj s
+spremljajočimi, enostavnimi in nezahtevnimi objekti.
+
+        (2) Spremljajoči objekt je objekt s pomožnim značajem k osnovnemu objektu. Postavljen je na
+zemljišču namenjenem gradnji skupaj z osnovnim objektom, po načinu dovoljevanja posega v prostor
+pa ne sodi med enostavne in nezahtevne objekte (npr. garaža, ki presega merila za enostaven ali
+nezahteven objekt).
+
+       (3) Nezahteven objekt je konstrukcijsko manj zahteven objekt, za katerega je treba pridobiti
+gradbeno dovoljenje za gradnjo nezahtevnega objekta.
+
+        (4) Enostaven objekt je konstrukcijsko nezahteven objekt, ki ne potrebuje posebnega
+statičnega in gradbenotehničnega preverjanja, ni namenjen bivanju, ni objekt z vplivi na okolje in ne
+potrebuje gradbenega dovoljenja.
+
+        (5) Višina objektov je določena s številom etaž, pri čemer se za stanovanjske objekte upošteva
+največja kalkulativna etažna višina 3 m. Razporeditev etaž je lahko tudi drugačna, vendar skupna višina
+objekta ne sme presegati kalkulativne višine objekta.
+
+        (6) Terciarne dejavnosti po tem odloku so: trgovina, gostinstvo in storitve, prometne in
+komunalne dejavnosti, finančno posredništvo, poslovanje z nepremičninami. Za gostinstvo po tem
+odloku se ne šteje bivanje v počitniških hišah in počitniških stanovanjih.
+
+        (7) Kvartarne dejavnosti po tem odloku so: zdravstvo, socialno in otroško varstvo,
+izobraževanje, šport in rekreacija, kultura, javna uprava, društva, cerkev in svobodni poklici.
+
+
+                                               7. člen
+                   (Vplivi in povezave prostorskih ureditev s sosednjimi območji)
+
+        (1) Območje OPPN leži na južnem delu strnjenega naselja Selo v občini Ajdovščina. Na severu
+območje omejujejo površine podeželskega naselja (SK), delno tudi na zahodnem delu. Na vzhodnem
+in južnem delu območje omejujejo najboljša kmetijska zemljišča (K1).
+
+          (2) Zemljišče je pretežno komunalno opremljeno in dostopno za motorni, kolesarski in peš
+promet.
+
+
+                                              8. člen
+           (Vrste dopustnih dejavnosti, gradenj ter zahtevnih in manj zahtevnih objektov)
+
+        (1) Na območju OPPN so dopustne: stanovanjske, terciarne in kvartarne dejavnosti ter šport in
+rekreacija.
+
+        (2) Vrste dopustnih gradenj oziroma drugih del, ki se dopuščajo:
+        – za obstoječe objekte so dopustna vzdrževalna dela, rekonstrukcije, dozidave in nadzidave,
+odstranitve objektov;
+        – spremembe namembnosti obstoječih objektov v dejavnosti, ki so določene s PIP za
+posamezno podrobnejšo namensko rabo prostora;
+        – novogradnje objektov;
+        – postavitve nezahtevnih in enostavnih objektov v skladu s tabelo št. 3, ki je sestavni del tega
+odloka;
+                                                                                          Stran 3 od 13
+        – gradnja infrastrukture (npr. prometno, komunalno, energetsko, telekomunikacijsko omrežje in
+naprave);
+        – vodnogospodarske ureditve;
+        – ureditve javnih površin;
+        – drugi gradbeni inženirski objekti, ki niso uvrščeni drugje (npr. ograje, oporni zidovi, objekti za
+zadrževanje plazov;
+        – drugi gradbeni posegi (npr. trajno reliefno preoblikovanje terena, gradbeni posegi za opremo
+odprtih površin in drugi gradbeni posegi, ki niso uvrščeni drugje.
+
+             (3) Vrste dopustnih objektov glede na namen:
+             – 11100 Enostanovanjske stavbe,
+             – 12420 Garažne stavbe: samo garaže, razen javnih garaž, kolesarnice in pokrita parkirišča,
+             – 12111 Hotelske in podobne stavbe za kratkotrajno nastanitev: samo penzion in gostišče,
+             – 12112 Gostilne, restavracije in točilnice,
+             – 12304 Stavbe za storitvene dejavnosti,
+             – 24110 Športna igrišča: samo igrišča za športe na prostem.
+
+
+                                                    9. člen
+                                              (Faktor zazidanosti)
+
+        (1) Faktor zazidanosti (FZ) je razmerje med zazidano površino objekta (stavbiščem) in površino
+zemljišča, namenjenega gradnji. Faktor zazidanosti izraža delež zazidane površine objekta na
+zemljišču, namenjenemu gradnji.
+
+             (2) Zazidana površina objekta (stavbišče) je površina, ki jo tvori zunanji obod objekta v ravnini
+pritličja.
+
+         (3) V zazidano površino za izračun faktorja zazidanosti se štejejo:
+         – površina navpične projekcije pritlične etaže na vodoravno ravnino (sem sodijo vsi zaprti
+prostori objekta, zastekljeni prostori, arkade ipd. stavbni deli);
+         – previsni deli stavbe (površine stavbe, ki so pokrite in zaprte najmanj s treh strani) nad zazidano
+površino osnovnega stavbnega volumna in prav tako tvorijo volumen stavbe;
+         – površina kleti ali drugih podzemnih delov objekta, ki segajo nad nivo urejenega terena;
+         – površine spremljajočih objektov.
+
+         (4) V zazidano površino za izračun faktorja zazidanosti se ne štejejo vkopane kletne etaže,
+zunanja stopnišča, zunanje klančine, balkoni, nadstreški, sončni zasloni, enostavni in nezahtevni
+objekti.
+
+
+                                                   10. člen
+                                          (Urbanistično oblikovanje)
+
+        (1) Lega nove manj zahtevne stavbe mora biti oddaljena najmanj 4,0 m od meje sosednjih
+zemljišč.
+
+        (2) Manjši odmik od 4,0 m je dopusten:
+        – s pisnim soglasjem upravljalca javne površine oziroma lastnika sosednje zemljiške parcele ob
+zagotovljenih pogojih za varnost, rabo in vzdrževanje,
+        – za balkone in napušče je dopusten odmik 2 m (brez soglasja upravljavca ali lastnika sosednje
+zemljiške parcele), razen ob javnih prometnih površinah in objektih, kjer gradbena linija sovpada z
+regulacijsko linijo; v teh primerih lahko balkoni, ganki in napušči segajo preko regulacijske linije (je pa
+potrebno soglasje upravljavca javne površine).
+
+             (3) Večje odmike od 4 m je treba zagotoviti v naslednjih primerih:
+                                                                                                Stran 4 od 13
+       – objekti, katerih kap ali zgornji rob strešnega venca je višji od 9 m, morajo biti odmaknjeni od
+meje zemljišča namenjenega gradnji oziroma regulacijske linije najmanj 6 m.
+
+        (4) Odmiki med objekti:
+        – objekti na istem zemljišču namenjenemu gradnji se lahko stikajo z drugimi osnovnimi in
+spremljajočimi objekti.
+
+        (5) Nezahtevni in enostavni objekti morajo biti od meje sosednjih zemljišč oddaljeni najmanj 2,0
+m; odmik je lahko manjši, če s tem pisno soglaša lastnik sosednje parcele oziroma upravljalec javne
+površine ob zagotovljenih pogojih za varnost, rabo in vzdrževanje objekta.
+
+        (6) V primeru, ko je garažni del funkcionalno povezan s stanovanjsko stavbo, veljajo za pritlični
+garažni del enaki pogoji glede odmikov od sosednjih zemljiških parcel kot za enostavne in nezahtevne
+stavbe.
+
+        (7) Nezahtevni in enostavni objekti (npr.: pomožni objekt v javni rabi, podporni zid, pomožni
+komunalni objekt, priključek na objekte gospodarske javne infrastrukture in daljinskega ogrevanja,
+kolesarska pot, pešpot, gozdna pot, objekt za oglaševanje ter sorodni) so lahko postavljeni do parcelne
+meje s pisnim soglasjem soseda oziroma upravljavca javne površine ob zagotovljenih pogojih za
+varnost, rabo in vzdrževanje objekta. Ograje je dopustno postaviti do meje zemljiške parcele brez
+soglasja soseda, vendar le, če se z gradnjo in uporabo ne posega na sosednje zemljišče.
+
+        (8) Odmiki med objekti morajo biti tolikšni, da zadoščajo požarno varnostnim normativom.
+
+        (9) Maksimalni faktor zazidanosti (FZ) gradbene parcele je 0,3.
+
+        (10) Za rekonstrukcije, dozidave in nadzidave veljajo enaki pogoji kot za novogradnje.
+
+
+                                               11. člen
+                                      (Arhitekturno oblikovanje)
+
+        (1) Arhitekturno oblikovanje se mora zgledovati po oblikovnih kvalitetah krajevno značilne
+arhitekture. Objekti morajo biti oblikovani v takšnih razmerjih in velikostih, da so skladni s sosednjimi
+objekti v naselju ali gruči. Tloris, višina in razmerja novega stavbnega volumna ne smejo bistveno
+odstopati od razmerij in velikosti sosednjih objektov. Bistveno preseganje skladnega merila ni dopustno.
+
+        (2) Maksimalni tlorisni gabarit stavbe je opredeljen s faktorjem zazidanosti.
+
+       (3) Tloris stanovanjske stavbe je podolgovat, s priporočenim razmerjem osnovnih stranic
+najmanj 1:1,4. Dopustno je dodajanje in odvzemanje volumnov na osnovni podolgovatega tlorisa.
+
+        (4) Višinski gabariti:
+        – do K+P+1+M, pritličje pri vhodu je lahko največ 30 cm nad urejenim terenom, razen na
+pobočju, kjer je vhod lahko največ 100 cm nad urejenim terenom, višina strešne konstrukcije pri
+kolenčnemu zidu je lahko največ 140 cm ali
+        – do K+P+M, pritličje pri vhodu je lahko največ 30 cm nad terenom, razen na pobočju, kjer je
+vhod lahko največ 100 cm nad urejenim terenom, višina strešne konstrukcije pri kolenčnemu zidu je
+lahko največ 180cm;
+        – na nagnjenem terenu lahko prednja fasada kletne etaže v celoti sega nad urejen teren;
+dopustna največja višina vidne fasade je lahko do tri polne etaže.
+
+        (5) Streha:
+        – naklon 20°- 25,
+        – drugačen naklon je dopusten na sekundarnih strehah, ki lahko obsegajo do 40% ploskve vseh
+strešnih ploskev,
+                                                                                           Stran 5 od 13
+       – sleme v smeri daljše stranice objekta,
+       – kritina: odtenki opečno rdeče barve, korčna ali druga kritina z drobno teksturo, kritina mora biti
+neodsevna.
+
+
+                                               12. člen
+                                         (Spremljajoči objekti)
+
+         Spremljajoči objekt je lahko postavljen samostojno ali prizidan k osnovnemu objektu na gradbeni
+parceli osnovnega objekta. Spremljajoči objekti ne smejo presegati 40 % zazidane površine osnovnega
+objekta.
+
+
+                                               13. člen
+                                   (Nezahtevni in enostavni objekti)
+
+      (1) Dopustni enostavni in nezahtevni objekti so opredeljeni v tabeli 3: NEZAHTEVNI IN
+ENOSTAVNI OBJEKTI DOPUSTNOST NAMESTITVE NA NAMENSKIH RABAH OPN pod podrobno
+namensko rabo SK.
+
+       (2) Pri vseh dopustnih objektih, kjer ni navedeno drugače, se upoštevajo splošna merila iz
+Uredbe o razvrščanju objektov (Ur. l. RS, št. 96/2022).
+
+         (3) Enostavne in nezahtevne stavbe morajo biti oblikovane usklajeno z glavnim objektom.
+Naklon dvokapnih streh mora biti enak naklonu glavnega objekta. Dopustne so tudi ravne strehe, kadar
+višina stavbe ne presega 3,5 m.
+
+         (4) Nezahtevni in enostavni objekti morajo biti izvedeni tako, da so lahko odstranljivi in je po
+njihovi odstranitvi možna enostavna vzpostavitev prejšnjega stanja v prostoru.
+
+        (5) Višina ograje ob javni površini je dopustna do višine 1,2 m. Oblikovanje ograj ob javnih
+površinah naj se zgleduje po tradicionalnih primerih ograjevanja parcel. Medsosedska ograja je
+dopustna do višine 2,0 m.
+
+        (6) Gradnja podpornih zidov je dopustna na nagnjenem terenu, ko je potrebna trdnejša ureditev
+brežin in druge rešitve niso izvedljive oziroma ne zagotavljajo varnosti. Gradnja podpornega zida ob
+medsosedski meji je dopustna, če ni možna drugačna ureditev višinskih razlik na meji in se lastniki
+zemljišč o tem sporazumejo. Prekomerni negativni vplivi (npr. preliv meteorne vode, spiranje zemlje ali
+kamenja ipd. vplivi) iz višje ležečih zemljišč morajo biti preprečeni.
+
+
+                                                14. člen
+                                      (Urejanje zunanjih površin)
+
+        (1) Po zaključenih gradbenih delih je treba neutrjene površine zavarovati pred erozijo in
+ozeleniti.
+
+         (2) Nasipe, odkopne brežine in druga izpostavljena pobočja je treba zavarovati pred erozijo.
+Brežine z blagimi nagibi je treba zavarovati pred erozijo in ozeleniti. Pri strmejših brežinah, kjer naravna
+zavarovanja niso zadostna, je treba uporabljati za zavarovanje take elemente, ki omogočajo kasnejšo
+zatravitev ali zasaditev z grmovnicami.
+
+         (3) Višina zemljišča na parcelni meji mora biti prilagojena sosednjemu zemljišču, ureditve
+zemljišč na posamezni parceli morajo biti izvedene tako, da bodo višinske razlike na parcelnih mejah
+čim manjše, večje višinske razlike se lahko izvedejo tudi z utrjenimi brežinami in izjemoma s podpornimi
+zidovi, če drugačne rešitve niso možne.
+                                                                                             Stran 6 od 13
+       (4) Graditev objektov, ureditve površin in drugi posegi na višje ležečih parcelah morajo biti
+izvedeni tako, da se preprečijo negativni vplivi na nižje ležeče parcele.
+
+        (5) Zunanje utrjene površine se uredijo tlakovano ali asfaltirano, vključno z urejenimi parkirnimi
+mesti, nadstrešnicami, odvzemnim mestom za smeti – zbiralnicami ločenih frakcij komunalnih odpadkov,
+teraso ipd.
+
+        (6) Vozne in manipulativne površine morajo biti vodo nepropustne. V primeru tlakovanja ali
+uporabe gramoza, je treba pod voznim materialom predvideti folijo ali drug primeren vodo nepropustni
+material, ki bo odpadne padavinske vode odvajal v smeri proti lovilcu olj in usedalniku.
+
+
+                                                15. člen
+                                              (Parcelacija)
+
+        Parcelacija gradbenih parcel je prikazan v grafičnem delu OPPN št. 8 – Načrt parcelacije.
+
+
+                                 IV. POGLAVJE
+   ZASNOVA PROJEKTNIH REŠITEV IN POGOJEV GLEDE PRIKLJUČEVANJA OBJEKTOV NA
+        GOSPODARSKO JAVNO INFRASTRUKTURO IN GRAJENO JAVNO DOBRO
+
+
+                                            16. člen
+                    (Obveznost gradnje na komunalno opremljenih zemljiščih)
+
+       (1) Gradnja objektov, razen objektov gospodarske javne infrastrukture ter tistih pomožnih,
+nezahtevnih, enostavnih in drugih objektov, ki ne potrebujejo komunalnih priključkov, je dopustna na
+komunalno opremljenih stavbnih zemljiščih.
+
+       (2) Stavbno zemljišče je komunalno opremljeno, če je zagotovljena minimalna komunalna
+oskrba objekta.
+
+        (3) Ne glede na določbe prvega in drugega odstavka tega člena je gradnja objektov dopustna
+tudi na komunalno neopremljenih stavbnih zemljiščih, če se sočasno z gradnjo objektov zagotovi
+komunalno opremljanje stavbnih zemljišč.
+
+
+                                              17. člen
+                                   (Minimalna komunalna oskrba)
+
+       (1) Minimalna komunalna oskrba bivanjskih objektov vključuje oskrbo s pitno vodo, odvajanje
+odpadnih voda, oskrbo s toploto, oskrbo z električno energijo in dostop do javne ceste.
+
+          (2) Če je na območju izgrajena komunalna gospodarska javna infrastruktura, je objekt obvezno
+priključiti na gospodarsko javno infrastrukturo.
+
+        (3) Za priključitev je treba pridobiti pogoje in soglasje upravljavca posamezne gospodarske
+javne infrastrukture.
+
+
+                                              18. člen
+                                         (Prometne površine)
+
+
+
+                                                                                           Stran 7 od 13
+        (1) Prometne površine znotraj območja OPPN morajo predvideti površine za motorni in
+kolesarski promet ter za pešce v skladu z idejno zasnovo dostopne ceste.
+
+         (2) Pri rekonstrukcijah cest in preplastitvah je treba višino cestišča in površin za pešce uskladiti
+z višinami vhodov v objekte tako, da se pri tem dostopnost v objekte izboljša in ne poslabša razen, če
+to ni izvedljivo zaradi prometno-tehničnih zahtev za izvedbo javne ceste oziroma javne površine.
+
+        (3) Priključki na občinsko cesto morajo biti izvedeni tako, da se pri tem zagotavlja prometna
+varnost.
+
+       (4) Priključki na občinsko cesto iz parcel, ki so ograjene, morajo biti izvedeni tako, da je možna
+zaustavitev vozila izven površine občinske ceste.
+
+        (5) Meteorne vode iz dovozov morajo biti zajete na parcelni meji pred priključkom na občinsko
+cesto tako, da meteorne vode ne vplivajo na odvodnjavanje na cesti.
+
+        (6) Za vsak poseg v varovalni pas občinske ceste (javna pot (JP) 5 m) je treba pridobiti projektne
+pogoje in soglasje upravljavca občinskih cest.
+
+        (7) Na rekonstruirani in na novo asfaltirani cesti se voda ne sme iz vozišča prelivati na dvorišča
+objektov. Ob vozišču se mora zagotoviti mulda z vtoki v požiralnike preko rešetke. Požiralniki morajo biti
+med seboj povezani s kanalizacijsko cevjo, ki se na koncu na zemljiški parceli 1327/5 k.o. 2387 Selo
+zaključi s ponikovalnicami. Za preprečitev erozije ceste na koncu asfaltiranega dela je potrebno
+predvidet prečni dežnik.
+
+
+                                                 19. člen
+                                               (Parkiranje)
+
+        Parkirne površine se morajo zagotoviti v sklopu gradbene parcele. Za potrebe enostanovanjske
+stavbe je treba zagotoviti minimalno tri parkirna mesta.
+
+
+                                                20. člen
+                                        (Dostava in intervencija)
+
+        Do vseh stavb se zagotovi minimalno 3,0 m širok dovoz za intervencijska vozila in manipulativne
+površine.
+
+
+                                                 21. člen
+                                              (Vodooskrba)
+
+        (1) Vse objekte je potrebno obvezno priključiti na vodovodno omrežje.
+
+         (2) Pri izdelavi projektne dokumentacije je obvezno sodelovanje s Komunalo Ajdovščina d.o.o.
+z upoštevanjem katastra obstoječih vodovodnih objektov in naprav. Projektant mora zagotoviti ustrezne
+odmike objektov od javnega vodovoda po pravilih stroke ter pri utesnjenih situacijah uporabiti pri
+križanjih zaščitne cevi za vodovod.
+
+        (3) Investitor mora pridobiti vso potrebno upravno in tehnično dokumentacijo za gradnjo
+vodovodnih cevovodov. Po dokončanju del je potrebno novozgrajene vodovodne objekte in naprave ter
+ostale infrastrukture v bližini vodovoda geodetsko posneti ter posnetek v digitalni obliki dostaviti na
+Komunalo Ajdovščina d.o.o., ki vodi kataster komunalnih naprav.
+
+        (4) Varovani pas vodovoda znaša 1,5 m na vsako stran od osi voda.
+                                                                                              Stran 8 od 13
+                                              22. člen
+                          (Zbiranje, odvajanje in čiščenje odpadnih voda)
+
+       (1) Kanalizacijski sistem se načrtuje in gradi vodotesno ter v ločenem sistemu za odvajanje
+odpadnih komunalnih in padavinskih vod.
+
+        (2) Meteorne vode iz streh in čistih utrjenih površin ter iz drenaže se odvajajo v ponikovalnice
+preko zadrževalnika vode na gradbeni parceli objekta. Čiste padavinske vode se lahko uporabi za
+sanitarne, tehnološke potrebe in za vzdrževanje zunanjih površin objekta. Meteorne vode s parkirišč je
+treba odvajati preko lovilcev olj. Ponikovalnice je dopustno urejati skladno s geološko geotehničnim
+poročilom.
+
+        (3) Odvajanje padavinskih voda z večjih ureditvenih območij je treba predvideti na tak način, da
+bo v čim večji možni meri zmanjšan hipni odtok padavinskih voda z urbanih površin, kar pomeni, da je
+potrebno predvideti zadrževanje padavinskih voda pred iztokom v ponikovalnice (zatravitev, travne
+plošče, zadrževalni bazeni, suhi zadrževalniki,…).
+
+        (4) Do izgradnje sistema odvajanja in čiščenja odpadnih vod naj se sanitarne komunalne vode
+odvajajo v malo komunalno čistilno napravo. Po izgradnji kanalizacije je priključitev na kanalizacijsko
+omrežje obvezna.
+
+         (5) Pri izdelavi projektne dokumentacije je obvezno sodelovanje s Komunalo Ajdovščina d.o.o.
+
+
+                                               23. člen
+                                     (Elektroenergetsko omrežje)
+
+         (1) Razdelilne omarice in priključno merilne omarice se morajo namestiti na stalno dostopno
+mesto.
+
+         (2) Priključevanje objektov na distribucijsko elektroenergetsko omrežje se izvede v skladu s
+soglasjem za priključitev, ki ga je potrebno predhodno pridobiti od pristojnega upravljalca
+distribucijskega omrežja.
+
+       (3) Koridorji za elektroenergetsko infrastrukturo naj se prioritetno predvidijo na javnih površinah
+v podzemni izvedbi.
+
+        (4) Za vsak poseg v varovalni pas distribucijskega elektroenergetskega omrežja ali naprave je
+treba pridobiti pogoje in soglasje sistemskega operaterja tega omrežja.
+
+
+                                               24. člen
+                                     (Elektronske komunikacije)
+
+        Na celotnem območju je dopustno graditi skladno s predpisi in tehničnimi smernicami in pri tem
+vzpostaviti dostopovne točke kot samostojne elektronske naprave za mobilne komunikacije na prej
+zgrajenih stavbah, gradbenih inženirskih objektih in na ureditvah drugih gradbenih posegov.
+
+
+                                               25. člen
+                                         (Zbiranje odpadkov)
+
+         Zbiranje komunalnih odpadkov iz stanovanjskih hiš iz območja OPPN se izvaja v skupni
+zbiralnici ločenih frakcij komunalnih odpadkov v naselju Selo. Povzročitelji odpadkov morajo Komunali
+Ajdovščina d.o.o. pisno na obrazcu izvajalca javne službe prijaviti začetek uporabe nepremičnine
+najkasneje petnajst (15) dni pred začetkom uporabe nepremičnine.
+                                                                                            Stran 9 od 13
+                                    V. POGLAVJE
+           REŠITVE IN UKREPI ZA CELOSTNO OHRANJANJE KULTURNE DEDIŠČINE
+
+
+                                                26. člen
+                                          (Kulturna dediščina)
+
+        (1) Na območju OPPN ni objektov ali območij kulturne dediščine.
+
+         (2) Ob vseh posegih v zemeljske plasti velja obvezujoč splošni arheološki varstveni režim, ki
+najditelja – lastnika zemljišča – investitorja - odgovornega vodjo del ob odkritju dediščine zavezuje, da
+najdbo zavaruje nepoškodovano na mestu odkritja in o najdbi takoj obvesti pristojno enoto Zavoda za
+varstvo kulturne dediščine Slovenije, ki situacijo dokumentira v skladu z določili arheološke stroke.
+
+
+                                  VI. POGLAVJE
+  REŠITVE IN UKREPI ZA VAROVANJE OKOLJA, NARAVNIH VIROV IN OHRANJANJE NARAVE
+
+
+                                               27. člen
+                                          (Ohranjanje narave)
+
+        Na območju OPPN ni naravnih vrednot ali območij pomembnih za biotsko raznovrstnost.
+
+
+                                                28. člen
+                                              (Varstvo tal)
+
+       (1) Varstvo tal pred onesnaženjem se izvaja v skladu z veljavnimi predpisi in pogoji tega odloka,
+določenimi v pogojih za komunalno urejanje.
+
+         (2) Rodovitno prst z območja gradnje je treba deponirati za rekultivacijo in sanacijo zemljišča po
+gradnji. Deponijo se uredi tako, da se ohranja rodovitnost in količina prsti ter da je prst zaščitena pred
+onesnaženjem in erozijo.
+
+
+                                                29. člen
+                                         (Varstvo pred erozijo)
+
+        (1) Del območja se nahaja na opozorilni karti verjetnosti pojavljanja ploskoven erozije na
+območju majhne, srednje in velike stopnje verjetnosti pojavljanja. Za območje OPPN je bilo izdelano
+geološko geotehnično poročilo, ki zaključuje, da so načrtovani posegi na obravnavanem območju iz
+geološko geomehanskega stališča sprejemljivi ob upoštevanju pogojev izvedbe iz predmetnega
+poročila.
+
+        (2) Za gradnjo posameznih objektov je potrebno v fazi projektiranja izvesti dodatne
+geomehanske raziskave. Obseg raziskav se določi glede na projektne zahteve posameznega objekta.
+Pri načrtovanju in gradnji objektov je potrebno dosledno upoštevati vse ukrepe, ki so navedeni v
+geološko geotehničnem poročilu ter imeti stalen geološko-geotehnični nadzor pri gradnji objektov, ki
+bodo postavljeni oz. urejeni na območju OPPN.
+
+
+                                              30. člen
+                                  (Varstvo vodnih virov in podtalja)
+
+        Območje OPPN se nahaja izven vodovarstvenega območja.
+
+                                                                                           Stran 10 od 13
+                                 VII. POGLAVJE
+REŠITVE IN UKREPI ZA OBRAMBO TER VARSTVO PRED NARAVNIMI IN DRUGIMI NESREČAMI,
+                      VKLJUČNO Z VARSTVOM PRED POŽAROM
+
+
+                                                31. člen
+                                        (Varstvo pred požarom)
+
+       (1) Načrtovani objekti in ureditve morajo zagotavljati:
+       – potrebne odmike med objekti oz. potrebne protipožarne ločitve za omejevanje širjenja ognja
+med objekti ob požaru;
+       – pogoje za varen umik ljudi in premoženja;
+       – neovirane in varne dostope, dovoze in delovne površine za intervencijska vozila ter
+       – vire za zadostno oskrbo z vodo za gašenje.
+
+       (2) Do vseh stavb se zagotovi minimalno 3,0 m širok dovoz za intervencijska vozila in
+manipulativne površine.
+
+         (3) Sončne elektrarne in druge naprave, ki proizvajajo električno energijo iz obnovljivih virov, se
+lahko v skladu s predpisi o energetski infrastrukturi montira ali vgradi na objekte po predhodni strokovni
+presoji, s katero se dokaže, da se zaradi take energetske naprave požarna varnost objekta ne bo
+zmanjšala.
+
+
+                                              32. člen
+                           (Varstvo pred naravnimi in drugimi nesrečami)
+
+        (1) Objekte se gradi v skladu s VIII. stopnjo potresne intenzitete EMS in projektnim pospeškom
+tal 0,175 g.
+
+        (2) Varstvo pred naravnimi nesrečami, kot so toča, žled, snegolom, orkanski veter, nalivi ipd.,
+se zagotavlja z ustreznim lociranjem posegov v prostor, z zmogljivim sistemom odvajanja padavinske
+vode in zasnovo ter izvedbo objektov.
+
+
+                                            VIII. POGLAVJE
+                                         VAROVANJE ZDRAVJA
+
+
+                                              33. člen
+                                (Varovanje kakovosti zunanjega zraka)
+
+       (1) Pri graditvi objektov in drugih posegih v prostor je potrebno upoštevati veljavne predpise s
+področja varovanja kakovosti zunanjega zraka.
+
+       (2) Pri ogrevanju objektov in pripravi tople vode se z uporabo primernih ogrevalnih tehnologij in
+energentov zmanjšuje izpust toplogrednih plinov in drugih onesnaževal. Za ogrevanje objektov se
+prednostno uporabljajo čistejši energenti.
+
+
+                                                34. člen
+                                         (Varstvo pred hrupom)
+
+        (1) Območje OPPN se nahaja v I. coni varstva pred hrupom.
+
+
+
+                                                                                            Stran 11 od 13
+         (2) Viri hrupa ne smejo povzročiti čezmerne obremenitve območja s hrupom. Pri gradnji in
+obratovanju objektov, naprav in omrežij, se predvidijo ustrezni ukrepi za zmanjšanje vplivov hrupa na
+okolje v času gradnje in obratovanja.
+
+
+                                              35. člen
+                            (Varstvo pred elektromagnetnim sevanjem)
+
+       Gradnja objektov ali naprav, ki so vir elektromagnetnega sevanja (nadzemni ali podzemni vod
+za prenos električne energije, odprt oddajni sistem za brezžično komunikacijo), ne sme presegati
+obremenitev okolja, ki jih določajo veljavni predpisi s področja elektromagnetnega sevanja.
+
+
+                                  IX. POGLAVJE
+      ETAPNOST IZVEDBE PROSTORSKE UREDITVE TER DRUGI POGOJI IN ZAHTEVE ZA
+                         IZVAJANJE PODROBNEGA NAČRTA
+
+
+                                                36. člen
+                                               (Faznost)
+
+        Gradnja lahko poteka etapno. Vsaka etapa mora tvoriti zaključen prostorski del z vsemi
+funkcionalnimi površinami, priključki na javno gospodarsko infrastrukturo, zunanjo ureditvijo, ustreznim
+številom parkirnih prostorov ter drugimi varstvenimi in varovalnimi ukrepi.
+
+
+                              X. POGLAVJE
+  DOPUSTNA ODSTOPANJA OD FUNKCIONALNIH, OBLIKOVALSKIH IN TEHNIČNIH REŠITEV
+
+
+                                            37. člen
+                            (Dopustna odstopanja od načrta parcelacije)
+
+        (1) Gradbene parcele za gospodarsko javno infrastrukturo se lahko preoblikujejo, če gre za
+tehnične rešitve, ki so primernejše s tehničnega ali okoljevarstvenega vidika in če s takšnimi odstopanji
+soglaša upravljavec.
+
+       (2) Gradbene parcele stavb se lahko združujejo ali delijo na manjše enote tako, da ima nova
+gradbena parcela zagotovljen dostop in možnost priključevanja na gospodarsko javno infrastrukturo.
+Minimalna velikost gradbene parcele znaša 600 m2.
+
+
+                                             38. člen
+                               (Odstopanja pri načrtovanju objektov)
+
+        (1) Nulta točka objekta se določi v projektni dokumentaciji.
+
+        (2) Dopustno je odstopanje velikosti in lege objektov od grafičnega dela OPPN v skladu s
+prostorsko izvedbenimi pogoji tega OPPN.
+
+
+                                             39. člen
+                               (Odstopanja glede prometne ureditve)
+
+       (1) Preoblikovanje parkirnih površin je možno skladno s potrebami gradnje in ob upoštevanju
+pogojev iz tega odloka.
+
+                                                                                         Stran 12 od 13
+        (2) Mikrolokacije dovozov in obliko parkiranja se opredeli v projektni dokumentaciji.
+
+
+                                           40. člen
+                      (Odstopanja glede energetske in komunalne ureditve)
+
+        Dopustna so odstopanja od rešitev opredeljenih v predmetnem OPPN (trase posameznih vodov,
+mesta, način priključevanja ipd.). Natančne rešitve se opredelijo v projektni dokumentaciji ob
+upoštevanju usmeritev tega OPPN, veljavne zakonodaje, predpisanih odmikov med posameznimi
+kanalnimi vodi. Spremembe lege in trase posameznih vodov so dopustne tudi v primeru težav pri
+pridobivanju zemljišč.
+
+
+                                  XI. POGLAVJE
+       USMERITVE ZA DOLOČITEV MERIL IN POGOJEV PO PRENEHANJU VELJAVNOSTI
+                              PODROBNEGA NAČRTA
+
+
+                                              41. člen
+                                       (Prenehanje veljavnosti)
+
+        Po prenehanju veljavnosti OPPN se uporabljajo določbe OPN.
+
+
+                                           XII. POGLAVJE
+                                         KONČNE DOLOČBE
+
+
+                                               42. člen
+                                           (Vpogled OPPN)
+
+        OPPN je na vpogled na Občini Ajdovščina.
+
+
+                                               43. člen
+                                         (Veljavnost odloka)
+
+        Ta odlok začne veljati petnajsti (15.) dan po objavi v Prostorskem informacijskem sistemu (PIS).
+
+
+Št. 3503-6/25 -24
+
+Ajdovščina, dne 2. julija 2026
+
+EDA 2026-5879914000-0017
+
+                                                                       Župan
+                                                                  Občine Ajdovščina
+                                                                   Tadej Beočanin
+
+                                                                                         Stran 13 od 13
+
+Naslov publikacije: Uradni list Republike Slovenije • ISSN: 1318-0576 • Letnik: XXXVI • Številka
+izdaje: 1115/2026 • Datum izdaje: 3. 7. 2026 • Leto izida: 2026 • Izdajatelj: Služba Vlade Republike
+Slovenije za zakonodajo, Mestni trg 4, 1000 Ljubljana, 01 241 18 02, gp.svz@gov.si • Cena:
+publikacija je brezplačna • Financira: Republika Slovenija • Vrsta izdaje: elektronska izdaja •
+Spletni dostop: https://pisrs.si/api/uradni-list/objava/u20261115.pdf

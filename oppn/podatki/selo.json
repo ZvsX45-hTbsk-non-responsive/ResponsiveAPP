@@ -1,0 +1,1718 @@
+{
+ "postopek": 264419,
+ "idAkta": 7359,
+ "obcina": "Ajdovščina",
+ "naziv": "OPPN za stanovanjsko pozidavo v Selu v Ajdovščini",
+ "objava": "Uradni list RS, 3. 7. 2026",
+ "pregled": null,
+ "opozorila": [
+  "Odmik se meri od nove gradbene parcele iz načrta parcelacije (risba 8), ne od današnje katastrske meje.",
+  "Na meji med P3 in P4 je na risbi 4 območje pozidave na P4 narisano le približno 2,3 m od meje, besedilo pa zahteva 4,0 m. Tu je prikazan odmik iz besedila. Neskladje naj razjasni občina.",
+  "Tabela 3 z dovoljenimi enostavnimi in nezahtevnimi objekti v besedilu odloka manjka."
+ ],
+ "zahteve": [
+  {
+   "p": "Umestitev in velikost",
+   "n": "Odmik stavbe",
+   "v": "najmanj 4,0 m od meje sosednjih zemljišč",
+   "c": 10,
+   "o": [
+    1
+   ],
+   "prikaz": "odmik",
+   "navedki": [
+    "Lega nove manj zahtevne stavbe mora biti oddaljena najmanj 4,0 m od meje sosednjih zemljišč."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Manjši odmik",
+   "v": "s soglasjem soseda ali upravljavca; balkoni in napušči 2 m",
+   "c": 10,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Manjši odmik od 4,0 m je dopusten: – s pisnim soglasjem upravljalca javne površine oziroma lastnika sosednje zemljiške parcele ob zagotovljenih pogojih za varnost, rabo in vzdrževanje, – za balkone in napušče je dopusten odmik 2 m (brez soglasja upravljavca ali lastnika sosednje zemljiške parcele), razen ob javnih prometnih površinah in objektih, kjer gradbena linija sovpada z regulacijsko linijo; v teh primerih lahko balkoni, ganki in napušči segajo preko regulacijske linije (je pa potrebno soglasje upravljavca javne površine)."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Večji odmik",
+   "v": "najmanj 6 m, če je kap ali venec višji od 9 m",
+   "c": 10,
+   "o": [
+    3
+   ],
+   "navedki": [
+    "Večje odmike od 4 m je treba zagotoviti v naslednjih primerih: – objekti, katerih kap ali zgornji rob strešnega venca je višji od 9 m, morajo biti odmaknjeni od meje zemljišča namenjenega gradnji oziroma regulacijske linije najmanj 6 m."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Odmik enostavnih in nezahtevnih objektov",
+   "v": "najmanj 2,0 m, s soglasjem soseda manj",
+   "c": 10,
+   "o": [
+    5,
+    7
+   ],
+   "navedki": [
+    "Nezahtevni in enostavni objekti morajo biti od meje sosednjih zemljišč oddaljeni najmanj 2,0 m; odmik je lahko manjši, če s tem pisno soglaša lastnik sosednje parcele oziroma upravljalec javne površine ob zagotovljenih pogojih za varnost, rabo in vzdrževanje objekta.",
+    "Nezahtevni in enostavni objekti (npr.: pomožni objekt v javni rabi, podporni zid, pomožni komunalni objekt, priključek na objekte gospodarske javne infrastrukture in daljinskega ogrevanja, kolesarska pot, pešpot, gozdna pot, objekt za oglaševanje ter sorodni) so lahko postavljeni do parcelne meje s pisnim soglasjem soseda oziroma upravljavca javne površine ob zagotovljenih pogojih za varnost, rabo in vzdrževanje objekta. Ograje je dopustno postaviti do meje zemljiške parcele brez soglasja soseda, vendar le, če se z gradnjo in uporabo ne posega na sosednje zemljišče."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Odmik garaže ob hiši",
+   "v": "za pritlični garažni del enako kot za enostavne in nezahtevne stavbe",
+   "c": 10,
+   "o": [
+    6
+   ],
+   "navedki": [
+    "V primeru, ko je garažni del funkcionalno povezan s stanovanjsko stavbo, veljajo za pritlični garažni del enaki pogoji glede odmikov od sosednjih zemljiških parcel kot za enostavne in nezahtevne stavbe."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Odmik med objekti",
+   "v": "po požarnih normativih; na istem zemljišču se lahko stikajo",
+   "c": 10,
+   "o": [
+    4,
+    8
+   ],
+   "navedki": [
+    "Odmiki med objekti: – objekti na istem zemljišču namenjenemu gradnji se lahko stikajo z drugimi osnovnimi in spremljajočimi objekti.",
+    "Odmiki med objekti morajo biti tolikšni, da zadoščajo požarno varnostnim normativom."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Faktor zazidanosti",
+   "v": "FZ največ 0,3",
+   "c": 10,
+   "o": [
+    9
+   ],
+   "prikaz": "fz",
+   "stevilo": 0.3,
+   "navedki": [
+    "Maksimalni faktor zazidanosti (FZ) gradbene parcele je 0,3."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Kaj šteje v zazidano površino",
+   "v": "pritličje, previsi, klet nad terenom in spremljajoči objekti",
+   "c": 9,
+   "o": [
+    2,
+    3,
+    4
+   ],
+   "navedki": [
+    "Zazidana površina objekta (stavbišče) je površina, ki jo tvori zunanji obod objekta v ravnini pritličja.",
+    "V zazidano površino za izračun faktorja zazidanosti se štejejo: – površina navpične projekcije pritlične etaže na vodoravno ravnino (sem sodijo vsi zaprti prostori objekta, zastekljeni prostori, arkade ipd. stavbni deli); – previsni deli stavbe (površine stavbe, ki so pokrite in zaprte najmanj s treh strani) nad zazidano površino osnovnega stavbnega volumna in prav tako tvorijo volumen stavbe; – površina kleti ali drugih podzemnih delov objekta, ki segajo nad nivo urejenega terena; – površine spremljajočih objektov.",
+    "V zazidano površino za izračun faktorja zazidanosti se ne štejejo vkopane kletne etaže, zunanja stopnišča, zunanje klančine, balkoni, nadstreški, sončni zasloni, enostavni in nezahtevni objekti."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Etažnost",
+   "v": "do K+P+1+M ali do K+P+M",
+   "c": 11,
+   "o": [
+    4
+   ],
+   "navedki": [
+    "Višinski gabariti: – do K+P+1+M, pritličje pri vhodu je lahko največ 30 cm nad urejenim terenom, razen na pobočju, kjer je vhod lahko največ 100 cm nad urejenim terenom, višina strešne konstrukcije pri kolenčnemu zidu je lahko največ 140 cm ali – do K+P+M, pritličje pri vhodu je lahko največ 30 cm nad terenom, razen na pobočju, kjer je vhod lahko največ 100 cm nad urejenim terenom, višina strešne konstrukcije pri kolenčnemu zidu je lahko največ 180cm; – na nagnjenem terenu lahko prednja fasada kletne etaže v celoti sega nad urejen teren; dopustna največja višina vidne fasade je lahko do tri polne etaže."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Višina etaže",
+   "v": "za izračun višine največ 3 m na etažo",
+   "c": 6,
+   "o": [
+    5
+   ],
+   "navedki": [
+    "Višina objektov je določena s številom etaž, pri čemer se za stanovanjske objekte upošteva največja kalkulativna etažna višina 3 m. Razporeditev etaž je lahko tudi drugačna, vendar skupna višina objekta ne sme presegati kalkulativne višine objekta."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Spremljajoči objekti",
+   "v": "največ 40 % zazidane površine osnovnega objekta",
+   "c": 12,
+   "o": [],
+   "navedki": [
+    "Spremljajoči objekt je lahko postavljen samostojno ali prizidan k osnovnemu objektu na gradbeni parceli osnovnega objekta. Spremljajoči objekti ne smejo presegati 40 % zazidane površine osnovnega objekta."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Velikost gradbene parcele",
+   "v": "najmanj 600 m2 pri združevanju ali delitvi",
+   "c": 37,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Gradbene parcele stavb se lahko združujejo ali delijo na manjše enote tako, da ima nova gradbena parcela zagotovljen dostop in možnost priključevanja na gospodarsko javno infrastrukturo. Minimalna velikost gradbene parcele znaša 600 m2."
+   ]
+  },
+  {
+   "p": "Oblikovanje",
+   "n": "Skladnost z okolico",
+   "v": "po krajevno značilni arhitekturi, brez bistvenih odstopanj od sosednjih objektov",
+   "c": 11,
+   "o": [
+    1
+   ],
+   "navedki": [
+    "Arhitekturno oblikovanje se mora zgledovati po oblikovnih kvalitetah krajevno značilne arhitekture. Objekti morajo biti oblikovani v takšnih razmerjih in velikostih, da so skladni s sosednjimi objekti v naselju ali gruči. Tloris, višina in razmerja novega stavbnega volumna ne smejo bistveno odstopati od razmerij in velikosti sosednjih objektov. Bistveno preseganje skladnega merila ni dopustno."
+   ]
+  },
+  {
+   "p": "Oblikovanje",
+   "n": "Tloris",
+   "v": "podolgovat, priporočeno razmerje stranic najmanj 1:1,4",
+   "c": 11,
+   "o": [
+    3
+   ],
+   "navedki": [
+    "Tloris stanovanjske stavbe je podolgovat, s priporočenim razmerjem osnovnih stranic najmanj 1:1,4. Dopustno je dodajanje in odvzemanje volumnov na osnovni podolgovatega tlorisa."
+   ]
+  },
+  {
+   "p": "Oblikovanje",
+   "n": "Streha",
+   "v": "naklon 20–25°, sleme po daljši stranici, opečno rdeča neodsevna kritina",
+   "c": 11,
+   "o": [
+    5
+   ],
+   "navedki": [
+    "Streha: – naklon 20°- 25, – drugačen naklon je dopusten na sekundarnih strehah, ki lahko obsegajo do 40% ploskve vseh strešnih ploskev, – sleme v smeri daljše stranice objekta, – kritina: odtenki opečno rdeče barve, korčna ali druga kritina z drobno teksturo, kritina mora biti neodsevna."
+   ]
+  },
+  {
+   "p": "Oblikovanje",
+   "n": "Enostavne in nezahtevne stavbe",
+   "v": "usklajene z glavnim objektom; ravna streha le do višine 3,5 m",
+   "c": 13,
+   "o": [
+    3
+   ],
+   "navedki": [
+    "Enostavne in nezahtevne stavbe morajo biti oblikovane usklajeno z glavnim objektom. Naklon dvokapnih streh mora biti enak naklonu glavnega objekta. Dopustne so tudi ravne strehe, kadar višina stavbe ne presega 3,5 m."
+   ]
+  },
+  {
+   "p": "Oblikovanje",
+   "n": "Ograje",
+   "v": "ob javni površini do 1,2 m, med sosedi do 2,0 m",
+   "c": 13,
+   "o": [
+    5
+   ],
+   "navedki": [
+    "Višina ograje ob javni površini je dopustna do višine 1,2 m. Oblikovanje ograj ob javnih površinah naj se zgleduje po tradicionalnih primerih ograjevanja parcel. Medsosedska ograja je dopustna do višine 2,0 m."
+   ]
+  },
+  {
+   "p": "Oblikovanje",
+   "n": "Podporni zidovi",
+   "v": "le, če druge rešitve niso izvedljive; ob meji z dogovorom lastnikov",
+   "c": 13,
+   "o": [
+    6
+   ],
+   "navedki": [
+    "Gradnja podpornih zidov je dopustna na nagnjenem terenu, ko je potrebna trdnejša ureditev brežin in druge rešitve niso izvedljive oziroma ne zagotavljajo varnosti. Gradnja podpornega zida ob medsosedski meji je dopustna, če ni možna drugačna ureditev višinskih razlik na meji in se lastniki zemljišč o tem sporazumejo. Prekomerni negativni vplivi (npr. preliv meteorne vode, spiranje zemlje ali kamenja ipd. vplivi) iz višje ležečih zemljišč morajo biti preprečeni."
+   ]
+  },
+  {
+   "p": "Raba in dovoljeni posegi",
+   "n": "Namenska raba",
+   "v": "SK, površine podeželskega naselja",
+   "c": 4,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Podrobnejša namenska raba po OPN: SK – Površine podeželskega naselja."
+   ]
+  },
+  {
+   "p": "Raba in dovoljeni posegi",
+   "n": "Dejavnosti",
+   "v": "stanovanjske, terciarne, kvartarne, šport in rekreacija",
+   "c": 8,
+   "o": [
+    1
+   ],
+   "navedki": [
+    "Na območju OPPN so dopustne: stanovanjske, terciarne in kvartarne dejavnosti ter šport in rekreacija."
+   ]
+  },
+  {
+   "p": "Raba in dovoljeni posegi",
+   "n": "Vrste gradenj",
+   "v": "novogradnje, dozidave, rekonstrukcije, odstranitve in drugo",
+   "c": 8,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Vrste dopustnih gradenj oziroma drugih del, ki se dopuščajo: – za obstoječe objekte so dopustna vzdrževalna dela, rekonstrukcije, dozidave in nadzidave, odstranitve objektov; – spremembe namembnosti obstoječih objektov v dejavnosti, ki so določene s PIP za posamezno podrobnejšo namensko rabo prostora; – novogradnje objektov; – postavitve nezahtevnih in enostavnih objektov v skladu s tabelo št. 3, ki je sestavni del tega odloka; – gradnja infrastrukture (npr. prometno, komunalno, energetsko, telekomunikacijsko omrežje in naprave); – vodnogospodarske ureditve; – ureditve javnih površin; – drugi gradbeni inženirski objekti, ki niso uvrščeni drugje (npr. ograje, oporni zidovi, objekti za zadrževanje plazov; – drugi gradbeni posegi (npr. trajno reliefno preoblikovanje terena, gradbeni posegi za opremo odprtih površin in drugi gradbeni posegi, ki niso uvrščeni drugje."
+   ]
+  },
+  {
+   "p": "Raba in dovoljeni posegi",
+   "n": "Vrste stavb",
+   "v": "enostanovanjske, garaže, penzion, gostilna, storitve, športna igrišča",
+   "c": 8,
+   "o": [
+    3
+   ],
+   "navedki": [
+    "Vrste dopustnih objektov glede na namen: – 11100 Enostanovanjske stavbe, – 12420 Garažne stavbe: samo garaže, razen javnih garaž, kolesarnice in pokrita parkirišča, – 12111 Hotelske in podobne stavbe za kratkotrajno nastanitev: samo penzion in gostišče, – 12112 Gostilne, restavracije in točilnice, – 12304 Stavbe za storitvene dejavnosti, – 24110 Športna igrišča: samo igrišča za športe na prostem."
+   ]
+  },
+  {
+   "p": "Raba in dovoljeni posegi",
+   "n": "Predvidena pozidava",
+   "v": "štiri nove enostanovanjske hiše",
+   "c": 5,
+   "o": [],
+   "navedki": [
+    "Na območju OPPN je predvidena gradnja štirih novih enostanovanjskih hiš s pripadajočo komunalno in ostalo infrastrukturo ter pripadajočimi objekti."
+   ]
+  },
+  {
+   "p": "Raba in dovoljeni posegi",
+   "n": "Enostavni in nezahtevni objekti",
+   "v": "po tabeli 3 za SK (tabele v besedilu ni)",
+   "c": 13,
+   "o": [
+    1,
+    2,
+    4
+   ],
+   "navedki": [
+    "Dopustni enostavni in nezahtevni objekti so opredeljeni v tabeli 3: NEZAHTEVNI IN ENOSTAVNI OBJEKTI DOPUSTNOST NAMESTITVE NA NAMENSKIH RABAH OPN pod podrobno namensko rabo SK.",
+    "Pri vseh dopustnih objektih, kjer ni navedeno drugače, se upoštevajo splošna merila iz Uredbe o razvrščanju objektov (Ur. l. RS, št. 96/2022).",
+    "Nezahtevni in enostavni objekti morajo biti izvedeni tako, da so lahko odstranljivi in je po njihovi odstranitvi možna enostavna vzpostavitev prejšnjega stanja v prostoru."
+   ]
+  },
+  {
+   "p": "Meteorna in odpadna voda",
+   "n": "Meteorna voda s streh",
+   "v": "v ponikovalnico prek zadrževalnika na gradbeni parceli",
+   "c": 22,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Meteorne vode iz streh in čistih utrjenih površin ter iz drenaže se odvajajo v ponikovalnice preko zadrževalnika vode na gradbeni parceli objekta. Čiste padavinske vode se lahko uporabi za sanitarne, tehnološke potrebe in za vzdrževanje zunanjih površin objekta. Meteorne vode s parkirišč je treba odvajati preko lovilcev olj. Ponikovalnice je dopustno urejati skladno s geološko geotehničnim poročilom."
+   ]
+  },
+  {
+   "p": "Meteorna in odpadna voda",
+   "n": "Zadrževanje padavin",
+   "v": "zmanjšati hipni odtok pred iztokom v ponikovalnice",
+   "c": 22,
+   "o": [
+    3
+   ],
+   "navedki": [
+    "Odvajanje padavinskih voda z večjih ureditvenih območij je treba predvideti na tak način, da bo v čim večji možni meri zmanjšan hipni odtok padavinskih voda z urbanih površin, kar pomeni, da je potrebno predvideti zadrževanje padavinskih voda pred iztokom v ponikovalnice (zatravitev, travne plošče, zadrževalni bazeni, suhi zadrževalniki,…)."
+   ]
+  },
+  {
+   "p": "Meteorna in odpadna voda",
+   "n": "Meteorna voda z dovoza",
+   "v": "zajeti na parcelni meji pred občinsko cesto",
+   "c": 18,
+   "o": [
+    5
+   ],
+   "navedki": [
+    "Meteorne vode iz dovozov morajo biti zajete na parcelni meji pred priključkom na občinsko cesto tako, da meteorne vode ne vplivajo na odvodnjavanje na cesti."
+   ]
+  },
+  {
+   "p": "Meteorna in odpadna voda",
+   "n": "Vozne površine",
+   "v": "vodo nepropustne, odtok proti lovilcu olj",
+   "c": 14,
+   "o": [
+    6
+   ],
+   "navedki": [
+    "Vozne in manipulativne površine morajo biti vodo nepropustne. V primeru tlakovanja ali uporabe gramoza, je treba pod voznim materialom predvideti folijo ali drug primeren vodo nepropustni material, ki bo odpadne padavinske vode odvajal v smeri proti lovilcu olj in usedalniku."
+   ]
+  },
+  {
+   "p": "Meteorna in odpadna voda",
+   "n": "Kanalizacija",
+   "v": "vodotesna, ločena za komunalne in padavinske vode",
+   "c": 22,
+   "o": [
+    1
+   ],
+   "navedki": [
+    "Kanalizacijski sistem se načrtuje in gradi vodotesno ter v ločenem sistemu za odvajanje odpadnih komunalnih in padavinskih vod."
+   ]
+  },
+  {
+   "p": "Meteorna in odpadna voda",
+   "n": "Odpadna voda",
+   "v": "mala čistilna naprava, po izgradnji kanalizacije obvezen priklop",
+   "c": 22,
+   "o": [
+    4
+   ],
+   "navedki": [
+    "Do izgradnje sistema odvajanja in čiščenja odpadnih vod naj se sanitarne komunalne vode odvajajo v malo komunalno čistilno napravo. Po izgradnji kanalizacije je priključitev na kanalizacijsko omrežje obvezna."
+   ]
+  },
+  {
+   "p": "Komunalni priključki",
+   "n": "Komunalna opremljenost",
+   "v": "pogoj za gradnjo; opremljanje je lahko sočasno",
+   "c": 16,
+   "o": [
+    1,
+    2,
+    3
+   ],
+   "navedki": [
+    "Gradnja objektov, razen objektov gospodarske javne infrastrukture ter tistih pomožnih, nezahtevnih, enostavnih in drugih objektov, ki ne potrebujejo komunalnih priključkov, je dopustna na komunalno opremljenih stavbnih zemljiščih.",
+    "Stavbno zemljišče je komunalno opremljeno, če je zagotovljena minimalna komunalna oskrba objekta.",
+    "Ne glede na določbe prvega in drugega odstavka tega člena je gradnja objektov dopustna tudi na komunalno neopremljenih stavbnih zemljiščih, če se sočasno z gradnjo objektov zagotovi komunalno opremljanje stavbnih zemljišč."
+   ]
+  },
+  {
+   "p": "Komunalni priključki",
+   "n": "Minimalna oskrba",
+   "v": "voda, odpadne vode, toplota, elektrika in dostop do javne ceste",
+   "c": 17,
+   "o": [
+    1,
+    2,
+    3
+   ],
+   "navedki": [
+    "Minimalna komunalna oskrba bivanjskih objektov vključuje oskrbo s pitno vodo, odvajanje odpadnih voda, oskrbo s toploto, oskrbo z električno energijo in dostop do javne ceste.",
+    "Če je na območju izgrajena komunalna gospodarska javna infrastruktura, je objekt obvezno priključiti na gospodarsko javno infrastrukturo.",
+    "Za priključitev je treba pridobiti pogoje in soglasje upravljavca posamezne gospodarske javne infrastrukture."
+   ]
+  },
+  {
+   "p": "Komunalni priključki",
+   "n": "Vodovod",
+   "v": "priklop obvezen; varovani pas 1,5 m na vsako stran",
+   "c": 21,
+   "o": [
+    1,
+    2,
+    4
+   ],
+   "navedki": [
+    "Vse objekte je potrebno obvezno priključiti na vodovodno omrežje.",
+    "Pri izdelavi projektne dokumentacije je obvezno sodelovanje s Komunalo Ajdovščina d.o.o. z upoštevanjem katastra obstoječih vodovodnih objektov in naprav. Projektant mora zagotoviti ustrezne odmike objektov od javnega vodovoda po pravilih stroke ter pri utesnjenih situacijah uporabiti pri križanjih zaščitne cevi za vodovod.",
+    "Varovani pas vodovoda znaša 1,5 m na vsako stran od osi voda."
+   ]
+  },
+  {
+   "p": "Komunalni priključki",
+   "n": "Elektrika",
+   "v": "soglasje za priključitev, omarice na stalno dostopnem mestu",
+   "c": 23,
+   "o": [
+    1,
+    2,
+    4
+   ],
+   "navedki": [
+    "Razdelilne omarice in priključno merilne omarice se morajo namestiti na stalno dostopno mesto.",
+    "Priključevanje objektov na distribucijsko elektroenergetsko omrežje se izvede v skladu s soglasjem za priključitev, ki ga je potrebno predhodno pridobiti od pristojnega upravljalca distribucijskega omrežja.",
+    "Za vsak poseg v varovalni pas distribucijskega elektroenergetskega omrežja ali naprave je treba pridobiti pogoje in soglasje sistemskega operaterja tega omrežja."
+   ]
+  },
+  {
+   "p": "Komunalni priključki",
+   "n": "Odpadki",
+   "v": "skupna zbiralnica v naselju; prijava 15 dni pred uporabo",
+   "c": 25,
+   "o": [],
+   "navedki": [
+    "Zbiranje komunalnih odpadkov iz stanovanjskih hiš iz območja OPPN se izvaja v skupni zbiralnici ločenih frakcij komunalnih odpadkov v naselju Selo. Povzročitelji odpadkov morajo Komunali Ajdovščina d.o.o. pisno na obrazcu izvajalca javne službe prijaviti začetek uporabe nepremičnine najkasneje petnajst (15) dni pred začetkom uporabe nepremičnine."
+   ]
+  },
+  {
+   "p": "Promet in parkiranje",
+   "n": "Parkirna mesta",
+   "v": "najmanj tri na enostanovanjsko stavbo, na gradbeni parceli",
+   "c": 19,
+   "o": [],
+   "navedki": [
+    "Parkirne površine se morajo zagotoviti v sklopu gradbene parcele. Za potrebe enostanovanjske stavbe je treba zagotoviti minimalno tri parkirna mesta."
+   ]
+  },
+  {
+   "p": "Promet in parkiranje",
+   "n": "Intervencijski dovoz",
+   "v": "širok najmanj 3,0 m",
+   "c": 20,
+   "o": [],
+   "navedki": [
+    "Do vseh stavb se zagotovi minimalno 3,0 m širok dovoz za intervencijska vozila in manipulativne površine."
+   ]
+  },
+  {
+   "p": "Promet in parkiranje",
+   "n": "Priključek na cesto",
+   "v": "prometno varen; pri ograjeni parceli ustavitev zunaj ceste",
+   "c": 18,
+   "o": [
+    3,
+    4
+   ],
+   "navedki": [
+    "Priključki na občinsko cesto morajo biti izvedeni tako, da se pri tem zagotavlja prometna varnost.",
+    "Priključki na občinsko cesto iz parcel, ki so ograjene, morajo biti izvedeni tako, da je možna zaustavitev vozila izven površine občinske ceste."
+   ]
+  },
+  {
+   "p": "Promet in parkiranje",
+   "n": "Varovalni pas ceste",
+   "v": "5 m ob javni poti, potrebno soglasje upravljavca",
+   "c": 18,
+   "o": [
+    6
+   ],
+   "navedki": [
+    "Za vsak poseg v varovalni pas občinske ceste (javna pot (JP) 5 m) je treba pridobiti projektne pogoje in soglasje upravljavca občinskih cest."
+   ]
+  },
+  {
+   "p": "Teren in zunanja ureditev",
+   "n": "Ozelenitev",
+   "v": "neutrjene površine zavarovati pred erozijo in ozeleniti",
+   "c": 14,
+   "o": [
+    1,
+    2
+   ],
+   "navedki": [
+    "Po zaključenih gradbenih delih je treba neutrjene površine zavarovati pred erozijo in ozeleniti.",
+    "Nasipe, odkopne brežine in druga izpostavljena pobočja je treba zavarovati pred erozijo. Brežine z blagimi nagibi je treba zavarovati pred erozijo in ozeleniti. Pri strmejših brežinah, kjer naravna zavarovanja niso zadostna, je treba uporabljati za zavarovanje take elemente, ki omogočajo kasnejšo zatravitev ali zasaditev z grmovnicami."
+   ]
+  },
+  {
+   "p": "Teren in zunanja ureditev",
+   "n": "Višina terena na meji",
+   "v": "prilagojena sosedu, razlike čim manjše",
+   "c": 14,
+   "o": [
+    3,
+    4
+   ],
+   "navedki": [
+    "Višina zemljišča na parcelni meji mora biti prilagojena sosednjemu zemljišču, ureditve zemljišč na posamezni parceli morajo biti izvedene tako, da bodo višinske razlike na parcelnih mejah čim manjše, večje višinske razlike se lahko izvedejo tudi z utrjenimi brežinami in izjemoma s podpornimi zidovi, če drugačne rešitve niso možne.",
+    "Graditev objektov, ureditve površin in drugi posegi na višje ležečih parcelah morajo biti izvedeni tako, da se preprečijo negativni vplivi na nižje ležeče parcele."
+   ]
+  },
+  {
+   "p": "Teren in zunanja ureditev",
+   "n": "Rodovitna prst",
+   "v": "shraniti za ureditev zemljišča po gradnji",
+   "c": 28,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Rodovitno prst z območja gradnje je treba deponirati za rekultivacijo in sanacijo zemljišča po gradnji. Deponijo se uredi tako, da se ohranja rodovitnost in količina prsti ter da je prst zaščitena pred onesnaženjem in erozijo."
+   ]
+  },
+  {
+   "p": "Teren in zunanja ureditev",
+   "n": "Geomehanika",
+   "v": "dodatne raziskave za vsak objekt in stalen nadzor pri gradnji",
+   "c": 29,
+   "o": [
+    1,
+    2
+   ],
+   "navedki": [
+    "Del območja se nahaja na opozorilni karti verjetnosti pojavljanja ploskoven erozije na območju majhne, srednje in velike stopnje verjetnosti pojavljanja. Za območje OPPN je bilo izdelano geološko geotehnično poročilo, ki zaključuje, da so načrtovani posegi na obravnavanem območju iz geološko geomehanskega stališča sprejemljivi ob upoštevanju pogojev izvedbe iz predmetnega poročila.",
+    "Za gradnjo posameznih objektov je potrebno v fazi projektiranja izvesti dodatne geomehanske raziskave. Obseg raziskav se določi glede na projektne zahteve posameznega objekta. Pri načrtovanju in gradnji objektov je potrebno dosledno upoštevati vse ukrepe, ki so navedeni v geološko geotehničnem poročilu ter imeti stalen geološko-geotehnični nadzor pri gradnji objektov, ki bodo postavljeni oz. urejeni na območju OPPN."
+   ]
+  },
+  {
+   "p": "Kulturna dediščina in narava",
+   "n": "Kulturna dediščina",
+   "v": "na območju je ni",
+   "c": 26,
+   "o": [
+    1
+   ],
+   "navedki": [
+    "Na območju OPPN ni objektov ali območij kulturne dediščine."
+   ]
+  },
+  {
+   "p": "Kulturna dediščina in narava",
+   "n": "Arheološke najdbe",
+   "v": "zavarovati na mestu in takoj obvestiti ZVKDS",
+   "c": 26,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Ob vseh posegih v zemeljske plasti velja obvezujoč splošni arheološki varstveni režim, ki najditelja – lastnika zemljišča – investitorja - odgovornega vodjo del ob odkritju dediščine zavezuje, da najdbo zavaruje nepoškodovano na mestu odkritja in o najdbi takoj obvesti pristojno enoto Zavoda za varstvo kulturne dediščine Slovenije, ki situacijo dokumentira v skladu z določili arheološke stroke."
+   ]
+  },
+  {
+   "p": "Kulturna dediščina in narava",
+   "n": "Narava",
+   "v": "ni naravnih vrednot",
+   "c": 27,
+   "o": [],
+   "navedki": [
+    "Na območju OPPN ni naravnih vrednot ali območij pomembnih za biotsko raznovrstnost."
+   ]
+  },
+  {
+   "p": "Varstvo in zdravje",
+   "n": "Požar",
+   "v": "odmiki ali ločitve, umik, dostop za intervencijo, voda za gašenje",
+   "c": 31,
+   "o": [
+    1
+   ],
+   "navedki": [
+    "Načrtovani objekti in ureditve morajo zagotavljati: – potrebne odmike med objekti oz. potrebne protipožarne ločitve za omejevanje širjenja ognja med objekti ob požaru; – pogoje za varen umik ljudi in premoženja; – neovirane in varne dostope, dovoze in delovne površine za intervencijska vozila ter – vire za zadostno oskrbo z vodo za gašenje."
+   ]
+  },
+  {
+   "p": "Varstvo in zdravje",
+   "n": "Sončna elektrarna",
+   "v": "po strokovni presoji požarne varnosti",
+   "c": 31,
+   "o": [
+    3
+   ],
+   "navedki": [
+    "Sončne elektrarne in druge naprave, ki proizvajajo električno energijo iz obnovljivih virov, se lahko v skladu s predpisi o energetski infrastrukturi montira ali vgradi na objekte po predhodni strokovni presoji, s katero se dokaže, da se zaradi take energetske naprave požarna varnost objekta ne bo zmanjšala."
+   ]
+  },
+  {
+   "p": "Varstvo in zdravje",
+   "n": "Potres",
+   "v": "VIII. stopnja EMS, pospešek tal 0,175 g",
+   "c": 32,
+   "o": [
+    1
+   ],
+   "navedki": [
+    "Objekte se gradi v skladu s VIII. stopnjo potresne intenzitete EMS in projektnim pospeškom tal 0,175 g."
+   ]
+  },
+  {
+   "p": "Varstvo in zdravje",
+   "n": "Vodovarstvo",
+   "v": "območje je zunaj vodovarstvenega območja",
+   "c": 30,
+   "o": [],
+   "navedki": [
+    "Območje OPPN se nahaja izven vodovarstvenega območja."
+   ]
+  },
+  {
+   "p": "Varstvo in zdravje",
+   "n": "Ogrevanje",
+   "v": "prednost imajo čistejši energenti",
+   "c": 33,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Pri ogrevanju objektov in pripravi tople vode se z uporabo primernih ogrevalnih tehnologij in energentov zmanjšuje izpust toplogrednih plinov in drugih onesnaževal. Za ogrevanje objektov se prednostno uporabljajo čistejši energenti."
+   ]
+  },
+  {
+   "p": "Varstvo in zdravje",
+   "n": "Hrup",
+   "v": "I. cona varstva pred hrupom",
+   "c": 34,
+   "o": [
+    1,
+    2
+   ],
+   "navedki": [
+    "Območje OPPN se nahaja v I. coni varstva pred hrupom.",
+    "Viri hrupa ne smejo povzročiti čezmerne obremenitve območja s hrupom. Pri gradnji in obratovanju objektov, naprav in omrežij, se predvidijo ustrezni ukrepi za zmanjšanje vplivov hrupa na okolje v času gradnje in obratovanja."
+   ]
+  },
+  {
+   "p": "Faze in odstopanja",
+   "n": "Faznost",
+   "v": "dovoljena, vsaka etapa mora biti zaključena",
+   "c": 36,
+   "o": [],
+   "navedki": [
+    "Gradnja lahko poteka etapno. Vsaka etapa mora tvoriti zaključen prostorski del z vsemi funkcionalnimi površinami, priključki na javno gospodarsko infrastrukturo, zunanjo ureditvijo, ustreznim številom parkirnih prostorov ter drugimi varstvenimi in varovalnimi ukrepi."
+   ]
+  },
+  {
+   "p": "Faze in odstopanja",
+   "n": "Lega in velikost objektov",
+   "v": "lahko odstopata od risbe v okviru pogojev odloka",
+   "c": 38,
+   "o": [
+    1,
+    2
+   ],
+   "navedki": [
+    "Nulta točka objekta se določi v projektni dokumentaciji.",
+    "Dopustno je odstopanje velikosti in lege objektov od grafičnega dela OPPN v skladu s prostorsko izvedbenimi pogoji tega OPPN."
+   ]
+  },
+  {
+   "p": "Faze in odstopanja",
+   "n": "Dovozi in parkiranje",
+   "v": "natančna lega se določi v projektu",
+   "c": 39,
+   "o": [
+    1,
+    2
+   ],
+   "navedki": [
+    "Preoblikovanje parkirnih površin je možno skladno s potrebami gradnje in ob upoštevanju pogojev iz tega odloka.",
+    "Mikrolokacije dovozov in obliko parkiranja se opredeli v projektni dokumentaciji."
+   ]
+  },
+  {
+   "p": "Faze in odstopanja",
+   "n": "Komunalni vodi",
+   "v": "trase se lahko spremenijo",
+   "c": 40,
+   "o": [],
+   "navedki": [
+    "Dopustna so odstopanja od rešitev opredeljenih v predmetnem OPPN (trase posameznih vodov, mesta, način priključevanja ipd.). Natančne rešitve se opredelijo v projektni dokumentaciji ob upoštevanju usmeritev tega OPPN, veljavne zakonodaje, predpisanih odmikov med posameznimi kanalnimi vodi. Spremembe lege in trase posameznih vodov so dopustne tudi v primeru težav pri pridobivanju zemljišč."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Namenska raba",
+   "v": "",
+   "c": 4,
+   "o": [
+    1,
+    3
+   ],
+   "navedki": [
+    "Osnovna namenska raba po občinskem prostorskem načrtu Občine Ajdovščina (Uradni list RS, št. 5/22, 10/22-popr. in 110/25; v nadaljevanju: OPN) : območje stanovanjskih zemljišč",
+    "Prostorska enota: SE-36"
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Pomen ključnih izrazov",
+   "v": "",
+   "c": 6,
+   "o": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    7
+   ],
+   "navedki": [
+    "Osnovni (glavni) objekt je objekt, ki je po značaju in dejavnosti osnoven, glaven, prevladujoč. Osnovni objekt je na zemljišču namenjenem gradnji lahko samostojen ali skupaj s spremljajočimi, enostavnimi in nezahtevnimi objekti.",
+    "Spremljajoči objekt je objekt s pomožnim značajem k osnovnemu objektu. Postavljen je na zemljišču namenjenem gradnji skupaj z osnovnim objektom, po načinu dovoljevanja posega v prostor pa ne sodi med enostavne in nezahtevne objekte (npr. garaža, ki presega merila za enostaven ali nezahteven objekt).",
+    "Nezahteven objekt je konstrukcijsko manj zahteven objekt, za katerega je treba pridobiti gradbeno dovoljenje za gradnjo nezahtevnega objekta.",
+    "Enostaven objekt je konstrukcijsko nezahteven objekt, ki ne potrebuje posebnega statičnega in gradbenotehničnega preverjanja, ni namenjen bivanju, ni objekt z vplivi na okolje in ne potrebuje gradbenega dovoljenja.",
+    "Terciarne dejavnosti po tem odloku so: trgovina, gostinstvo in storitve, prometne in komunalne dejavnosti, finančno posredništvo, poslovanje z nepremičninami. Za gostinstvo po tem odloku se ne šteje bivanje v počitniških hišah in počitniških stanovanjih.",
+    "Kvartarne dejavnosti po tem odloku so: zdravstvo, socialno in otroško varstvo, izobraževanje, šport in rekreacija, kultura, javna uprava, društva, cerkev in svobodni poklici."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Vplivi in povezave prostorskih ureditev s sosednjimi območji",
+   "v": "",
+   "c": 7,
+   "o": [
+    1,
+    2
+   ],
+   "navedki": [
+    "Območje OPPN leži na južnem delu strnjenega naselja Selo v občini Ajdovščina. Na severu območje omejujejo površine podeželskega naselja (SK), delno tudi na zahodnem delu. Na vzhodnem in južnem delu območje omejujejo najboljša kmetijska zemljišča (K1).",
+    "Zemljišče je pretežno komunalno opremljeno in dostopno za motorni, kolesarski in peš promet."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Faktor zazidanosti",
+   "v": "",
+   "c": 9,
+   "o": [
+    1
+   ],
+   "navedki": [
+    "Faktor zazidanosti (FZ) je razmerje med zazidano površino objekta (stavbiščem) in površino zemljišča, namenjenega gradnji. Faktor zazidanosti izraža delež zazidane površine objekta na zemljišču, namenjenemu gradnji."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Urbanistično oblikovanje",
+   "v": "",
+   "c": 10,
+   "o": [
+    10
+   ],
+   "navedki": [
+    "Za rekonstrukcije, dozidave in nadzidave veljajo enaki pogoji kot za novogradnje."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Arhitekturno oblikovanje",
+   "v": "",
+   "c": 11,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Maksimalni tlorisni gabarit stavbe je opredeljen s faktorjem zazidanosti."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Urejanje zunanjih površin",
+   "v": "",
+   "c": 14,
+   "o": [
+    5
+   ],
+   "navedki": [
+    "Zunanje utrjene površine se uredijo tlakovano ali asfaltirano, vključno z urejenimi parkirnimi mesti, nadstrešnicami, odvzemnim mestom za smeti – zbiralnicami ločenih frakcij komunalnih odpadkov, teraso ipd."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Parcelacija",
+   "v": "",
+   "c": 15,
+   "o": [],
+   "navedki": [
+    "Parcelacija gradbenih parcel je prikazan v grafičnem delu OPPN št. 8 – Načrt parcelacije."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Prometne površine",
+   "v": "",
+   "c": 18,
+   "o": [
+    1,
+    2,
+    7
+   ],
+   "navedki": [
+    "Prometne površine znotraj območja OPPN morajo predvideti površine za motorni in kolesarski promet ter za pešce v skladu z idejno zasnovo dostopne ceste.",
+    "Pri rekonstrukcijah cest in preplastitvah je treba višino cestišča in površin za pešce uskladiti z višinami vhodov v objekte tako, da se pri tem dostopnost v objekte izboljša in ne poslabša razen, če to ni izvedljivo zaradi prometno-tehničnih zahtev za izvedbo javne ceste oziroma javne površine.",
+    "Na rekonstruirani in na novo asfaltirani cesti se voda ne sme iz vozišča prelivati na dvorišča objektov. Ob vozišču se mora zagotoviti mulda z vtoki v požiralnike preko rešetke. Požiralniki morajo biti med seboj povezani s kanalizacijsko cevjo, ki se na koncu na zemljiški parceli 1327/5 k.o. 2387 Selo zaključi s ponikovalnicami. Za preprečitev erozije ceste na koncu asfaltiranega dela je potrebno predvidet prečni dežnik."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Vodooskrba",
+   "v": "",
+   "c": 21,
+   "o": [
+    3
+   ],
+   "navedki": [
+    "Investitor mora pridobiti vso potrebno upravno in tehnično dokumentacijo za gradnjo vodovodnih cevovodov. Po dokončanju del je potrebno novozgrajene vodovodne objekte in naprave ter ostale infrastrukture v bližini vodovoda geodetsko posneti ter posnetek v digitalni obliki dostaviti na Komunalo Ajdovščina d.o.o., ki vodi kataster komunalnih naprav."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Zbiranje, odvajanje in čiščenje odpadnih voda",
+   "v": "",
+   "c": 22,
+   "o": [
+    5
+   ],
+   "navedki": [
+    "Pri izdelavi projektne dokumentacije je obvezno sodelovanje s Komunalo Ajdovščina d.o.o."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Elektroenergetsko omrežje",
+   "v": "",
+   "c": 23,
+   "o": [
+    3
+   ],
+   "navedki": [
+    "Koridorji za elektroenergetsko infrastrukturo naj se prioritetno predvidijo na javnih površinah v podzemni izvedbi."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Elektronske komunikacije",
+   "v": "",
+   "c": 24,
+   "o": [],
+   "navedki": [
+    "Na celotnem območju je dopustno graditi skladno s predpisi in tehničnimi smernicami in pri tem vzpostaviti dostopovne točke kot samostojne elektronske naprave za mobilne komunikacije na prej zgrajenih stavbah, gradbenih inženirskih objektih in na ureditvah drugih gradbenih posegov."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Varstvo tal",
+   "v": "",
+   "c": 28,
+   "o": [
+    1
+   ],
+   "navedki": [
+    "Varstvo tal pred onesnaženjem se izvaja v skladu z veljavnimi predpisi in pogoji tega odloka, določenimi v pogojih za komunalno urejanje."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Varstvo pred požarom",
+   "v": "",
+   "c": 31,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Do vseh stavb se zagotovi minimalno 3,0 m širok dovoz za intervencijska vozila in manipulativne površine."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Varstvo pred naravnimi in drugimi nesrečami",
+   "v": "",
+   "c": 32,
+   "o": [
+    2
+   ],
+   "navedki": [
+    "Varstvo pred naravnimi nesrečami, kot so toča, žled, snegolom, orkanski veter, nalivi ipd., se zagotavlja z ustreznim lociranjem posegov v prostor, z zmogljivim sistemom odvajanja padavinske vode in zasnovo ter izvedbo objektov."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Varovanje kakovosti zunanjega zraka",
+   "v": "",
+   "c": 33,
+   "o": [
+    1
+   ],
+   "navedki": [
+    "Pri graditvi objektov in drugih posegih v prostor je potrebno upoštevati veljavne predpise s področja varovanja kakovosti zunanjega zraka."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Varstvo pred elektromagnetnim sevanjem",
+   "v": "",
+   "c": 35,
+   "o": [],
+   "navedki": [
+    "Gradnja objektov ali naprav, ki so vir elektromagnetnega sevanja (nadzemni ali podzemni vod za prenos električne energije, odprt oddajni sistem za brezžično komunikacijo), ne sme presegati obremenitev okolja, ki jih določajo veljavni predpisi s področja elektromagnetnega sevanja."
+   ]
+  },
+  {
+   "p": "Drugo besedilo odloka",
+   "n": "Dopustna odstopanja od načrta parcelacije",
+   "v": "",
+   "c": 37,
+   "o": [
+    1
+   ],
+   "navedki": [
+    "Gradbene parcele za gospodarsko javno infrastrukturo se lahko preoblikujejo, če gre za tehnične rešitve, ki so primernejše s tehničnega ali okoljevarstvenega vidika in če s takšnimi odstopanji soglaša upravljavec."
+   ]
+  }
+ ],
+ "parcele": [
+  {
+   "ime": "P1",
+   "namen": "nova hiša",
+   "povrsina": 1195,
+   "geom": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       405993.8,
+       83787.94
+      ],
+      [
+       405997.51,
+       83789.13
+      ],
+      [
+       406016.88,
+       83794.14
+      ],
+      [
+       406029.75,
+       83789.7
+      ],
+      [
+       406029.66,
+       83759.36
+      ],
+      [
+       405996.29,
+       83757.02
+      ],
+      [
+       405991.21,
+       83789.91
+      ],
+      [
+       405993.8,
+       83787.94
+      ]
+     ]
+    ]
+   },
+   "odmik": {
+    "m": 4,
+    "geom": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        405996.09,
+        83784.48
+       ],
+       [
+        405998.62,
+        83785.28
+       ],
+       [
+        406016.71,
+        83789.96
+       ],
+       [
+        406025.74,
+        83786.85
+       ],
+       [
+        406025.67,
+        83763.09
+       ],
+       [
+        405999.68,
+        83761.27
+       ],
+       [
+        405996.09,
+        83784.48
+       ]
+      ]
+     ]
+    }
+   },
+   "stavba": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       406003.21,
+       83779.83
+      ],
+      [
+       406002.96,
+       83781.81
+      ],
+      [
+       406016.89,
+       83783.57
+      ],
+      [
+       406017.9,
+       83775.59
+      ],
+      [
+       406003.99,
+       83773.84
+      ],
+      [
+       405998.01,
+       83773.09
+      ],
+      [
+       405997.26,
+       83779.08
+      ],
+      [
+       406003.21,
+       83779.83
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "ime": "P2",
+   "namen": "nova hiša",
+   "povrsina": 641,
+   "geom": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       405996.29,
+       83757.02
+      ],
+      [
+       406029.66,
+       83759.36
+      ],
+      [
+       406029.61,
+       83739.28
+      ],
+      [
+       405998.84,
+       83737.13
+      ],
+      [
+       405998.38,
+       83741.54
+      ],
+      [
+       405997.02,
+       83752.4
+      ],
+      [
+       405996.29,
+       83757.02
+      ]
+     ]
+    ]
+   },
+   "odmik": {
+    "m": 4,
+    "geom": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        406000.92,
+        83753.34
+       ],
+       [
+        406025.65,
+        83755.07
+       ],
+       [
+        406025.62,
+        83743.01
+       ],
+       [
+        406002.42,
+        83741.39
+       ],
+       [
+        406002.36,
+        83742.0
+       ],
+       [
+        406000.98,
+        83752.97
+       ],
+       [
+        406000.92,
+        83753.34
+       ]
+      ]
+     ]
+    }
+   },
+   "stavba": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       406007.71,
+       83750.82
+      ],
+      [
+       406007.57,
+       83752.82
+      ],
+      [
+       406021.58,
+       83753.8
+      ],
+      [
+       406022.14,
+       83745.78
+      ],
+      [
+       406008.15,
+       83744.8
+      ],
+      [
+       406002.15,
+       83744.38
+      ],
+      [
+       406001.73,
+       83750.41
+      ],
+      [
+       406007.71,
+       83750.82
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "ime": "P3",
+   "namen": "nova hiša",
+   "povrsina": 737,
+   "geom": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       406029.61,
+       83739.28
+      ],
+      [
+       406029.56,
+       83720.18
+      ],
+      [
+       406029.87,
+       83718.79
+      ],
+      [
+       406002.01,
+       83707.99
+      ],
+      [
+       406001.69,
+       83709.73
+      ],
+      [
+       405998.84,
+       83737.13
+      ],
+      [
+       406029.61,
+       83739.28
+      ]
+     ]
+    ]
+   },
+   "odmik": {
+    "m": 4,
+    "geom": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        406005.32,
+        83713.57
+       ],
+       [
+        406003.25,
+        83733.43
+       ],
+       [
+        406025.6,
+        83734.99
+       ],
+       [
+        406025.56,
+        83721.41
+       ],
+       [
+        406005.32,
+        83713.57
+       ]
+      ]
+     ]
+    }
+   },
+   "stavba": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       406009.95,
+       83729.98
+      ],
+      [
+       406009.68,
+       83731.96
+      ],
+      [
+       406023.58,
+       83733.9
+      ],
+      [
+       406024.69,
+       83725.93
+      ],
+      [
+       406010.81,
+       83724.0
+      ],
+      [
+       406004.84,
+       83723.17
+      ],
+      [
+       406004.01,
+       83729.15
+      ],
+      [
+       406009.95,
+       83729.98
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "ime": "P4",
+   "namen": "nova hiša",
+   "povrsina": 849,
+   "geom": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       406002.01,
+       83707.99
+      ],
+      [
+       406029.87,
+       83718.79
+      ],
+      [
+       406037.45,
+       83685.71
+      ],
+      [
+       406017.02,
+       83680.55
+      ],
+      [
+       406012.33,
+       83686.87
+      ],
+      [
+       406005.24,
+       83699.2
+      ],
+      [
+       406002.15,
+       83707.19
+      ],
+      [
+       406002.01,
+       83707.99
+      ]
+     ]
+    ]
+   },
+   "odmik": {
+    "m": 4,
+    "geom": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        406007.03,
+        83705.65
+       ],
+       [
+        406027.01,
+        83713.39
+       ],
+       [
+        406032.67,
+        83688.63
+       ],
+       [
+        406018.64,
+        83685.08
+       ],
+       [
+        406015.68,
+        83689.07
+       ],
+       [
+        406008.86,
+        83700.92
+       ],
+       [
+        406007.03,
+        83705.65
+       ]
+      ]
+     ]
+    }
+   },
+   "stavba": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       406014.92,
+       83702.91
+      ],
+      [
+       406011.93,
+       83708.11
+      ],
+      [
+       406017.16,
+       83711.12
+      ],
+      [
+       406020.17,
+       83705.91
+      ],
+      [
+       406027.17,
+       83693.76
+      ],
+      [
+       406020.21,
+       83689.75
+      ],
+      [
+       406013.19,
+       83701.91
+      ],
+      [
+       406014.92,
+       83702.91
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "ime": "P5",
+   "namen": "obstoječa stavba",
+   "povrsina": 1238,
+   "geom": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       405979.96,
+       83670.63
+      ],
+      [
+       405988.98,
+       83682.93
+      ],
+      [
+       405996.16,
+       83693.93
+      ],
+      [
+       405998.67,
+       83695.43
+      ],
+      [
+       406001.24,
+       83693.92
+      ],
+      [
+       406004.18,
+       83688.81
+      ],
+      [
+       406006.8,
+       83683.98
+      ],
+      [
+       406010.1,
+       83679.06
+      ],
+      [
+       406015.12,
+       83673.49
+      ],
+      [
+       406020.36,
+       83669.89
+      ],
+      [
+       406031.32,
+       83663.0
+      ],
+      [
+       406023.76,
+       83656.62
+      ],
+      [
+       406015.9,
+       83650.37
+      ],
+      [
+       405996.5,
+       83648.77
+      ],
+      [
+       405979.96,
+       83670.63
+      ]
+     ]
+    ]
+   },
+   "odmik": {
+    "m": 4,
+    "geom": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        405984.95,
+        83670.67
+       ],
+       [
+        405992.27,
+        83680.65
+       ],
+       [
+        405998.64,
+        83690.42
+       ],
+       [
+        406000.69,
+        83686.85
+       ],
+       [
+        406003.38,
+        83681.91
+       ],
+       [
+        406006.94,
+        83676.59
+       ],
+       [
+        406012.47,
+        83670.46
+       ],
+       [
+        406018.17,
+        83666.55
+       ],
+       [
+        406024.57,
+        83662.52
+       ],
+       [
+        406021.22,
+        83659.72
+       ],
+       [
+        406016.56,
+        83656.01
+       ],
+       [
+        406014.36,
+        83654.26
+       ],
+       [
+        405998.36,
+        83652.94
+       ],
+       [
+        405984.95,
+        83670.67
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "ime": "P6",
+   "namen": "pas ob cesti",
+   "povrsina": 61,
+   "geom": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       405979.84,
+       83670.78
+      ],
+      [
+       405990.09,
+       83685.16
+      ],
+      [
+       405997.11,
+       83695.56
+      ],
+      [
+       406000.62,
+       83695.87
+      ],
+      [
+       406005.32,
+       83687.8
+      ],
+      [
+       406012.22,
+       83678.08
+      ],
+      [
+       406031.84,
+       83663.45
+      ],
+      [
+       406031.32,
+       83663.0
+      ],
+      [
+       406020.36,
+       83669.89
+      ],
+      [
+       406015.12,
+       83673.49
+      ],
+      [
+       406010.1,
+       83679.06
+      ],
+      [
+       406006.8,
+       83683.98
+      ],
+      [
+       406002.16,
+       83692.31
+      ],
+      [
+       406001.24,
+       83693.92
+      ],
+      [
+       405998.67,
+       83695.43
+      ],
+      [
+       405996.16,
+       83693.93
+      ],
+      [
+       405988.98,
+       83682.93
+      ],
+      [
+       405979.96,
+       83670.63
+      ],
+      [
+       405979.84,
+       83670.78
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "ime": "P7",
+   "namen": "pločnik in cesta",
+   "povrsina": 229,
+   "geom": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       405991.21,
+       83789.91
+      ],
+      [
+       405997.02,
+       83752.4
+      ],
+      [
+       405998.38,
+       83741.54
+      ],
+      [
+       406001.69,
+       83709.73
+      ],
+      [
+       406002.15,
+       83707.19
+      ],
+      [
+       406005.24,
+       83699.2
+      ],
+      [
+       406012.33,
+       83686.87
+      ],
+      [
+       406017.02,
+       83680.55
+      ],
+      [
+       406014.86,
+       83680.0
+      ],
+      [
+       406004.47,
+       83697.9
+      ],
+      [
+       406000.65,
+       83707.32
+      ],
+      [
+       405993.2,
+       83759.58
+      ],
+      [
+       405989.19,
+       83791.45
+      ],
+      [
+       405991.21,
+       83789.91
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+{
+  "postopek": 264419, "idAkta": 7359, "obcina": "Ajdovščina",
+  "naziv": "OPPN za stanovanjsko pozidavo v Selu v Ajdovščini",
+  "objava": "Uradni list RS, 3. 7. 2026", "pregled": null,
+  "opozorila": [
+    "Odmik se meri od nove gradbene parcele iz načrta parcelacije (risba 8), ne od današnje katastrske meje.",
+    "Na meji med P3 in P4 je na risbi 4 območje pozidave na P4 narisano le približno 2,3 m od meje, besedilo pa zahteva 4,0 m. Tu je prikazan odmik iz besedila. Neskladje naj razjasni občina.",
+    "Tabela 3 z dovoljenimi enostavnimi in nezahtevnimi objekti v besedilu odloka manjka."
+  ],
+  "zahteve": [
+    { "p": "Umestitev in velikost", "n": "Odmik stavbe", "v": "najmanj 4,0 m od meje sosednjih zemljišč", "c": 10, "o": [1], "prikaz": "odmik" },
+    { "p": "Umestitev in velikost", "n": "Manjši odmik", "v": "s soglasjem soseda ali upravljavca; balkoni in napušči 2 m", "c": 10, "o": [2] },
+    { "p": "Umestitev in velikost", "n": "Večji odmik", "v": "najmanj 6 m, če je kap ali venec višji od 9 m", "c": 10, "o": [3] },
+    { "p": "Umestitev in velikost", "n": "Odmik enostavnih in nezahtevnih objektov", "v": "najmanj 2,0 m, s soglasjem soseda manj", "c": 10, "o": [5, 7] },
+    { "p": "Umestitev in velikost", "n": "Odmik garaže ob hiši", "v": "za pritlični garažni del enako kot za enostavne in nezahtevne stavbe", "c": 10, "o": [6] },
+    { "p": "Umestitev in velikost", "n": "Odmik med objekti", "v": "po požarnih normativih; na istem zemljišču se lahko stikajo", "c": 10, "o": [4, 8] },
+    { "p": "Umestitev in velikost", "n": "Faktor zazidanosti", "v": "FZ največ 0,3", "c": 10, "o": [9], "prikaz": "fz", "stevilo": 0.3 },
+    { "p": "Umestitev in velikost", "n": "Kaj šteje v zazidano površino", "v": "pritličje, previsi, klet nad terenom in spremljajoči objekti", "c": 9, "o": [2, 3, 4] },
+    { "p": "Umestitev in velikost", "n": "Etažnost", "v": "do K+P+1+M ali do K+P+M", "c": 11, "o": [4] },
+    { "p": "Umestitev in velikost", "n": "Višina etaže", "v": "za izračun višine največ 3 m na etažo", "c": 6, "o": [5] },
+    { "p": "Umestitev in velikost", "n": "Spremljajoči objekti", "v": "največ 40 % zazidane površine osnovnega objekta", "c": 12, "o": [] },
+    { "p": "Umestitev in velikost", "n": "Velikost gradbene parcele", "v": "najmanj 600 m2 pri združevanju ali delitvi", "c": 37, "o": [2] },
+
+    { "p": "Oblikovanje", "n": "Skladnost z okolico", "v": "po krajevno značilni arhitekturi, brez bistvenih odstopanj od sosednjih objektov", "c": 11, "o": [1] },
+    { "p": "Oblikovanje", "n": "Tloris", "v": "podolgovat, priporočeno razmerje stranic najmanj 1:1,4", "c": 11, "o": [3] },
+    { "p": "Oblikovanje", "n": "Streha", "v": "naklon 20–25°, sleme po daljši stranici, opečno rdeča neodsevna kritina", "c": 11, "o": [5] },
+    { "p": "Oblikovanje", "n": "Enostavne in nezahtevne stavbe", "v": "usklajene z glavnim objektom; ravna streha le do višine 3,5 m", "c": 13, "o": [3] },
+    { "p": "Oblikovanje", "n": "Ograje", "v": "ob javni površini do 1,2 m, med sosedi do 2,0 m", "c": 13, "o": [5] },
+    { "p": "Oblikovanje", "n": "Podporni zidovi", "v": "le, če druge rešitve niso izvedljive; ob meji z dogovorom lastnikov", "c": 13, "o": [6] },
+
+    { "p": "Raba in dovoljeni posegi", "n": "Namenska raba", "v": "SK, površine podeželskega naselja", "c": 4, "o": [2] },
+    { "p": "Raba in dovoljeni posegi", "n": "Dejavnosti", "v": "stanovanjske, terciarne, kvartarne, šport in rekreacija", "c": 8, "o": [1] },
+    { "p": "Raba in dovoljeni posegi", "n": "Vrste gradenj", "v": "novogradnje, dozidave, rekonstrukcije, odstranitve in drugo", "c": 8, "o": [2] },
+    { "p": "Raba in dovoljeni posegi", "n": "Vrste stavb", "v": "enostanovanjske, garaže, penzion, gostilna, storitve, športna igrišča", "c": 8, "o": [3] },
+    { "p": "Raba in dovoljeni posegi", "n": "Predvidena pozidava", "v": "štiri nove enostanovanjske hiše", "c": 5, "o": [] },
+    { "p": "Raba in dovoljeni posegi", "n": "Enostavni in nezahtevni objekti", "v": "po tabeli 3 za SK (tabele v besedilu ni)", "c": 13, "o": [1, 2, 4] },
+
+    { "p": "Meteorna in odpadna voda", "n": "Meteorna voda s streh", "v": "v ponikovalnico prek zadrževalnika na gradbeni parceli", "c": 22, "o": [2] },
+    { "p": "Meteorna in odpadna voda", "n": "Zadrževanje padavin", "v": "zmanjšati hipni odtok pred iztokom v ponikovalnice", "c": 22, "o": [3] },
+    { "p": "Meteorna in odpadna voda", "n": "Meteorna voda z dovoza", "v": "zajeti na parcelni meji pred občinsko cesto", "c": 18, "o": [5] },
+    { "p": "Meteorna in odpadna voda", "n": "Vozne površine", "v": "vodo nepropustne, odtok proti lovilcu olj", "c": 14, "o": [6] },
+    { "p": "Meteorna in odpadna voda", "n": "Kanalizacija", "v": "vodotesna, ločena za komunalne in padavinske vode", "c": 22, "o": [1] },
+    { "p": "Meteorna in odpadna voda", "n": "Odpadna voda", "v": "mala čistilna naprava, po izgradnji kanalizacije obvezen priklop", "c": 22, "o": [4] },
+
+    { "p": "Komunalni priključki", "n": "Komunalna opremljenost", "v": "pogoj za gradnjo; opremljanje je lahko sočasno", "c": 16, "o": [1, 2, 3] },
+    { "p": "Komunalni priključki", "n": "Minimalna oskrba", "v": "voda, odpadne vode, toplota, elektrika in dostop do javne ceste", "c": 17, "o": [1, 2, 3] },
+    { "p": "Komunalni priključki", "n": "Vodovod", "v": "priklop obvezen; varovani pas 1,5 m na vsako stran", "c": 21, "o": [1, 2, 4] },
+    { "p": "Komunalni priključki", "n": "Elektrika", "v": "soglasje za priključitev, omarice na stalno dostopnem mestu", "c": 23, "o": [1, 2, 4] },
+    { "p": "Komunalni priključki", "n": "Odpadki", "v": "skupna zbiralnica v naselju; prijava 15 dni pred uporabo", "c": 25, "o": [] },
+
+    { "p": "Promet in parkiranje", "n": "Parkirna mesta", "v": "najmanj tri na enostanovanjsko stavbo, na gradbeni parceli", "c": 19, "o": [] },
+    { "p": "Promet in parkiranje", "n": "Intervencijski dovoz", "v": "širok najmanj 3,0 m", "c": 20, "o": [] },
+    { "p": "Promet in parkiranje", "n": "Priključek na cesto", "v": "prometno varen; pri ograjeni parceli ustavitev zunaj ceste", "c": 18, "o": [3, 4] },
+    { "p": "Promet in parkiranje", "n": "Varovalni pas ceste", "v": "5 m ob javni poti, potrebno soglasje upravljavca", "c": 18, "o": [6] },
+
+    { "p": "Teren in zunanja ureditev", "n": "Ozelenitev", "v": "neutrjene površine zavarovati pred erozijo in ozeleniti", "c": 14, "o": [1, 2] },
+    { "p": "Teren in zunanja ureditev", "n": "Višina terena na meji", "v": "prilagojena sosedu, razlike čim manjše", "c": 14, "o": [3, 4] },
+    { "p": "Teren in zunanja ureditev", "n": "Rodovitna prst", "v": "shraniti za ureditev zemljišča po gradnji", "c": 28, "o": [2] },
+    { "p": "Teren in zunanja ureditev", "n": "Geomehanika", "v": "dodatne raziskave za vsak objekt in stalen nadzor pri gradnji", "c": 29, "o": [1, 2] },
+
+    { "p": "Kulturna dediščina in narava", "n": "Kulturna dediščina", "v": "na območju je ni", "c": 26, "o": [1] },
+    { "p": "Kulturna dediščina in narava", "n": "Arheološke najdbe", "v": "zavarovati na mestu in takoj obvestiti ZVKDS", "c": 26, "o": [2] },
+    { "p": "Kulturna dediščina in narava", "n": "Narava", "v": "ni naravnih vrednot", "c": 27, "o": [] },
+
+    { "p": "Varstvo in zdravje", "n": "Požar", "v": "odmiki ali ločitve, umik, dostop za intervencijo, voda za gašenje", "c": 31, "o": [1] },
+    { "p": "Varstvo in zdravje", "n": "Sončna elektrarna", "v": "po strokovni presoji požarne varnosti", "c": 31, "o": [3] },
+    { "p": "Varstvo in zdravje", "n": "Potres", "v": "VIII. stopnja EMS, pospešek tal 0,175 g", "c": 32, "o": [1] },
+    { "p": "Varstvo in zdravje", "n": "Vodovarstvo", "v": "območje je zunaj vodovarstvenega območja", "c": 30, "o": [] },
+    { "p": "Varstvo in zdravje", "n": "Ogrevanje", "v": "prednost imajo čistejši energenti", "c": 33, "o": [2] },
+    { "p": "Varstvo in zdravje", "n": "Hrup", "v": "I. cona varstva pred hrupom", "c": 34, "o": [1, 2] },
+
+    { "p": "Faze in odstopanja", "n": "Faznost", "v": "dovoljena, vsaka etapa mora biti zaključena", "c": 36, "o": [] },
+    { "p": "Faze in odstopanja", "n": "Lega in velikost objektov", "v": "lahko odstopata od risbe v okviru pogojev odloka", "c": 38, "o": [1, 2] },
+    { "p": "Faze in odstopanja", "n": "Dovozi in parkiranje", "v": "natančna lega se določi v projektu", "c": 39, "o": [1, 2] },
+    { "p": "Faze in odstopanja", "n": "Komunalni vodi", "v": "trase se lahko spremenijo", "c": 40, "o": [] }
+  ]
+}
