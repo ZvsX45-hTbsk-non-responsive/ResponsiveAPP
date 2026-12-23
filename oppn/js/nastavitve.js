@@ -18,15 +18,22 @@ export const PA = {
   povezava: 'https://pis.eprostor.gov.si/',
 };
 
+/* Zbirni kataster gospodarske infrastrukture. Strežnik zavrne velika območja, razvrščanje in več kot 200 zapisov naenkrat. */
+export const KGI = { wfs: 'https://ipi.eprostor.gov.si/wfs-si-gurs-kgi/wfs', sloj: 'SI.GURS.KGI:LINIJE', okolica: 70, najvec: 500, naenkrat: 200, strani: 3 };
+
 export const PODLAGE = {
   karta: { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', vir: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
   ortofoto: { wms: 'https://ipi.eprostor.gov.si/wms-si-gurs-dts/ows', sloji: 'SI.GURS.ZPDZ:DOF025_3857' },
 };
 /* meje in številke parcel; pri manjšem merilu bi bila slika prenatrpana */
-export const MEJE = { wms: 'https://ipi.eprostor.gov.si/wms-si-gurs-kn/ows', sloji: 'SI.GURS.KN:PARCELE,SI.GURS.KN:OSNOVNI_PARCELE_CENTROID', slogi: 'nep_kn_parcele,nep_kn_parcele_cent_lbl', odPovecave: 16 };
+export const MEJE = { wms: 'https://ipi.eprostor.gov.si/wms-si-gurs-kn/ows', sloji: 'SI.GURS.KN:PARCELE,SI.GURS.KN:PARCELE', slogi: 'nep_kn_parcele,nep_kn_parcele_lbl', odPovecave: 16 };
 
 /* GURS zahteva navedbo vira, vrste podatka in datuma (CC BY 4.0) */
-export const VIR_GURS = `Geodetska uprava Republike Slovenije, Kataster nepremičnin in ortofoto; Ministrstvo za naravne vire in prostor, Zbirka prostorskih aktov; ${new Date().toLocaleDateString('sl-SI')}`;
+export const VIR_GURS = `Geodetska uprava Republike Slovenije, Kataster nepremičnin, Zbirni kataster gospodarske infrastrukture in ortofoto; Ministrstvo za naravne vire in prostor, Zbirka prostorskih aktov; ${new Date().toLocaleDateString('sl-SI')}`;
 
 /* OPPN z obdelanimi zahtevami: številka postopka v PIS → datoteki */
-export const ZAHTEVE = { 264419: { podatki: 'podatki/selo.json', pregled: 'podatki/selo-pregled.json' } };
+export const ZAHTEVE = {
+  264419: { podatki: 'podatki/selo.json', pregled: 'podatki/selo-pregled.json', vodi: 'podatki/selo-vodi.json' },
+  260684: { podatki: 'podatki/rupnik.json', pregled: 'podatki/rupnik-pregled.json' },
+};
+export const PASOVI = 'podatki/pasovi.json';

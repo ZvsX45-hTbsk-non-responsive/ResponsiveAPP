@@ -27,6 +27,12 @@ test('iz popravljenega pravila se ne računa s staro številko', () => {
   const h = zahteveHtml(f, [{ ...f.parcele[0], delez: 1 }], { ...f.parcele[0], delez: 1 }, 1);
   assert.ok(!h.includes('359 m²') && h.includes('Povzetek je napačen') && !/NaN|undefined/.test(h));
 });
+test('razveljavitev velja tudi proti priloženemu pregledu', () => {
+  const x = l[0], p = zap(x, { stanje: 'potrjeno' }), r = zap(x, { stanje: 'razveljavljeno', cas: '2026-12-24T10:00:00Z' });
+  const z = zdruzi(p, izDatoteke(JSON.stringify({ idAkta: d.idAkta, zapisi: r }), d.idAkta));
+  assert.equal(zapisZa(x, z), null); assert.equal(uporabi(d, z).pregledanih, 0);
+  assert.equal(zapisZa(x, zap(x, { stanje: 'toString' })), null);
+});
 test('ime pregledovalca se izpiše varno; tuja datoteka je zavrnjena', () => {
   const o = uporabi(d, zap(najdi('odmik'), { stanje: 'potrjeno' }));
   assert.ok(!zahteveHtml(o, [], null, 1).includes('A <b>'));

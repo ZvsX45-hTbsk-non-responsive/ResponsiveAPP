@@ -13,8 +13,9 @@ from shapely.geometry import Polygon, mapping
 from shapely.ops import unary_union
 
 TU = Path(__file__).resolve().parent.parent / 'podatki'
-# list je v merilu 1:500; izhodišče je levi zgornji kot georeferenciranega 8_nacrt_parcelacije.tif
-M_NA_PT, E0, N0 = .0254 / 72 * 500, 405962.3672309375, 83820.21643932124
+# list je v merilu 1:500; izhodišče je levi zgornji kot georeferenciranega 8_nacrt_parcelacije.tif,
+# popravljeno za 5 cm, da se ujema z uradnim območjem obm_oppn.shp
+M_NA_PT, E0, N0 = .0254 / 72 * 500, 405962.3672309375 + .05, 83820.21643932124 - .02
 NA_RISBI = {'P1': 1195, 'P2': 641, 'P3': 737, 'P4': 849, 'P5': 1238, 'P6': 61, 'P7': 229}
 NAMEN = {'P1': 'nova hiša', 'P2': 'nova hiša', 'P3': 'nova hiša', 'P4': 'nova hiša', 'P5': 'obstoječa stavba', 'P6': 'pas ob cesti', 'P7': 'pločnik in cesta'}
 

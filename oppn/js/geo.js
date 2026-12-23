@@ -50,7 +50,7 @@ const f1 = v => v.toFixed(1).replace('.', ',');
 
 /* Skica z dolžinami stranic (SVG kot niz; vsebuje le števila).
    Dodatno: odmik { m, geom } in stavba, kadar ju določa OPPN. */
-export function skica(g, { odmik, stavba } = {}, W = 400, H = 300) {
+export function skica(g, { odmik, stavba, gradbenaMeja } = {}, W = 400, H = 300) {
   const [x1, y1, x2, y2] = meje(g), rob = 40;
   const k = Math.min((W - 2 * rob) / Math.max(x2 - x1, .1), (H - 2 * rob) / Math.max(y2 - y1, .1));
   const ox = (W - (x2 - x1) * k) / 2, oy = (H - (y2 - y1) * k) / 2;
@@ -79,16 +79,53 @@ export function skica(g, { odmik, stavba } = {}, W = 400, H = 300) {
   }
   const mm = merilo(W / k), mp = mm * k;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Skica parcele z dolžinami stranic v metrih">
-<path class="parcela" fill-rule="evenodd" d="${pot(g)}"/>${odmik ? `<path class="odmik" d="${pot(odmik.geom)}"/>` : ''}${stavba ? `<path class="stavba" d="${pot(stavba)}"/>` : ''}${mera}<g class="kote">${kote}</g>
+<path class="parcela" fill-rule="evenodd" d="${pot(g)}"/>${odmik ? `<path class="odmik" d="${pot(odmik.geom)}"/>` : ''}${gradbenaMeja ? `<path class="odmik" d="${pot(gradbenaMeja.geom)}"/>` : ''}${stavba ? `<path class="stavba" d="${pot(stavba)}"/>` : ''}${mera}<g class="kote">${kote}</g>
 <g class="merilo"><path d="M14 ${H - 14}v-6m0 3h${mp.toFixed(1)}m0-3v6"/><text x="${(14 + mp / 2).toFixed(1)}" y="${H - 28}">${String(mm).replace('.', ',')} m</text></g>
 <g class="sever"><path d="M${W - 24} 42V16m-5 8 5-9 5 9"/><text x="${W - 24}" y="54">S</text></g></svg>`;
 }
 
-/* Točke znotraj parcele v enakomerni mreži; z njimi ocenimo, kolikšen del parcele leži v območju akta.
-   Skupna meja s sosednjim območjem tako ne šteje kot prekrivanje. */
+/* Presečišča vodoravnih vrstic z robovi: v vsaki vrstici so notranjost odseki med zaporednima parom vrednosti.
+   Delo raste s številom robov, zato dolgi potoki in ceste strani ne ustavijo. */
+function vrstice(g, y0, korak, n) {
+  const v = Array.from({ length: n }, () => []);
+  for (const p of poligoni(g)) for (const r of p) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xa, ya] = r[j], [xb, yb] = r[i], lo = Math.min(ya, yb), hi = Math.max(ya, yb);
+    for (let k = Math.max(0, Math.ceil((lo - y0) / korak)); k < n; k++) {
+      const y = y0 + k * korak;
+      if (y >= hi) break;
+      v[k].push(xa + (xb - xa) * (y - ya) / (yb - ya));
+    }
+  }
+  for (const x of v) x.sort((a, b) => a - b);
+  return v;
+}
+
+/* Enakomerna mreža točk znotraj parcele. Pri ozkih parcelah mrežo zgostimo, sicer bi zgrešila celo parcelo. */
 export function vzorec(g, cilj = 400) {
-  const [x1, y1, x2, y2] = meje(g), k = Math.sqrt(ploscina(g) / cilj) || 1, t = [];
-  for (let x = x1 + k / 2; x < x2; x += k) for (let y = y1 + k / 2; y < y2; y += k) if (vsebuje(g, [x, y])) t.push([x, y]);
+  const [x1, y1, , y2] = meje(g);
+  let k = Math.sqrt(ploscina(g) / cilj) || 1, t = [];
+  for (let i = 0; i < 6; i++, k /= 2) {
+    t = [];
+    vrstice(g, y1 + k / 2, k, Math.max(1, Math.round((y2 - y1) / k))).forEach((v, r) => {
+      for (let j = 0; j + 1 < v.length; j += 2) for (let x = x1 + (Math.ceil((v[j] - x1) / k - .5) + .5) * k; x < v[j + 1]; x += k) t.push([x, y1 + (r + .5) * k]);
+    });
+    if (t.length >= cilj / 2) break;
+  }
   return t;
 }
-export const delez = (tocke, g) => tocke.length ? tocke.filter(t => vsebuje(g, t)).length / tocke.length : 0;
+
+/* Del parcele, ki leži v drugem območju. Dotik ali trak, ožji od »sirina« metrov, ne šteje:
+   meje v katastru in v aktih se za nekaj centimetrov razlikujejo. */
+export function delez(g, o, sirina = .3, n = 400) {
+  const a = meje(g), b = meje(o), y1 = Math.max(a[1], b[1]), y2 = Math.min(a[3], b[3]);
+  if (y2 <= y1 || Math.min(a[2], b[2]) <= Math.max(a[0], b[0])) return 0;
+  const h = (y2 - y1) / n, A = vrstice(g, y1 + h / 2, h, n), B = vrstice(o, y1 + h / 2, h, n), s = sirina / 2;
+  let p = 0, jedro = false;
+  for (let k = 0; k < n; k++) for (let i = 0; i + 1 < A[k].length; i += 2) for (let j = 0; j + 1 < B[k].length; j += 2) {
+    const l = Math.max(A[k][i], B[k][j]), d = Math.min(A[k][i + 1], B[k][j + 1]);
+    if (d <= l) continue;
+    p += (d - l) * h;
+    if (!jedro && d - l >= sirina) { const x = (l + d) / 2, y = y1 + (k + .5) * h; jedro = [y - s, y + s].every(v => vsebuje(g, [x, v]) && vsebuje(o, [x, v])); }
+  }
+  return jedro ? Math.min(1, p / ploscina(g)) : 0;
+}

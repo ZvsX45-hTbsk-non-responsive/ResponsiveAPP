@@ -57,7 +57,7 @@ summary { padding:10px 0; cursor:pointer; }
 .zahteva summary small { color:var(--povezava); font-size:13px; }
 blockquote { margin:0 0 12px; padding:10px 12px; background:var(--bg); border-radius:8px; font-size:14px; overflow-wrap:anywhere; }
 #zahteve svg .parcela { fill:none; stroke:#7c3aed; }
-#podatki svg .odmik { fill:#15803d26; stroke:#15803d; stroke-width:1.5; stroke-dasharray:5 4; }
+#podatki svg .odmik { fill:none; stroke:#15803d; stroke-width:1.5; stroke-dasharray:5 4; }
 #podatki svg .stavba { fill:#64748b40; stroke:#64748b; }
 #podatki svg .mera path { stroke:var(--ink); stroke-width:1.5; }
 .legenda { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:8px !important; font-size:13px; }
@@ -75,6 +75,8 @@ body.pregled { display:block; height:auto; }
 .glava input[type=file] { position:absolute; opacity:0; width:1px; height:1px; }
 .gumb:focus-within { outline:2px solid var(--parcela); outline-offset:1px; }
 #sporocilo { min-height:1.45em; margin:12px 0 0; }
+/* obvestilo lebdi, odstavek pa ohrani višino, da se stran pod klikom ne premakne */
+#sporocilo span:not(:empty) { position:fixed; z-index:5; left:12px; right:12px; bottom:12px; max-width:640px; margin:0 auto; padding:12px 14px; border:1px solid; border-radius:8px; background:Canvas; }
 #napredek { margin:16px 0; } progress { display:block; width:100%; margin-top:6px; accent-color:#15803d; }
 .vrsta { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .vrsta [aria-pressed=true] { background:var(--ink); color:var(--belo); }
@@ -87,5 +89,18 @@ article blockquote small { display:block; margin-bottom:4px; color:var(--mut); }
 .risba svg { display:block; width:100%; max-width:440px; height:auto; border:1px solid var(--line); border-radius:8px; }
 .risba svg text { font-size:13px; fill:var(--ink); text-anchor:middle; dominant-baseline:middle; }
 .risba svg path { stroke:var(--ink); fill:none; stroke-width:1.5; }
-.risba svg .parcela { stroke:#7c3aed; } .risba svg .odmik { fill:#15803d26; stroke:#15803d; stroke-dasharray:5 4; } .risba svg .stavba { fill:#64748b40; stroke:#64748b; }
+.risba svg .parcela { stroke:#7c3aed; } .risba svg .odmik { fill:none; stroke:#15803d; stroke-dasharray:5 4; } .risba svg .stavba { fill:#64748b40; stroke:#64748b; }
 @media (prefers-color-scheme:dark) { .zahteva summary em:not(.napaka), .stanje:not(.napacno) { color:#4ade80; } }
+dt small, dd small { display:block; font-size:13px; color:var(--mut); }
+#podatki h4 { margin:12px 0 4px; font-size:14px; font-weight:600; }
+.vodi { margin:0; padding-left:18px; } .vodi li { margin-bottom:6px; }
+.kratko { border-bottom:1px solid var(--line); } .kratko .zahteva { padding-left:0; }
+#podatki h1:focus { outline:none; }
+.legenda-karte { padding:4px 10px; background:#fff; color:#25272c; border:1px solid #d9d8d4; border-radius:8px; font-size:12px; max-width:230px; }
+.legenda-karte summary { padding:4px 0; font-weight:600; } .legenda-karte div { display:flex; align-items:center; gap:7px; margin-bottom:3px; }
+.legenda-karte i { flex:none; width:20px; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { color:#25272c; background:#fff; }
+.leaflet-container .leaflet-control-attribution { font-size:10px; }
+.leaflet-left .legenda-karte { margin-bottom:36px; }
+@media (max-width:760px) { .leaflet-left .legenda-karte { margin-bottom:58px; max-height:220px; overflow:auto; } }
+dd small { white-space:nowrap; }

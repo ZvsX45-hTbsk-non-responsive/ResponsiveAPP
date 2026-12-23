@@ -1,0 +1,1603 @@
+{
+ "idAkta": 7359,
+ "risba": 5,
+ "vodi": [
+  {
+   "vrsta": "vodovod",
+   "stanje": "obstoječe",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406002.73,
+      83691.96
+     ],
+     [
+      405998.18,
+      83716.58
+     ],
+     [
+      405997.44,
+      83723.91
+     ],
+     [
+      405996.08,
+      83738.24
+     ],
+     [
+      405995.0,
+      83744.89
+     ],
+     [
+      405989.23,
+      83765.55
+     ],
+     [
+      405987.15,
+      83781.74
+     ],
+     [
+      405986.91,
+      83790.67
+     ],
+     [
+      405986.72,
+      83798.95
+     ],
+     [
+      405987.33,
+      83801.43
+     ],
+     [
+      405990.08,
+      83809.8
+     ],
+     [
+      405994.18,
+      83815.37
+     ],
+     [
+      405997.0,
+      83818.89
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "vodovod",
+   "stanje": "obstoječe",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405994.18,
+      83815.37
+     ],
+     [
+      405984.64,
+      83818.89
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "vodovod",
+   "stanje": "obstoječe",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405994.63,
+      83818.89
+     ],
+     [
+      405990.98,
+      83813.73
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "vodovod",
+   "stanje": "obstoječe",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405984.91,
+      83802.11
+     ],
+     [
+      405987.33,
+      83801.43
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "vodovod",
+   "stanje": "obstoječe",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405978.84,
+      83787.93
+     ],
+     [
+      405981.91,
+      83790.38
+     ],
+     [
+      405986.91,
+      83790.67
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "vodovod",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405988.5,
+      83771.22
+     ],
+     [
+      406005.9,
+      83773.46
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "vodovod",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405995.22,
+      83743.54
+     ],
+     [
+      406008.56,
+      83745.3
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "vodovod",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405997.55,
+      83722.78
+     ],
+     [
+      406010.54,
+      83724.41
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "vodovod",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406002.3,
+      83694.3
+     ],
+     [
+      406015.95,
+      83700.35
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "vodovod",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406002.73,
+      83691.96
+     ],
+     [
+      405998.66,
+      83681.63
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "elektrika",
+   "stanje": "obstoječe",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405997.79,
+      83686.56
+     ],
+     [
+      406000.68,
+      83694.26
+     ],
+     [
+      405999.92,
+      83700.22
+     ],
+     [
+      405997.96,
+      83709.92
+     ],
+     [
+      405996.2,
+      83723.19
+     ],
+     [
+      405994.14,
+      83739.68
+     ],
+     [
+      405991.36,
+      83760.69
+     ],
+     [
+      405990.18,
+      83768.16
+     ],
+     [
+      405987.96,
+      83783.93
+     ],
+     [
+      405987.83,
+      83788.0
+     ],
+     [
+      405987.71,
+      83798.02
+     ],
+     [
+      405988.08,
+      83800.54
+     ],
+     [
+      405988.94,
+      83804.07
+     ],
+     [
+      405990.71,
+      83809.31
+     ],
+     [
+      405991.97,
+      83811.23
+     ],
+     [
+      405993.96,
+      83813.7
+     ],
+     [
+      405994.44,
+      83815.04
+     ],
+     [
+      405994.13,
+      83816.21
+     ],
+     [
+      405993.31,
+      83817.36
+     ],
+     [
+      405993.46,
+      83818.89
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "elektrika",
+   "stanje": "obstoječe",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405979.78,
+      83811.23
+     ],
+     [
+      405993.31,
+      83817.33
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "elektrika",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406001.11,
+      83694.45
+     ],
+     [
+      406015.71,
+      83700.74
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "elektrika",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405996.68,
+      83723.0
+     ],
+     [
+      406010.59,
+      83724.85
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "elektrika",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405994.06,
+      83743.74
+     ],
+     [
+      406008.51,
+      83745.65
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "elektrika",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405990.12,
+      83771.87
+     ],
+     [
+      406005.78,
+      83773.8
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "elektrika",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405997.76,
+      83686.39
+     ],
+     [
+      405996.58,
+      83683.16
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "elektrika",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406019.44,
+      83667.38
+     ],
+     [
+      406020.86,
+      83669.99
+     ],
+     [
+      406015.62,
+      83674.0
+     ],
+     [
+      406011.75,
+      83677.87
+     ],
+     [
+      406006.64,
+      83685.29
+     ],
+     [
+      406001.11,
+      83694.45
+     ],
+     [
+      406000.37,
+      83700.29
+     ],
+     [
+      405998.41,
+      83710.0
+     ],
+     [
+      405996.65,
+      83723.25
+     ],
+     [
+      405994.59,
+      83739.74
+     ],
+     [
+      405991.81,
+      83760.75
+     ],
+     [
+      405990.63,
+      83768.23
+     ],
+     [
+      405988.41,
+      83783.97
+     ],
+     [
+      405988.29,
+      83788.01
+     ],
+     [
+      405988.17,
+      83797.99
+     ],
+     [
+      405988.53,
+      83800.45
+     ],
+     [
+      405989.37,
+      83803.95
+     ],
+     [
+      405991.12,
+      83809.11
+     ],
+     [
+      405992.33,
+      83810.96
+     ],
+     [
+      405994.36,
+      83813.47
+     ],
+     [
+      405994.91,
+      83815.02
+     ],
+     [
+      405994.55,
+      83816.4
+     ],
+     [
+      405993.78,
+      83817.49
+     ],
+     [
+      405993.37,
+      83817.41
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "fekalna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406005.0,
+      83771.77
+     ],
+     [
+      406008.46,
+      83777.41
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "fekalna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406008.86,
+      83742.78
+     ],
+     [
+      406013.91,
+      83746.4
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "fekalna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406011.83,
+      83692.91
+     ],
+     [
+      406021.05,
+      83698.66
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "fekalna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405984.67,
+      83671.02
+     ],
+     [
+      405989.68,
+      83675.21
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "fekalna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406011.65,
+      83722.02
+     ],
+     [
+      406016.43,
+      83725.99
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405993.97,
+      83781.15
+     ],
+     [
+      405994.79,
+      83779.82
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405995.06,
+      83777.76
+     ],
+     [
+      405997.68,
+      83771.21
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405998.69,
+      83770.03
+     ],
+     [
+      405999.9,
+      83766.33
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406003.83,
+      83770.08
+     ],
+     [
+      406000.92,
+      83766.11
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405997.84,
+      83752.69
+     ],
+     [
+      405998.57,
+      83751.39
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405999.46,
+      83749.53
+     ],
+     [
+      406001.4,
+      83743.32
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406001.89,
+      83742.05
+     ],
+     [
+      406002.39,
+      83740.77
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406006.9,
+      83741.7
+     ],
+     [
+      406003.73,
+      83739.89
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406011.45,
+      83691.7
+     ],
+     [
+      406015.15,
+      83687.89
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405995.23,
+      83686.23
+     ],
+     [
+      406010.08,
+      83675.51
+     ],
+     [
+      406005.19,
+      83668.74
+     ],
+     [
+      405997.05,
+      83674.62
+     ],
+     [
+      405994.64,
+      83671.29
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406007.34,
+      83668.05
+     ],
+     [
+      406006.05,
+      83666.54
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406004.18,
+      83665.67
+     ],
+     [
+      405995.75,
+      83666.87
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405994.64,
+      83671.29
+     ],
+     [
+      405994.64,
+      83668.46
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406005.19,
+      83668.74
+     ],
+     [
+      405996.13,
+      83667.39
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405994.79,
+      83666.76
+     ],
+     [
+      405994.19,
+      83665.75
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405984.67,
+      83669.54
+     ],
+     [
+      405992.63,
+      83665.41
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406010.27,
+      83694.9
+     ],
+     [
+      406017.2,
+      83689.85
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406007.61,
+      83753.28
+     ],
+     [
+      406022.07,
+      83754.29
+     ],
+     [
+      406022.7,
+      83745.31
+     ],
+     [
+      406008.31,
+      83744.31
+     ],
+     [
+      406003.05,
+      83743.12
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406000.44,
+      83731.13
+     ],
+     [
+      406000.79,
+      83729.91
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406001.81,
+      83728.11
+     ],
+     [
+      406004.17,
+      83722.05
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406004.75,
+      83720.82
+     ],
+     [
+      406005.33,
+      83719.57
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406009.76,
+      83720.82
+     ],
+     [
+      406006.73,
+      83718.79
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406009.68,
+      83732.42
+     ],
+     [
+      406024.04,
+      83734.42
+     ],
+     [
+      406025.28,
+      83725.5
+     ],
+     [
+      406011.0,
+      83723.51
+     ],
+     [
+      406005.83,
+      83721.97
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406017.64,
+      83711.33
+     ],
+     [
+      406027.88,
+      83693.57
+     ],
+     [
+      406019.38,
+      83688.66
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406018.1,
+      83688.28
+     ],
+     [
+      406016.89,
+      83687.54
+     ],
+     [
+      406016.82,
+      83687.63
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406006.12,
+      83700.26
+     ],
+     [
+      406008.65,
+      83696.09
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406017.42,
+      83783.59
+     ],
+     [
+      406018.48,
+      83775.16
+     ],
+     [
+      406004.19,
+      83773.35
+     ],
+     [
+      406000.08,
+      83771.1
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "meteorna kanalizacija",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406042.81,
+      83660.76
+     ],
+     [
+      406034.28,
+      83664.56
+     ],
+     [
+      406030.89,
+      83663.79
+     ],
+     [
+      406015.95,
+      83674.12
+     ],
+     [
+      406010.79,
+      83679.71
+     ],
+     [
+      405996.6,
+      83703.48
+     ],
+     [
+      405990.94,
+      83754.55
+     ],
+     [
+      405986.3,
+      83785.26
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "komunikacije",
+   "stanje": "obstoječe",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405977.84,
+      83775.53
+     ],
+     [
+      405990.35,
+      83789.91
+     ],
+     [
+      405986.62,
+      83818.89
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "komunikacije",
+   "stanje": "obstoječe",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405980.26,
+      83818.89
+     ],
+     [
+      405978.82,
+      83809.5
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "komunikacije",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405989.19,
+      83788.58
+     ],
+     [
+      406000.06,
+      83706.41
+     ],
+     [
+      406004.04,
+      83696.46
+     ],
+     [
+      406015.79,
+      83701.27
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "komunikacije",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405997.8,
+      83723.54
+     ],
+     [
+      406010.55,
+      83725.23
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "komunikacije",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405995.06,
+      83744.25
+     ],
+     [
+      406008.46,
+      83746.02
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "komunikacije",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      405991.32,
+      83772.54
+     ],
+     [
+      406005.72,
+      83774.24
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "komunikacije",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406004.04,
+      83696.46
+     ],
+     [
+      406000.18,
+      83694.76
+     ],
+     [
+      405996.19,
+      83683.71
+     ]
+    ]
+   }
+  },
+  {
+   "vrsta": "razsvetljava",
+   "stanje": "predvideno",
+   "geom": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      406016.62,
+      83680.19
+     ],
+     [
+      406011.91,
+      83686.54
+     ],
+     [
+      406004.61,
+      83699.38
+     ],
+     [
+      406001.67,
+      83707.0
+     ],
+     [
+      406001.07,
+      83709.19
+     ],
+     [
+      405998.34,
+      83737.04
+     ],
+     [
+      405995.79,
+      83756.93
+     ],
+     [
+      405990.74,
+      83789.58
+     ],
+     [
+      405988.7,
+      83791.13
+     ],
+     [
+      405988.5,
+      83797.98
+     ],
+     [
+      405988.99,
+      83800.51
+     ],
+     [
+      405989.73,
+      83803.98
+     ],
+     [
+      405991.37,
+      83808.93
+     ],
+     [
+      405992.98,
+      83810.84
+     ],
+     [
+      405994.74,
+      83813.53
+     ],
+     [
+      405995.38,
+      83815.18
+     ],
+     [
+      405994.67,
+      83816.79
+     ],
+     [
+      405993.79,
+      83817.7
+     ],
+     [
+      405993.39,
+      83817.3
+     ]
+    ]
+   }
+  }
+ ],
+ "naprave": [
+  {
+   "vrsta": "MKČN",
+   "parcela": "P1",
+   "tocka": [
+    406004.3,
+    83771.01
+   ]
+  },
+  {
+   "vrsta": "linijski požiralnik",
+   "parcela": "P1",
+   "tocka": [
+    405994.06,
+    83782.92
+   ]
+  },
+  {
+   "vrsta": "lovilec olj",
+   "parcela": "P1",
+   "tocka": [
+    405994.91,
+    83778.79
+   ]
+  },
+  {
+   "vrsta": "ponikovalnica",
+   "parcela": "P1",
+   "tocka": [
+    406000.22,
+    83765.35
+   ]
+  },
+  {
+   "vrsta": "zadrževalnik",
+   "parcela": "P1",
+   "tocka": [
+    405998.94,
+    83770.72
+   ]
+  },
+  {
+   "vrsta": "MKČN",
+   "parcela": "P2",
+   "tocka": [
+    406007.91,
+    83742.36
+   ]
+  },
+  {
+   "vrsta": "linijski požiralnik",
+   "parcela": "P2",
+   "tocka": [
+    405997.91,
+    83754.36
+   ]
+  },
+  {
+   "vrsta": "lovilec olj",
+   "parcela": "P2",
+   "tocka": [
+    405999.08,
+    83750.49
+   ]
+  },
+  {
+   "vrsta": "ponikovalnica",
+   "parcela": "P2",
+   "tocka": [
+    406002.7,
+    83739.78
+   ]
+  },
+  {
+   "vrsta": "zadrževalnik",
+   "parcela": "P2",
+   "tocka": [
+    406001.9,
+    83742.7
+   ]
+  },
+  {
+   "vrsta": "MKČN",
+   "parcela": "P3",
+   "tocka": [
+    406010.73,
+    83721.54
+   ]
+  },
+  {
+   "vrsta": "linijski požiralnik",
+   "parcela": "P3",
+   "tocka": [
+    406000.45,
+    83732.9
+   ]
+  },
+  {
+   "vrsta": "lovilec olj",
+   "parcela": "P3",
+   "tocka": [
+    406001.36,
+    83729.05
+   ]
+  },
+  {
+   "vrsta": "ponikovalnica",
+   "parcela": "P3",
+   "tocka": [
+    406005.71,
+    83718.61
+   ]
+  },
+  {
+   "vrsta": "zadrževalnik",
+   "parcela": "P3",
+   "tocka": [
+    406004.71,
+    83721.47
+   ]
+  },
+  {
+   "vrsta": "MKČN",
+   "parcela": "P4",
+   "tocka": [
+    406010.86,
+    83692.55
+   ]
+  },
+  {
+   "vrsta": "linijski požiralnik",
+   "parcela": "P4",
+   "tocka": [
+    406005.09,
+    83702.01
+   ]
+  },
+  {
+   "vrsta": "lovilec olj",
+   "parcela": "P4",
+   "tocka": [
+    406009.31,
+    83695.29
+   ]
+  },
+  {
+   "vrsta": "ponikovalnica",
+   "parcela": "P4",
+   "tocka": [
+    406015.92,
+    83687.18
+   ]
+  },
+  {
+   "vrsta": "zadrževalnik",
+   "parcela": "P4",
+   "tocka": [
+    406018.35,
+    83689.15
+   ]
+  },
+  {
+   "vrsta": "MKČN",
+   "parcela": "P5",
+   "tocka": [
+    405983.94,
+    83670.28
+   ]
+  },
+  {
+   "vrsta": "linijski požiralnik",
+   "parcela": "P5",
+   "tocka": [
+    406007.86,
+    83668.04
+   ]
+  },
+  {
+   "vrsta": "lovilec olj",
+   "parcela": "P5",
+   "tocka": [
+    406005.16,
+    83666.02
+   ]
+  },
+  {
+   "vrsta": "ponikovalnica",
+   "parcela": "P5",
+   "tocka": [
+    405993.55,
+    83664.94
+   ]
+  },
+  {
+   "vrsta": "zadrževalnik",
+   "parcela": "P5",
+   "tocka": [
+    405994.79,
+    83667.56
+   ]
+  },
+  {
+   "vrsta": "ponikovalnica",
+   "parcela": null,
+   "tocka": [
+    406036.39,
+    83663.4
+   ]
+  },
+  {
+   "vrsta": "ponikovalnica",
+   "parcela": null,
+   "tocka": [
+    406039.43,
+    83662.09
+   ]
+  },
+  {
+   "vrsta": "ponikovalnica",
+   "parcela": null,
+   "tocka": [
+    406042.48,
+    83660.79
+   ]
+  }
+ ]
+}

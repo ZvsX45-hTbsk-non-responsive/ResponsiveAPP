@@ -1,4 +1,5 @@
 {
+ "risbaParcelacije": 8,
  "postopek": 264419,
  "idAkta": 7359,
  "obcina": "Ajdovščina",
@@ -6,13 +7,16 @@
  "objava": "Uradni list RS, 3. 7. 2026",
  "opozorila": [
   "Odmik se meri od nove gradbene parcele iz načrta parcelacije (risba 8), ne od današnje katastrske meje.",
-  "Na meji med P3 in P4 je na risbi 4 območje pozidave na P4 narisano le približno 2,3 m od meje, besedilo pa zahteva 4,0 m. Tu je prikazan odmik iz besedila. Neskladje naj razjasni občina.",
-  "Tabela 3 z dovoljenimi enostavnimi in nezahtevnimi objekti v besedilu odloka manjka."
+  "Na risbi 4 območje pozidave ni povsod 4,0 m od meje, kot zahteva besedilo: na P4 je proti P3 oddaljeno 2,3 m, na P3 proti P4 5,7 m, na P2 proti cesti 3,5 m. Tu je prikazan odmik iz besedila. Neskladje naj razjasni občina. Za pritlični garažni del, povezan s hišo, velja odmik 2,0 m.",
+  "Tabela 3 z dovoljenimi enostavnimi in nezahtevnimi objekti v besedilu odloka manjka.",
+  "Odlok zahteva tri parkirna mesta na hišo, na risbi 4 pa sta pri vsaki novi hiši označeni dve.",
+  "Nobene parcele za novo hišo ni mogoče razdeliti na dve po najmanj 600 m². Največja ima 1195 m²."
  ],
  "zahteve": [
   {
    "p": "Umestitev in velikost",
    "n": "Odmik stavbe",
+   "kratko": true,
    "v": "najmanj 4,0 m od meje sosednjih zemljišč",
    "c": 10,
    "o": [
@@ -26,7 +30,7 @@
   {
    "p": "Umestitev in velikost",
    "n": "Manjši odmik",
-   "v": "s soglasjem soseda ali upravljavca; balkoni in napušči 2 m",
+   "v": "manj kot 4,0 m s pisnim soglasjem soseda ali upravljavca; balkoni in napušči 2 m brez soglasja, ob javnih prometnih površinah veljajo posebna pravila",
    "c": 10,
    "o": [
     2
@@ -50,7 +54,7 @@
   {
    "p": "Umestitev in velikost",
    "n": "Odmik enostavnih in nezahtevnih objektov",
-   "v": "najmanj 2,0 m, s soglasjem soseda manj",
+   "v": "najmanj 2,0 m; manj ali do meje s pisnim soglasjem soseda ali upravljavca; ograja do meje brez soglasja, če ne posega na sosednje zemljišče",
    "c": 10,
    "o": [
     5,
@@ -64,12 +68,14 @@
   {
    "p": "Umestitev in velikost",
    "n": "Odmik garaže ob hiši",
-   "v": "za pritlični garažni del enako kot za enostavne in nezahtevne stavbe",
+   "v": "najmanj 2,0 m za pritlični garažni del, ki je funkcionalno povezan s hišo; manj s pisnim soglasjem soseda ali upravljavca",
    "c": 10,
    "o": [
+    5,
     6
    ],
    "navedki": [
+    "Nezahtevni in enostavni objekti morajo biti od meje sosednjih zemljišč oddaljeni najmanj 2,0 m; odmik je lahko manjši, če s tem pisno soglaša lastnik sosednje parcele oziroma upravljalec javne površine ob zagotovljenih pogojih za varnost, rabo in vzdrževanje objekta.",
     "V primeru, ko je garažni del funkcionalno povezan s stanovanjsko stavbo, veljajo za pritlični garažni del enaki pogoji glede odmikov od sosednjih zemljiških parcel kot za enostavne in nezahtevne stavbe."
    ]
   },
@@ -90,6 +96,7 @@
   {
    "p": "Umestitev in velikost",
    "n": "Faktor zazidanosti",
+   "kratko": true,
    "v": "FZ največ 0,3",
    "c": 10,
    "o": [
@@ -104,7 +111,7 @@
   {
    "p": "Umestitev in velikost",
    "n": "Kaj šteje v zazidano površino",
-   "v": "pritličje, previsi, klet nad terenom in spremljajoči objekti",
+   "v": "štejejo pritličje, zaprti previsi, klet nad terenom in spremljajoči objekti; ne štejejo vkopana klet, balkoni, nadstreški, zunanja stopnišča, enostavni in nezahtevni objekti",
    "c": 9,
    "o": [
     2,
@@ -120,6 +127,7 @@
   {
    "p": "Umestitev in velikost",
    "n": "Etažnost",
+   "kratko": true,
    "v": "do K+P+1+M ali do K+P+M",
    "c": 11,
    "o": [
@@ -131,8 +139,9 @@
   },
   {
    "p": "Umestitev in velikost",
-   "n": "Višina etaže",
-   "v": "za izračun višine največ 3 m na etažo",
+   "n": "Skupna višina",
+   "kratko": true,
+   "v": "ne sme presegati števila etaž, pomnoženega z največ 3 m; razporeditev etaž je lahko drugačna",
    "c": 6,
    "o": [
     5
@@ -154,13 +163,71 @@
   {
    "p": "Umestitev in velikost",
    "n": "Velikost gradbene parcele",
-   "v": "najmanj 600 m2 pri združevanju ali delitvi",
+   "v": "najmanj 600 m2; združevanje ali delitev le, če ima nova parcela dostop in možnost priključitve",
    "c": 37,
    "o": [
     2
    ],
    "navedki": [
     "Gradbene parcele stavb se lahko združujejo ali delijo na manjše enote tako, da ima nova gradbena parcela zagotovljen dostop in možnost priključevanja na gospodarsko javno infrastrukturo. Minimalna velikost gradbene parcele znaša 600 m2."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Višina vhoda",
+   "v": "pritličje pri vhodu največ 30 cm nad terenom, na pobočju največ 100 cm",
+   "c": 11,
+   "o": [
+    4
+   ],
+   "navedki": [
+    "Višinski gabariti: – do K+P+1+M, pritličje pri vhodu je lahko največ 30 cm nad urejenim terenom, razen na pobočju, kjer je vhod lahko največ 100 cm nad urejenim terenom, višina strešne konstrukcije pri kolenčnemu zidu je lahko največ 140 cm ali – do K+P+M, pritličje pri vhodu je lahko največ 30 cm nad terenom, razen na pobočju, kjer je vhod lahko največ 100 cm nad urejenim terenom, višina strešne konstrukcije pri kolenčnemu zidu je lahko največ 180cm; – na nagnjenem terenu lahko prednja fasada kletne etaže v celoti sega nad urejen teren; dopustna največja višina vidne fasade je lahko do tri polne etaže."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Kolenčni zid",
+   "v": "največ 140 cm pri K+P+1+M, največ 180 cm pri K+P+M",
+   "c": 11,
+   "o": [
+    4
+   ],
+   "navedki": [
+    "Višinski gabariti: – do K+P+1+M, pritličje pri vhodu je lahko največ 30 cm nad urejenim terenom, razen na pobočju, kjer je vhod lahko največ 100 cm nad urejenim terenom, višina strešne konstrukcije pri kolenčnemu zidu je lahko največ 140 cm ali – do K+P+M, pritličje pri vhodu je lahko največ 30 cm nad terenom, razen na pobočju, kjer je vhod lahko največ 100 cm nad urejenim terenom, višina strešne konstrukcije pri kolenčnemu zidu je lahko največ 180cm; – na nagnjenem terenu lahko prednja fasada kletne etaže v celoti sega nad urejen teren; dopustna največja višina vidne fasade je lahko do tri polne etaže."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Klet na pobočju",
+   "v": "prednja fasada kleti je lahko v celoti vidna; vidna fasada največ tri polne etaže",
+   "c": 11,
+   "o": [
+    4
+   ],
+   "navedki": [
+    "Višinski gabariti: – do K+P+1+M, pritličje pri vhodu je lahko največ 30 cm nad urejenim terenom, razen na pobočju, kjer je vhod lahko največ 100 cm nad urejenim terenom, višina strešne konstrukcije pri kolenčnemu zidu je lahko največ 140 cm ali – do K+P+M, pritličje pri vhodu je lahko največ 30 cm nad terenom, razen na pobočju, kjer je vhod lahko največ 100 cm nad urejenim terenom, višina strešne konstrukcije pri kolenčnemu zidu je lahko največ 180cm; – na nagnjenem terenu lahko prednja fasada kletne etaže v celoti sega nad urejen teren; dopustna največja višina vidne fasade je lahko do tri polne etaže."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Dozidave in rekonstrukcije",
+   "v": "enaki pogoji kot za novogradnje, tudi za nadzidave",
+   "c": 10,
+   "o": [
+    10
+   ],
+   "navedki": [
+    "Za rekonstrukcije, dozidave in nadzidave veljajo enaki pogoji kot za novogradnje."
+   ]
+  },
+  {
+   "p": "Umestitev in velikost",
+   "n": "Parcelacija",
+   "v": "gradbene parcele določa risba 8, Načrt parcelacije",
+   "c": 15,
+   "o": [],
+   "navedki": [
+    "Parcelacija gradbenih parcel je prikazan v grafičnem delu OPPN št. 8 – Načrt parcelacije."
    ]
   },
   {
@@ -190,7 +257,8 @@
   {
    "p": "Oblikovanje",
    "n": "Streha",
-   "v": "naklon 20–25°, sleme po daljši stranici, opečno rdeča neodsevna kritina",
+   "kratko": true,
+   "v": "naklon 20–25°, na sekundarnih strehah do 40% površine lahko drugačen; sleme po daljši stranici; opečno rdeča neodsevna kritina z drobno teksturo",
    "c": 11,
    "o": [
     5
@@ -202,7 +270,7 @@
   {
    "p": "Oblikovanje",
    "n": "Enostavne in nezahtevne stavbe",
-   "v": "usklajene z glavnim objektom; ravna streha le do višine 3,5 m",
+   "v": "usklajene z glavnim objektom; dvokapnica z enakim naklonom; ravna streha le do višine 3,5 m",
    "c": 13,
    "o": [
     3
@@ -262,7 +330,7 @@
   {
    "p": "Raba in dovoljeni posegi",
    "n": "Vrste gradenj",
-   "v": "novogradnje, dozidave, rekonstrukcije, odstranitve in drugo",
+   "v": "novogradnje, dozidave, nadzidave, rekonstrukcije, odstranitve, spremembe namembnosti in drugo",
    "c": 8,
    "o": [
     2
@@ -274,7 +342,7 @@
   {
    "p": "Raba in dovoljeni posegi",
    "n": "Vrste stavb",
-   "v": "enostanovanjske, garaže, penzion, gostilna, storitve, športna igrišča",
+   "v": "enostanovanjske, garaže (ne javne), penzion in gostišče, gostilne in restavracije, storitvene stavbe, igrišča na prostem",
    "c": 8,
    "o": [
     3
@@ -310,9 +378,21 @@
    ]
   },
   {
+   "p": "Raba in dovoljeni posegi",
+   "n": "Počitniške hiše",
+   "v": "bivanje v počitniških hišah in stanovanjih ne šteje za gostinstvo",
+   "c": 6,
+   "o": [
+    6
+   ],
+   "navedki": [
+    "Terciarne dejavnosti po tem odloku so: trgovina, gostinstvo in storitve, prometne in komunalne dejavnosti, finančno posredništvo, poslovanje z nepremičninami. Za gostinstvo po tem odloku se ne šteje bivanje v počitniških hišah in počitniških stanovanjih."
+   ]
+  },
+  {
    "p": "Meteorna in odpadna voda",
-   "n": "Meteorna voda s streh",
-   "v": "v ponikovalnico prek zadrževalnika na gradbeni parceli",
+   "n": "Meteorna voda na parceli",
+   "v": "s streh, čistih utrjenih površin in drenaže v ponikovalnico prek zadrževalnika; s parkirišč prek lovilca olj",
    "c": 22,
    "o": [
     2
@@ -382,9 +462,21 @@
    ]
   },
   {
+   "p": "Meteorna in odpadna voda",
+   "n": "Odvodnjavanje ceste",
+   "v": "voda s ceste ne sme na dvorišča; mulda, požiralniki in ponikovalnice na parceli 1327/5",
+   "c": 18,
+   "o": [
+    7
+   ],
+   "navedki": [
+    "Na rekonstruirani in na novo asfaltirani cesti se voda ne sme iz vozišča prelivati na dvorišča objektov. Ob vozišču se mora zagotoviti mulda z vtoki v požiralnike preko rešetke. Požiralniki morajo biti med seboj povezani s kanalizacijsko cevjo, ki se na koncu na zemljiški parceli 1327/5 k.o. 2387 Selo zaključi s ponikovalnicami. Za preprečitev erozije ceste na koncu asfaltiranega dela je potrebno predvidet prečni dežnik."
+   ]
+  },
+  {
    "p": "Komunalni priključki",
    "n": "Komunalna opremljenost",
-   "v": "pogoj za gradnjo; opremljanje je lahko sočasno",
+   "v": "pogoj za gradnjo, razen za objekte brez priključkov; opremljanje je lahko sočasno",
    "c": 16,
    "o": [
     1,
@@ -400,7 +492,7 @@
   {
    "p": "Komunalni priključki",
    "n": "Minimalna oskrba",
-   "v": "voda, odpadne vode, toplota, elektrika in dostop do javne ceste",
+   "v": "voda, odpadne vode, toplota, elektrika in dostop do javne ceste; na zgrajeno javno infrastrukturo se je obvezno priključiti s soglasjem upravljavca",
    "c": 17,
    "o": [
     1,
@@ -416,7 +508,7 @@
   {
    "p": "Komunalni priključki",
    "n": "Vodovod",
-   "v": "priklop obvezen; varovani pas 1,5 m na vsako stran",
+   "v": "priklop obvezen; varovani pas 1,5 m na vsako stran od osi voda; projekt v sodelovanju s Komunalo Ajdovščina",
    "c": 21,
    "o": [
     1,
@@ -432,7 +524,7 @@
   {
    "p": "Komunalni priključki",
    "n": "Elektrika",
-   "v": "soglasje za priključitev, omarice na stalno dostopnem mestu",
+   "v": "pred priključitvijo soglasje; omarice na stalno dostopnem mestu; za poseg v varovalni pas pogoji in soglasje operaterja",
    "c": 23,
    "o": [
     1,
@@ -456,6 +548,18 @@
    ]
   },
   {
+   "p": "Komunalni priključki",
+   "n": "Posnetek vodovoda",
+   "v": "po gradnji geodetski posnetek v digitalni obliki za Komunalo Ajdovščina",
+   "c": 21,
+   "o": [
+    3
+   ],
+   "navedki": [
+    "Investitor mora pridobiti vso potrebno upravno in tehnično dokumentacijo za gradnjo vodovodnih cevovodov. Po dokončanju del je potrebno novozgrajene vodovodne objekte in naprave ter ostale infrastrukture v bližini vodovoda geodetsko posneti ter posnetek v digitalni obliki dostaviti na Komunalo Ajdovščina d.o.o., ki vodi kataster komunalnih naprav."
+   ]
+  },
+  {
    "p": "Promet in parkiranje",
    "n": "Parkirna mesta",
    "v": "najmanj tri na enostanovanjsko stavbo, na gradbeni parceli",
@@ -468,7 +572,7 @@
   {
    "p": "Promet in parkiranje",
    "n": "Intervencijski dovoz",
-   "v": "širok najmanj 3,0 m",
+   "v": "širok najmanj 3,0 m do vseh stavb, z manipulativnimi površinami",
    "c": 20,
    "o": [],
    "navedki": [
@@ -492,7 +596,7 @@
   {
    "p": "Promet in parkiranje",
    "n": "Varovalni pas ceste",
-   "v": "5 m ob javni poti, potrebno soglasje upravljavca",
+   "v": "5 m ob javni poti; za poseg projektni pogoji in soglasje upravljavca",
    "c": 18,
    "o": [
     6
@@ -544,7 +648,7 @@
   {
    "p": "Teren in zunanja ureditev",
    "n": "Geomehanika",
-   "v": "dodatne raziskave za vsak objekt in stalen nadzor pri gradnji",
+   "v": "dodatne raziskave za vsak objekt, obvezni ukrepi iz geološko geotehničnega poročila in stalen nadzor pri gradnji",
    "c": 29,
    "o": [
     1,
@@ -733,7 +837,6 @@
     2,
     3,
     4,
-    6,
     7
    ],
    "navedki": [
@@ -741,7 +844,6 @@
     "Spremljajoči objekt je objekt s pomožnim značajem k osnovnemu objektu. Postavljen je na zemljišču namenjenem gradnji skupaj z osnovnim objektom, po načinu dovoljevanja posega v prostor pa ne sodi med enostavne in nezahtevne objekte (npr. garaža, ki presega merila za enostaven ali nezahteven objekt).",
     "Nezahteven objekt je konstrukcijsko manj zahteven objekt, za katerega je treba pridobiti gradbeno dovoljenje za gradnjo nezahtevnega objekta.",
     "Enostaven objekt je konstrukcijsko nezahteven objekt, ki ne potrebuje posebnega statičnega in gradbenotehničnega preverjanja, ni namenjen bivanju, ni objekt z vplivi na okolje in ne potrebuje gradbenega dovoljenja.",
-    "Terciarne dejavnosti po tem odloku so: trgovina, gostinstvo in storitve, prometne in komunalne dejavnosti, finančno posredništvo, poslovanje z nepremičninami. Za gostinstvo po tem odloku se ne šteje bivanje v počitniških hišah in počitniških stanovanjih.",
     "Kvartarne dejavnosti po tem odloku so: zdravstvo, socialno in otroško varstvo, izobraževanje, šport in rekreacija, kultura, javna uprava, društva, cerkev in svobodni poklici."
    ]
   },
@@ -773,18 +875,6 @@
   },
   {
    "p": "Drugo besedilo odloka",
-   "n": "Urbanistično oblikovanje",
-   "v": "",
-   "c": 10,
-   "o": [
-    10
-   ],
-   "navedki": [
-    "Za rekonstrukcije, dozidave in nadzidave veljajo enaki pogoji kot za novogradnje."
-   ]
-  },
-  {
-   "p": "Drugo besedilo odloka",
    "n": "Arhitekturno oblikovanje",
    "v": "",
    "c": 11,
@@ -809,40 +899,16 @@
   },
   {
    "p": "Drugo besedilo odloka",
-   "n": "Parcelacija",
-   "v": "",
-   "c": 15,
-   "o": [],
-   "navedki": [
-    "Parcelacija gradbenih parcel je prikazan v grafičnem delu OPPN št. 8 – Načrt parcelacije."
-   ]
-  },
-  {
-   "p": "Drugo besedilo odloka",
    "n": "Prometne površine",
    "v": "",
    "c": 18,
    "o": [
     1,
-    2,
-    7
+    2
    ],
    "navedki": [
     "Prometne površine znotraj območja OPPN morajo predvideti površine za motorni in kolesarski promet ter za pešce v skladu z idejno zasnovo dostopne ceste.",
-    "Pri rekonstrukcijah cest in preplastitvah je treba višino cestišča in površin za pešce uskladiti z višinami vhodov v objekte tako, da se pri tem dostopnost v objekte izboljša in ne poslabša razen, če to ni izvedljivo zaradi prometno-tehničnih zahtev za izvedbo javne ceste oziroma javne površine.",
-    "Na rekonstruirani in na novo asfaltirani cesti se voda ne sme iz vozišča prelivati na dvorišča objektov. Ob vozišču se mora zagotoviti mulda z vtoki v požiralnike preko rešetke. Požiralniki morajo biti med seboj povezani s kanalizacijsko cevjo, ki se na koncu na zemljiški parceli 1327/5 k.o. 2387 Selo zaključi s ponikovalnicami. Za preprečitev erozije ceste na koncu asfaltiranega dela je potrebno predvidet prečni dežnik."
-   ]
-  },
-  {
-   "p": "Drugo besedilo odloka",
-   "n": "Vodooskrba",
-   "v": "",
-   "c": 21,
-   "o": [
-    3
-   ],
-   "navedki": [
-    "Investitor mora pridobiti vso potrebno upravno in tehnično dokumentacijo za gradnjo vodovodnih cevovodov. Po dokončanju del je potrebno novozgrajene vodovodne objekte in naprave ter ostale infrastrukture v bližini vodovoda geodetsko posneti ter posnetek v digitalni obliki dostaviti na Komunalo Ajdovščina d.o.o., ki vodi kataster komunalnih naprav."
+    "Pri rekonstrukcijah cest in preplastitvah je treba višino cestišča in površin za pešce uskladiti z višinami vhodov v objekte tako, da se pri tem dostopnost v objekte izboljša in ne poslabša razen, če to ni izvedljivo zaradi prometno-tehničnih zahtev za izvedbo javne ceste oziroma javne površine."
    ]
   },
   {
@@ -960,36 +1026,36 @@
     "coordinates": [
      [
       [
-       405993.8,
-       83787.94
+       405993.85,
+       83787.92
       ],
       [
-       405997.51,
-       83789.13
+       405997.56,
+       83789.11
       ],
       [
-       406016.88,
-       83794.14
+       406016.93,
+       83794.12
       ],
       [
-       406029.75,
-       83789.7
+       406029.8,
+       83789.68
       ],
       [
-       406029.66,
-       83759.36
+       406029.71,
+       83759.34
       ],
       [
-       405996.29,
-       83757.02
+       405996.34,
+       83757.0
       ],
       [
-       405991.21,
-       83789.91
+       405991.26,
+       83789.89
       ],
       [
-       405993.8,
-       83787.94
+       405993.85,
+       83787.92
       ]
      ]
     ]
@@ -1001,32 +1067,32 @@
      "coordinates": [
       [
        [
-        405996.09,
-        83784.48
+        405996.14,
+        83784.46
        ],
        [
-        405998.62,
-        83785.28
+        405998.67,
+        83785.26
        ],
        [
-        406016.71,
-        83789.96
+        406016.76,
+        83789.94
        ],
        [
-        406025.74,
-        83786.85
+        406025.79,
+        83786.83
        ],
        [
-        406025.67,
-        83763.09
+        406025.72,
+        83763.07
        ],
        [
-        405999.68,
-        83761.27
+        405999.73,
+        83761.25
        ],
        [
-        405996.09,
-        83784.48
+        405996.14,
+        83784.46
        ]
       ]
      ]
@@ -1037,36 +1103,36 @@
     "coordinates": [
      [
       [
-       406003.21,
-       83779.83
+       406003.26,
+       83779.81
       ],
       [
-       406002.96,
-       83781.81
+       406003.01,
+       83781.79
       ],
       [
-       406016.89,
-       83783.57
+       406016.94,
+       83783.55
       ],
       [
-       406017.9,
-       83775.59
+       406017.95,
+       83775.57
       ],
       [
-       406003.99,
-       83773.84
+       406004.04,
+       83773.82
       ],
       [
-       405998.01,
-       83773.09
+       405998.06,
+       83773.07
       ],
       [
-       405997.26,
-       83779.08
+       405997.31,
+       83779.06
       ],
       [
-       406003.21,
-       83779.83
+       406003.26,
+       83779.81
       ]
      ]
     ]
@@ -1081,32 +1147,32 @@
     "coordinates": [
      [
       [
-       405996.29,
-       83757.02
+       405996.34,
+       83757.0
+      ],
+      [
+       406029.71,
+       83759.34
       ],
       [
        406029.66,
-       83759.36
+       83739.26
       ],
       [
-       406029.61,
-       83739.28
+       405998.89,
+       83737.11
       ],
       [
-       405998.84,
-       83737.13
+       405998.43,
+       83741.52
       ],
       [
-       405998.38,
-       83741.54
+       405997.07,
+       83752.38
       ],
       [
-       405997.02,
-       83752.4
-      ],
-      [
-       405996.29,
-       83757.02
+       405996.34,
+       83757.0
       ]
      ]
     ]
@@ -1118,32 +1184,32 @@
      "coordinates": [
       [
        [
-        406000.92,
-        83753.34
+        406000.97,
+        83753.32
        ],
        [
-        406025.65,
-        83755.07
+        406025.7,
+        83755.05
        ],
        [
-        406025.62,
-        83743.01
+        406025.67,
+        83742.99
        ],
        [
-        406002.42,
-        83741.39
+        406002.47,
+        83741.37
        ],
        [
-        406002.36,
-        83742.0
+        406002.41,
+        83741.98
        ],
        [
-        406000.98,
-        83752.97
+        406001.03,
+        83752.95
        ],
        [
-        406000.92,
-        83753.34
+        406000.97,
+        83753.32
        ]
       ]
      ]
@@ -1154,36 +1220,36 @@
     "coordinates": [
      [
       [
-       406007.71,
-       83750.82
+       406007.76,
+       83750.8
       ],
       [
-       406007.57,
-       83752.82
+       406007.62,
+       83752.8
       ],
       [
-       406021.58,
-       83753.8
+       406021.63,
+       83753.78
       ],
       [
-       406022.14,
-       83745.78
+       406022.19,
+       83745.76
       ],
       [
-       406008.15,
-       83744.8
+       406008.2,
+       83744.78
       ],
       [
-       406002.15,
-       83744.38
+       406002.2,
+       83744.36
       ],
       [
-       406001.73,
-       83750.41
+       406001.78,
+       83750.39
       ],
       [
-       406007.71,
-       83750.82
+       406007.76,
+       83750.8
       ]
      ]
     ]
@@ -1198,32 +1264,32 @@
     "coordinates": [
      [
       [
-       406029.61,
-       83739.28
-      ],
-      [
-       406029.56,
-       83720.18
-      ],
-      [
-       406029.87,
-       83718.79
-      ],
-      [
-       406002.01,
-       83707.99
-      ],
-      [
-       406001.69,
-       83709.73
-      ],
-      [
-       405998.84,
-       83737.13
+       406029.66,
+       83739.26
       ],
       [
        406029.61,
-       83739.28
+       83720.16
+      ],
+      [
+       406029.92,
+       83718.77
+      ],
+      [
+       406002.06,
+       83707.97
+      ],
+      [
+       406001.74,
+       83709.71
+      ],
+      [
+       405998.89,
+       83737.11
+      ],
+      [
+       406029.66,
+       83739.26
       ]
      ]
     ]
@@ -1235,24 +1301,24 @@
      "coordinates": [
       [
        [
-        406005.32,
-        83713.57
+        406005.37,
+        83713.55
        ],
        [
-        406003.25,
-        83733.43
+        406003.3,
+        83733.41
        ],
        [
-        406025.6,
-        83734.99
+        406025.65,
+        83734.97
        ],
        [
-        406025.56,
-        83721.41
+        406025.61,
+        83721.39
        ],
        [
-        406005.32,
-        83713.57
+        406005.37,
+        83713.55
        ]
       ]
      ]
@@ -1263,36 +1329,36 @@
     "coordinates": [
      [
       [
-       406009.95,
-       83729.98
+       406010.0,
+       83729.96
       ],
       [
-       406009.68,
-       83731.96
+       406009.73,
+       83731.94
       ],
       [
-       406023.58,
-       83733.9
+       406023.63,
+       83733.88
       ],
       [
-       406024.69,
-       83725.93
+       406024.74,
+       83725.91
       ],
       [
-       406010.81,
-       83724.0
+       406010.86,
+       83723.98
       ],
       [
-       406004.84,
-       83723.17
+       406004.89,
+       83723.15
       ],
       [
-       406004.01,
-       83729.15
+       406004.06,
+       83729.13
       ],
       [
-       406009.95,
-       83729.98
+       406010.0,
+       83729.96
       ]
      ]
     ]
@@ -1307,36 +1373,36 @@
     "coordinates": [
      [
       [
-       406002.01,
-       83707.99
+       406002.06,
+       83707.97
       ],
       [
-       406029.87,
-       83718.79
+       406029.92,
+       83718.77
       ],
       [
-       406037.45,
-       83685.71
+       406037.5,
+       83685.69
       ],
       [
-       406017.02,
-       83680.55
+       406017.07,
+       83680.53
       ],
       [
-       406012.33,
-       83686.87
+       406012.38,
+       83686.85
       ],
       [
-       406005.24,
-       83699.2
+       406005.29,
+       83699.18
       ],
       [
-       406002.15,
-       83707.19
+       406002.2,
+       83707.17
       ],
       [
-       406002.01,
-       83707.99
+       406002.06,
+       83707.97
       ]
      ]
     ]
@@ -1348,32 +1414,32 @@
      "coordinates": [
       [
        [
-        406007.03,
-        83705.65
+        406007.08,
+        83705.63
        ],
        [
-        406027.01,
-        83713.39
+        406027.06,
+        83713.37
        ],
        [
-        406032.67,
-        83688.63
+        406032.72,
+        83688.61
        ],
        [
-        406018.64,
-        83685.08
+        406018.69,
+        83685.06
        ],
        [
-        406015.68,
-        83689.07
+        406015.73,
+        83689.05
        ],
        [
-        406008.86,
-        83700.92
+        406008.91,
+        83700.9
        ],
        [
-        406007.03,
-        83705.65
+        406007.08,
+        83705.63
        ]
       ]
      ]
@@ -1384,36 +1450,36 @@
     "coordinates": [
      [
       [
-       406014.92,
-       83702.91
+       406014.97,
+       83702.89
       ],
       [
-       406011.93,
-       83708.11
+       406011.98,
+       83708.09
       ],
       [
-       406017.16,
-       83711.12
+       406017.21,
+       83711.1
       ],
       [
-       406020.17,
-       83705.91
+       406020.22,
+       83705.89
       ],
       [
-       406027.17,
-       83693.76
+       406027.22,
+       83693.74
       ],
       [
-       406020.21,
-       83689.75
+       406020.26,
+       83689.73
       ],
       [
-       406013.19,
-       83701.91
+       406013.24,
+       83701.89
       ],
       [
-       406014.92,
-       83702.91
+       406014.97,
+       83702.89
       ]
      ]
     ]
@@ -1428,64 +1494,64 @@
     "coordinates": [
      [
       [
-       405979.96,
-       83670.63
+       405980.01,
+       83670.61
       ],
       [
-       405988.98,
-       83682.93
+       405989.03,
+       83682.91
       ],
       [
-       405996.16,
-       83693.93
+       405996.21,
+       83693.91
       ],
       [
-       405998.67,
-       83695.43
+       405998.72,
+       83695.41
       ],
       [
-       406001.24,
-       83693.92
+       406001.29,
+       83693.9
       ],
       [
-       406004.18,
-       83688.81
+       406004.23,
+       83688.79
       ],
       [
-       406006.8,
-       83683.98
+       406006.85,
+       83683.96
       ],
       [
-       406010.1,
-       83679.06
+       406010.15,
+       83679.04
       ],
       [
-       406015.12,
-       83673.49
+       406015.17,
+       83673.47
       ],
       [
-       406020.36,
-       83669.89
+       406020.41,
+       83669.87
       ],
       [
-       406031.32,
-       83663.0
+       406031.37,
+       83662.98
       ],
       [
-       406023.76,
-       83656.62
+       406023.81,
+       83656.6
       ],
       [
-       406015.9,
-       83650.37
+       406015.95,
+       83650.35
       ],
       [
-       405996.5,
-       83648.77
+       405996.55,
+       83648.75
       ],
       [
-       405979.96,
-       83670.63
+       405980.01,
+       83670.61
       ]
      ]
     ]
@@ -1497,60 +1563,60 @@
      "coordinates": [
       [
        [
-        405984.95,
-        83670.67
+        405985.0,
+        83670.65
        ],
        [
-        405992.27,
-        83680.65
+        405992.32,
+        83680.63
        ],
        [
-        405998.64,
-        83690.42
+        405998.69,
+        83690.4
        ],
        [
-        406000.69,
-        83686.85
+        406000.74,
+        83686.83
        ],
        [
-        406003.38,
-        83681.91
+        406003.43,
+        83681.89
        ],
        [
-        406006.94,
-        83676.59
+        406006.99,
+        83676.57
        ],
        [
-        406012.47,
-        83670.46
+        406012.52,
+        83670.44
        ],
        [
-        406018.17,
-        83666.55
+        406018.22,
+        83666.53
        ],
        [
-        406024.57,
-        83662.52
+        406024.62,
+        83662.5
        ],
        [
-        406021.22,
-        83659.72
+        406021.27,
+        83659.7
        ],
        [
-        406016.56,
-        83656.01
+        406016.61,
+        83655.99
        ],
        [
-        406014.36,
-        83654.26
+        406014.41,
+        83654.24
        ],
        [
-        405998.36,
-        83652.94
+        405998.41,
+        83652.92
        ],
        [
-        405984.95,
-        83670.67
+        405985.0,
+        83670.65
        ]
       ]
      ]
@@ -1566,80 +1632,80 @@
     "coordinates": [
      [
       [
-       405979.84,
-       83670.78
+       405979.89,
+       83670.76
       ],
       [
-       405990.09,
-       83685.16
+       405990.14,
+       83685.14
       ],
       [
-       405997.11,
-       83695.56
+       405997.16,
+       83695.54
       ],
       [
-       406000.62,
-       83695.87
+       406000.67,
+       83695.85
       ],
       [
-       406005.32,
-       83687.8
+       406005.37,
+       83687.78
       ],
       [
-       406012.22,
-       83678.08
+       406012.27,
+       83678.06
       ],
       [
-       406031.84,
-       83663.45
+       406031.89,
+       83663.43
       ],
       [
-       406031.32,
-       83663.0
+       406031.37,
+       83662.98
       ],
       [
-       406020.36,
-       83669.89
+       406020.41,
+       83669.87
       ],
       [
-       406015.12,
-       83673.49
+       406015.17,
+       83673.47
       ],
       [
-       406010.1,
-       83679.06
+       406010.15,
+       83679.04
       ],
       [
-       406006.8,
-       83683.98
+       406006.85,
+       83683.96
       ],
       [
-       406002.16,
-       83692.31
+       406002.21,
+       83692.29
       ],
       [
-       406001.24,
-       83693.92
+       406001.29,
+       83693.9
       ],
       [
-       405998.67,
-       83695.43
+       405998.72,
+       83695.41
       ],
       [
-       405996.16,
-       83693.93
+       405996.21,
+       83693.91
       ],
       [
-       405988.98,
-       83682.93
+       405989.03,
+       83682.91
       ],
       [
-       405979.96,
-       83670.63
+       405980.01,
+       83670.61
       ],
       [
-       405979.84,
-       83670.78
+       405979.89,
+       83670.76
       ]
      ]
     ]
@@ -1654,60 +1720,60 @@
     "coordinates": [
      [
       [
-       405991.21,
-       83789.91
+       405991.26,
+       83789.89
       ],
       [
-       405997.02,
-       83752.4
+       405997.07,
+       83752.38
       ],
       [
-       405998.38,
-       83741.54
+       405998.43,
+       83741.52
       ],
       [
-       406001.69,
-       83709.73
+       406001.74,
+       83709.71
       ],
       [
-       406002.15,
-       83707.19
+       406002.2,
+       83707.17
       ],
       [
-       406005.24,
-       83699.2
+       406005.29,
+       83699.18
       ],
       [
-       406012.33,
-       83686.87
+       406012.38,
+       83686.85
       ],
       [
-       406017.02,
-       83680.55
+       406017.07,
+       83680.53
       ],
       [
-       406014.86,
-       83680.0
+       406014.91,
+       83679.98
       ],
       [
-       406004.47,
-       83697.9
+       406004.52,
+       83697.88
       ],
       [
-       406000.65,
-       83707.32
+       406000.7,
+       83707.3
       ],
       [
-       405993.2,
-       83759.58
+       405993.25,
+       83759.56
       ],
       [
-       405989.19,
-       83791.45
+       405989.24,
+       83791.43
       ],
       [
-       405991.21,
-       83789.91
+       405991.26,
+       83789.89
       ]
      ]
     ]

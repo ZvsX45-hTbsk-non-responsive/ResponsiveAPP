@@ -6,8 +6,8 @@ export const jeStevilkaParcele = s => ST.test(s);
 export function razcleni(vnos) {
   let s = String(vnos || '').trim()
     .replace(/\s*\/\s*/g, '/')
-    .replace(/\bk\.?\s*o\.?(?=[\s\d:]|$)/gi, ' ')
-    .replace(/\bparc(?:ela|\.)?(?=[\s\d:*]|$)/gi, ' ')
+    .replace(/(^|[\s,;])k\.?\s*o\.?(?=[\s\d:]|$)/gi, ' ')
+    .replace(/(^|[\s,;])parc(?:ela|\.)?(?=[\s\d:*]|$)/gi, ' ')
     .replace(/(^|\s)(?:št\.?|številka)(?=[\s\d:*]|$)/gi, ' ')
     .replace(/[,;:]/g, ' ')
     .replace(/^(\s*\d{1,4})\s*-\s*(?=\*?\d)/, '$1 ')
