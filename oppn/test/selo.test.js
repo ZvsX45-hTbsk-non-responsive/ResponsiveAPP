@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ploscina, stranice, vsebuje, poligoni, skica } from '../js/geo.js';
 import { izracun, zahteveHtml } from '../js/zahteve.js';
+import { uporabi } from '../js/pregled.js';
 
 const beri = f => readFileSync(new URL('../podatki/' + f, import.meta.url), 'utf8');
 const cist = s => s.replace(/\n\s*Stran \d+ od \d+[ \t]*/g, '\n').replace(/\f/g, '').split(/\s+/).join(' ');
@@ -33,6 +34,6 @@ test('površine parcel se ujemajo z risbo, odmik je res 4 m', () => {
   assert.equal(Math.round(izracun(d, d.parcele[1]).zazidano), 192);
 });
 test('izris', () => {
-  const h = zahteveHtml(d, d.parcele.map(p => ({ ...p, delez: .5 })), { ...d.parcele[0], delez: .5 }, .31);
+  const h = zahteveHtml(uporabi(d, {}), d.parcele.map(p => ({ ...p, delez: .5 })), { ...d.parcele[0], delez: .5 }, .31);
   assert.ok(!/NaN|undefined|null/.test(h)); assert.ok(skica(d.parcele[3].geom, d.parcele[3]).includes('>4,0<'));
 });
