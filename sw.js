@@ -15,7 +15,6 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  if (u.pathname.startsWith(new URL('./oppn/', self.registration.scope).pathname)) return; /* iskalnik parcel mora vedno pokazati sveže zahteve */
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(hit => {
       const net = fetch(e.request).then(res => {
