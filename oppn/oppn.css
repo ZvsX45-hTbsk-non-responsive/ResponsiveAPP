@@ -104,3 +104,5 @@ dt small, dd small { display:block; font-size:13px; color:var(--mut); }
 .leaflet-left .legenda-karte { margin-bottom:36px; }
 @media (max-width:760px) { .leaflet-left .legenda-karte { margin-bottom:58px; max-height:220px; overflow:auto; } }
 dd small { white-space:nowrap; }
+a.gumb { display:inline-block; text-decoration:none; }
+#podatki a.gumb { color:var(--ink); }

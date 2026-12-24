@@ -1,13 +1,17 @@
 import { ZAHTEVE } from './nastavitve.js';
 import { uporabi, zdruzi, beriLokalno, izDatoteke } from './pregled.js';
+import { beriLastno } from '../bralnik/hramba.js';
 import { ploscina, skica } from './geo.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const st = v => Math.round(v).toLocaleString('sl-SI');
 
-export async function zahteveZa(postopek, signal) {
+export async function zahteveZa(postopek, signal, naziv = '') {
   const v = ZAHTEVE[postopek];
-  if (!v) return null;
+  if (!v) {
+    const l = beriLastno(postopek);
+    return l && uporabi({ postopek, naziv, lastno: true, parcele: [], opozorila: [...l.opombe, 'Risbe niso prebrane. Odmik ali gradbena meja sta lahko določena samo na risbi.', 'Če je bil načrt pozneje spremenjen, so te zahteve lahko zastarele.'], zahteve: l.zahteve, objava: l.datoteka }, {});
+  }
   const [a, b, c] = await Promise.all([v.podatki, v.pregled, v.vodi].map(async u => { if (!u) return null; const r = await fetch(u, { signal }); if (!r.ok) throw new Error(u + ' ' + r.status); return r.text(); }));
   const d = JSON.parse(a);
   return { ...uporabi(d, zdruzi(izDatoteke(b, d.idAkta), beriLokalno(d.idAkta))), risbaVodov: c && JSON.parse(c) };
@@ -52,7 +56,7 @@ export function zahteveHtml(d, gp, g, delezAkta, iskana = '') {
   const kratko = d.zahteve.filter(z => z.kratko), pojmi = POJMI.filter(([r]) => kratko.some(z => r.test(z.v))).map(p => p[1]).join(' '), opozorila = opozorilaZa(d, g);
   const skupine = [...new Set(d.zahteve.map(z => z.p))];
   return `<h2>Zahteve: ${esc(d.naziv)}</h2>
-<p class="opozorilo">${d.pregledanih >= d.vseh ? 'Vse podatke je pregledal človek.' : `Podatke je iz odloka in risb povzel AI. Pregledanih je ${d.pregledanih || 0} od ${d.vseh}.`} Velja izvirno besedilo. <a href="pregled.html?akt=${esc(d.postopek)}">Odpri pregled</a></p>
+<p class="opozorilo">${d.lastno ? 'Te zahteve si prebral s svojim AI in jih ni pregledal strokovnjak.' : d.pregledanih >= d.vseh ? 'Vse podatke je pregledal človek.' : `Podatke je iz odloka in risb povzel AI. Pregledanih je ${d.pregledanih || 0} od ${d.vseh}.`} Velja izvirno besedilo. ${d.lastno ? '' : `<a href="pregled.html?akt=${esc(d.postopek)}">Odpri pregled</a>`}</p>
 ${delezAkta < .995 ? `<p>Zahteve veljajo le za del parcele v območju OPPN, približno ${Math.round(delezAkta * 100)} %.</p>` : ''}
 ${g ? parcelaHtml(d, gp, g, iskana) : ''}
 ${kratko.length && (!g || /hiša|stavba/.test(g.namen)) ? `<h3>Na kratko</h3><div class="kratko">${kratko.map(zahtevaHtml).join('')}</div>${pojmi ? `<p class="opomba">${pojmi}</p>` : ''}` : ''}
@@ -60,6 +64,6 @@ ${kratko.length && (!g || /hiša|stavba/.test(g.namen)) ? `<h3>Na kratko</h3><di
 <h3>Na kaj paziti</h3><ul class="pazi">${opozorila.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
 <h3>Vse zahteve</h3>
 ${skupine.map((s, n) => { const l = d.zahteve.filter(z => z.p === s); return `<details class="skupina"${n ? '' : ' open'}><summary>${esc(s)} <small>${l.length}</small></summary>${l.map(zahtevaHtml).join('')}</details>`; }).join('')}
-<h3>Kaj zdaj</h3><ol class="pazi"><li>Na občini ${esc(d.obcina)} zahtevaj lokacijsko informacijo${iskana ? ` za parcelo ${esc(iskana)}` : ''}.</li>${opozorila.length ? '<li>Vprašaj o neskladjih iz razdelka Na kaj paziti.</li>' : ''}<li>Z arhitektom preveri izvirni odlok in risbe.</li></ol>
-<p class="opomba">Vir: ${esc(d.objava)}, ID akta ${esc(d.idAkta)}. Prikaz je informativen in ne nadomešča lokacijske informacije.</p>`;
+<h3>Kaj zdaj</h3><ol class="pazi"><li>Na občini${d.obcina ? ' ' + esc(d.obcina) : ''} zahtevaj lokacijsko informacijo${iskana ? ` za parcelo ${esc(iskana)}` : ''}.</li>${opozorila.length ? '<li>Vprašaj o neskladjih iz razdelka Na kaj paziti.</li>' : ''}<li>Z arhitektom preveri izvirni odlok in risbe.</li></ol>
+<p class="opomba">Vir: ${esc(d.objava)}${d.idAkta ? `, ID akta ${esc(d.idAkta)}` : ''}. Prikaz je informativen in ne nadomešča lokacijske informacije.</p>`;
 }

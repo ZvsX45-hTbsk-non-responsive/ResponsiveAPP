@@ -157,9 +157,14 @@ async function prikaziAkte(p, signal, o) {
 async function prikaziZahteve(p, akti, signal, o) {
   const pov = ploscina(p.geom);
   for (const a of akti) {
-    const d = await zahteveZa(a.postopek, signal);
+    const d = await zahteveZa(a.postopek, signal, a.naziv);
     if (signal.aborted) return;
-    if (!d) continue;
+    if (!d || d.lastno) {
+      if (a.delez < .01) continue;
+      const u = 'bralnik/?' + new URLSearchParams({ akt: a.postopek, naziv: a.naziv, ko: p.ko, st: p.st });
+      $('zahteve').insertAdjacentHTML('beforeend', d ? `<p><a href="${esc(u)}">Uredi zahteve, ki si jih prebral sam</a></p>` : `<h2>Zahteve: ${esc(a.naziv)}</h2><p>Zahteve iz tega načrta še niso pripravljene.${a.url ? ` Odlok najdeš <a href="${esc(a.url)}" target="_blank" rel="noopener">v državni zbirki</a>.` : ''}</p><p><a class="gumb" href="${esc(u)}">Preberi s svojim AI</a></p>`);
+      if (!d) continue;
+    }
     const gp = d.parcele.map(g => ({ ...g, delez: delez(p.geom, g.geom, 1) })).map(g => ({ ...g, pokritost: g.delez * pov / ploscina(g.geom) })).filter(g => g.delez > 0).sort((x, y) => y.delez - x.delez);
     const el = document.createElement('div'), risba = L.layerGroup().addTo(sloj);
     $('zahteve').append(el);
