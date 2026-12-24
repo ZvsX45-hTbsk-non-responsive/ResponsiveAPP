@@ -191,7 +191,7 @@ async function ustvari1() {
     const prej = prs.slice().sort((a, b) => fazaIx(b) - fazaIx(a) || (a.created < b.created ? 1 : -1))[0];
     if (prej) {
       if (prej.stanje !== 'Zaključeno') {
-        const mk = missing(prej), ne = mk.length ? `\n\nV ${fazaKr(prej)} še manjka: ${mk.slice(0, 12).join(', ')}${mk.length > 12 ? ` in še ${mk.length - 12}` : ''}. Pozneje tega ne bo mogoče dopolniti.` : '';
+        const np = brezPodpisa(prej), mk = missing(prej).concat(prej.vrsta !== 'KONČNI' && brezPrisotnih(prej) ? ['prisotni'] : [], np.length ? ['podpisi (' + np.join(', ') + ')'] : [], brezOcene(prej).map(ozP)), ne = mk.length ? `\n\nV ${fazaKr(prej)} še manjka: ${mk.slice(0, 12).join(', ')}${mk.length > 12 ? ` in še ${mk.length - 12}` : ''}. Pozneje tega ne bo mogoče dopolniti.` : '';
         if (!await sure(`${fazaKr(prej)} cone ${cona} se zaključi in zaklene.${ne}\n\nOd zdaj urejaš samo v ${F.kr}, ${fazaKr(prej)} ostane kot zapisnik.`, 'Nadaljuj')) return;
         prej.stanje = 'Zaključeno'; zamrzniSkom(prej); prej.zakljucil = (CFG.user || '') + ', ' + nowStr(); stampPreg(prej); prej.dirty = true; await DB.put('preg', prej.id, prej);
       }

@@ -346,11 +346,16 @@ async function pregMenu() {
   else if (a === 1) { await savePreg(true); renderOpravila(R().cona, 'preg'); }
   else if (a === 2) { await savePreg(true); return delPreg(R().id); }
 }
+/* neocenjene obvezne točke, manjkajoči podpisi in (razen v primopredaji) prisotni: samo opozorilo, zaključka ne preprečijo */
+const brezOcene = r => r.vrsta === 'KONČNI' ? [] : r.predloga.postavke.filter(it => it.obvezno !== 'NE' && !(r.odg[it.st] || {}).o);
+const brezPodpisa = r => podpisnikiOf(r).filter(p => !(r.podpisi || {})[p]);
+const brezPrisotnih = r => !Object.values(r.prisotni || {}).some(Boolean);
+const nastej = L => L.slice(0, 12).join(', ') + (L.length > 12 ? ` in še ${L.length - 12}` : '');
+/* brez tega se pregled ne zaključi */
 function missing(r) {
   const m = [];
-  if (!Object.values(r.prisotni || {}).some(Boolean)) m.push('prisotni');
+  if (r.vrsta === 'KONČNI' && brezPrisotnih(r)) m.push('prisotni');
   if (!r.datum) m.push('datum');
-  if (r.vrsta !== 'KONČNI') r.predloga.postavke.forEach(it => { if (it.obvezno !== 'NE' && !(r.odg[it.st] || {}).o) m.push(ozP(it)); });
   r.opombe.forEach(n => { if (n.izvor && n.stanje !== 'Odpravljeno' && n.stanje !== 'Ni odpravljeno') m.push(n.oznaka + ' (odpravljeno?)'); });
   return m;
 }
@@ -358,12 +363,14 @@ async function finishPreg() {
   const m = missing(R());
   if (m.length) {
     if (!R().datum) { S.pdOpen = true; renderPreg(); }
-    const i = R().vrsta === 'KONČNI' ? -1 : R().predloga.postavke.findIndex(it => it.obvezno !== 'NE' && !(R().odg[it.st] || {}).o), el = $('#it-' + i) || (m.some(x => x.endsWith('(odpravljeno?)')) ? $('#kopr') : m.includes('datum') ? null : $('#app .prow'));
+    const el = (m.some(x => x.endsWith('(odpravljeno?)')) ? $('#kopr') : m.includes('datum') ? null : $('#app .prow'));
     if (el) el.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0);
     if (el && el.id !== 'kopr') { el.classList.add('manjka'); setTimeout(() => el.classList.remove('manjka'), 2500); }
-    return toast('Manjka: ' + m.slice(0, 12).join(', ') + (m.length > 12 ? ` in še ${m.length - 12}` : ''), 6000);
+    return toast('Manjka: ' + nastej(m), 6000);
   }
-  if (!await sure('Zaključim pregled? Nato lahko izvoziš zapisnik (PDF ali Word).', 'Zaključi')) return;
+  const no = brezOcene(R()), np = brezPodpisa(R());
+  const op = (no.length ? `Neocenjene točke: ${nastej(no.map(ozP))}\n\n` : '') + (brezPrisotnih(R()) ? 'Ni vpisanih prisotnih.\n\n' : '') + (np.length ? `Manjkajo podpisi: ${nastej(np)}\n\n` : '');
+  if (!await sure(op ? op + 'Vseeno zaključim pregled?' : 'Zaključim pregled? Nato lahko izvoziš zapisnik (PDF ali Word).', op ? 'Vseeno zaključi' : 'Zaključi')) return;
   R().opombe.forEach(n => komList(n).forEach(k => { if (k.po === R().id) delete k.po; }));   /* znova zaključen: komentarji so del zapisnika */
   R().stanje = 'Zaključeno'; zamrzniSkom(R()); R().zakljucil = (CFG.user || '') + ', ' + nowStr();
   if (!await savePreg(true)) { R().stanje = 'Odprto'; return; }
